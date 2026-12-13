@@ -94,6 +94,8 @@ export const PERMISSIONS = [
   'careers.employer',
   /** Students: career profile, vacancies, applications and voluntary credential sharing (requirement 45). */
   'careers.apply',
+  /** School website: draft, preview, publish, assets and domains (requirement 47). */
+  'site.manage',
 ] as const;
 export type Permission = (typeof PERMISSIONS)[number];
 
@@ -102,6 +104,7 @@ const ALL = [...PERMISSIONS];
 export const ROLE_PERMISSIONS: Record<Role, readonly Permission[]> = {
   org_admin: ALL.filter((p) => !['sessions.operate_own', 'attendance.confirm_own', 'timeline.read_linked', 'compensation.read_own', 'learning.teach', 'learning.submit', 'careers.employer', 'careers.apply'].includes(p)),
   manager: [
+    'site.manage',
     'careers.manage',
     'transport.manage',
     'admissions.manage',

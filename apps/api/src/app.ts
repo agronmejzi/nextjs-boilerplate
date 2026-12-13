@@ -50,6 +50,7 @@ import { registerTemplateRoutes } from './routes/templates';
 import { registerTransportRoutes } from './routes/transport';
 import { registerWalletRoutes } from './routes/wallet';
 import { registerCareerRoutes } from './routes/careers';
+import { registerSiteRoutes } from './routes/site';
 import { redeemInvitation } from './services/invitations';
 import { decryptSecret, encryptSecret, newTotpSecret, otpauthUrl, verifyTotp } from './mfa';
 import * as calendar from './services/calendar';
@@ -928,6 +929,7 @@ export async function buildApp(opts: AppOptions): Promise<FastifyInstance> {
   registerTransportRoutes(app, { database, clock, today });
   registerWalletRoutes(app, { database, clock, today });
   registerCertificateRoutes(app, { database, clock, today, secret: process.env.CERTIFICATE_SECRET ?? `certificates:${fileLinkSecret}` });
+  registerSiteRoutes(app, { database, clock, today });
   registerCareerRoutes(app, { database, clock, today, secret: process.env.CERTIFICATE_SECRET ?? `certificates:${fileLinkSecret}` });
 
   return app;

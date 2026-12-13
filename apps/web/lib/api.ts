@@ -72,3 +72,12 @@ export async function download(path: string, filename: string): Promise<void> {
   link.href = url; link.download = filename; link.click();
   setTimeout(() => URL.revokeObjectURL(url), 1000);
 }
+
+/** Fetches a protected image with the session and returns an object URL (the caller revokes it). */
+export async function blobUrl(path: string): Promise<string> {
+  const token = storage.token;
+  const org = storage.orgId;
+  const res = await fetch(`${API_URL}${path}`, { headers: { ...(token ? { authorization: `Bearer ${token}` } : {}), ...(org ? { "x-org-id": org } : {}) } });
+  if (!res.ok) throw new ApiRequestError(res.status, "http_error", res.statusText);
+  return URL.createObjectURL(await res.blob());
+}

@@ -9,7 +9,7 @@
  * record is approved except Vesa's last class, which stays pending.
  */
 import pg from 'pg';
-import { END_OF_COURSE_QUESTIONS, enabledModules, grossEarningCents, periodEnd } from '@edu/shared';
+import { END_OF_COURSE_QUESTIONS, enabledModules, grossEarningCents, periodEnd, starterSite } from '@edu/shared';
 import { DEMO_PASSWORD, type SeedIds } from './seed';
 import { hashPassword } from './auth';
 import type { Db } from './db';
@@ -401,6 +401,21 @@ export async function seedHistory(adminUrl: string, ids: SeedIds, today = new Da
       await client.query(vac, [ids.orgA, kodi, 'job', 'Zhvillues/e junior web (DEMO)', 'Punë me orar të plotë në ekipin web.', ['JavaScript', 'HTML', 'CSS'], 18, true, 40, u]);
       await client.query(`INSERT INTO career_profiles (org_id, student_id, headline, summary, skills, languages, experience, updated_at)
         VALUES ($1, $2, 'Nxënëse e programimit', 'Më pëlqen të ndërtoj faqe të vogla dhe skripta.', '{Python,HTML}', '{Shqip,Anglisht}', '[]', now())`, [ids.orgA, ids.studentElira]);
+    }
+    // School website (47), DEMO: Scantech's site published once (version 1) with Arben's profile and two news posts.
+    {
+      const doc = starterSite('Scantech Academy');
+      doc.settings.contactPhone = '+383 44 000 000 (DEMO)';
+      doc.settings.address = 'Prishtinë (DEMO)';
+      doc.staff = [{ teacherId: ids.teacherArben, role: { sq: 'Instruktor i Python', en: 'Python instructor' }, bio: { sq: 'Programues me përvojë në automatizim (profil DEMO).', en: 'Developer with automation experience (DEMO profile).' }, photoAssetId: null }];
+      const day = (d: number) => new Date(Date.now() - d * 86_400_000).toISOString().slice(0, 10);
+      doc.news = [
+        { id: 'demo-1', date: day(3), title: { sq: 'Hapen grupet e reja të Python (DEMO)', en: 'New Python groups open (DEMO)' }, body: { sq: 'Regjistrimet janë të hapura online.', en: 'Enrollment is open online.' }, imageAssetId: null },
+        { id: 'demo-2', date: day(20), title: { sq: 'Certifikatat e para (DEMO)', en: 'First certificates (DEMO)' }, body: { sq: 'Urime të diplomuarve!', en: 'Congratulations to our graduates!' }, imageAssetId: null },
+      ];
+      await client.query(`INSERT INTO site_content (org_id, draft, draft_updated_at, draft_updated_by, published, published_version, published_at, published_by)
+        VALUES ($1, $2, now(), $3, $2, 1, now(), $3)`, [ids.orgA, JSON.stringify(doc), ids.users.manager]);
+      await client.query(`INSERT INTO site_publications (org_id, version, action, snapshot, actor_user_id, at) VALUES ($1, 1, 'publish', $2, $3, now())`, [ids.orgA, JSON.stringify(doc), ids.users.manager]);
     }
     await client.query('COMMIT');
   } catch (err) {

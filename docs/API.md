@@ -526,3 +526,23 @@ Events `wallet_activity`, `wallet_low_balance` (guardians).
 
 Employer-only accounts get 403 `employer_scope` on every other path. Events `career_consent_needed` (guardians), `career_application` (employer contacts), `career_status` (the student).
 
+### Website builder and white label (47)
+
+| Method | Path | Notes |
+|---|---|---|
+| GET | /v1/site | Editor state: draft (a starter site the first time), published version, domains, assets, teachers, history (site.manage) |
+| PUT | /v1/site/draft | Whole `SiteDoc`; 409 `unknown_asset|unknown_teacher` |
+| GET | /v1/site/preview/:page | Draft rendered like the public page (`preview: true`, future news included) |
+| POST | /v1/site/publish, /v1/site/unpublish | Publish returns `{ version }` |
+| POST | /v1/site/assets | `{ mime: image/png|jpeg|webp, dataBase64, alt }`; 413 `asset_too_large`, 415 `not_an_image` |
+| GET | /v1/site/assets/:id | Staff preview of any own image |
+| POST | /v1/site/domains | `{ domain }` -> `{ txtHost, txtValue }`; 409 `domain_taken` |
+| POST | /v1/site/domains/:id/verify | `{ verified, error }` (`token_not_found`, `dns_*`) |
+| DELETE | /v1/site/domains/:id | |
+| GET | /v1/public/sites/:ref/pages/:page | `ref` = slug or `~domain`; published content plus live courses/staff/news/gallery |
+| GET | /v1/public/sites/:ref/assets/:id | Published, referenced images only |
+| GET | /v1/public/sites/:ref/sitemap | Pages, last modified, indexing flag |
+| GET | /v1/public/plans | Plans; `monthlyCents` null and `priceStatus: on_request` until pricing is approved |
+| POST | /v1/public/demo-requests | `DemoRequestInput` (consent required, honeypot) -> 202 |
+| GET | /v1/platform/demo-requests; POST /:id/status | Platform owner only |
+

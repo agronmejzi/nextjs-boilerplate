@@ -7,6 +7,7 @@ const MIGRATIONS_DIR = path.resolve(path.dirname(fileURLToPath(import.meta.url))
 
 /** Tables the application may append to but never update or delete (financial and audit ledgers). */
 const APPEND_ONLY = [
+  'site_publications',
   'career_application_events',
   'wallet_entries',
   'transport_trip_events',
@@ -46,7 +47,7 @@ const APPEND_ONLY = [
 ];
 
 /** Reachable only through SECURITY DEFINER functions that re-check the caller. */
-const PRIVATE = ['schema_migrations', 'platform_admins', 'platform_audit_events'];
+const PRIVATE = ['schema_migrations', 'platform_admins', 'platform_audit_events', 'platform_demo_requests'];
 
 function ident(name: string): string {
   if (!/^[a-z_][a-z0-9_]*$/.test(name)) throw new Error(`Unsafe identifier: ${name}`);

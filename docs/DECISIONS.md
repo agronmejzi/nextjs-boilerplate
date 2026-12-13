@@ -418,3 +418,14 @@ under 18 the snapshot is created only when a verified guardian consents, so noth
 register and verify employers (verification note required); contacts get an account invitation only after verification,
 and school members cannot double as employer contacts. Skills matching is a simple share of the vacancy's skills,
 shown to the student and, as a suggestion list, to staff only.
+
+**D-052 Website builder: one draft document, frozen publications, live data at read time.** A school's whole site is
+one validated JSON draft (settings, pages, staff, news, gallery), so preview and publish are atomic and simple to reason
+about; publishing copies the draft and appends the snapshot to `site_publications`. Courses, fees and seats are not
+copied: they are read from the school's groups when the page is served, so the site never shows a stale price. Public
+requests resolve the school through `site_org()` (slug, or `~domain` for a verified domain, only for published sites of
+active schools with the site_builder module) and then run under that school's RLS context; images are served only if the
+published document references them. Custom domains need a TXT record (`_edu-verify.<domain>`) and are unique across the
+platform; Next middleware maps a verified host to its site and unknown hosts get a 404. SVG uploads are refused because
+they can carry script. Public pricing never shows a price the owner has not approved (D-047).
+
