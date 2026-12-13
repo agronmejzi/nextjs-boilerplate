@@ -39,7 +39,9 @@ export const SiteDocInput = z.object({
 });
 export type SiteDoc = z.infer<typeof SiteDocInput>;
 export const SiteAssetInput = z.object({ mime: z.enum(SITE_ASSET_MIME), dataBase64: z.string().min(10).max(Math.ceil(SITE_ASSET_MAX_BYTES * 4 / 3) + 4), alt: z.string().trim().max(160).default('') });
-export const DomainInput = z.object({ domain: z.string().trim().toLowerCase().regex(/^(?=.{4,200}$)([a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?\.)+[a-z]{2,24}$/, 'Enter a domain like www.school.com') });
+export const DomainInput = z.object({ domain: z.string().trim().toLowerCase().regex(/^(?=.{4,200}$)([a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?\.)+[a-z]{2,24}$/, 'Enter a domain like www.school.com')
+  // Hosting domains belong to the platform (previews), never to one school.
+  .refine((d) => !/(^|\.)(vercel\.app|onrender\.com|localhost)$/.test(d), 'This domain belongs to the hosting provider') });
 export const DemoRequestInput = z.object({
   schoolName: z.string().trim().min(2).max(120), contactName: z.string().trim().min(2).max(120), email: z.string().trim().toLowerCase().email().max(200),
   phone: z.string().trim().max(40).optional(), country: z.string().trim().min(2).max(60), students: z.number().int().min(1).max(100_000).optional(),

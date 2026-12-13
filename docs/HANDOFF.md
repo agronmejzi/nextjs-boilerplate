@@ -49,6 +49,8 @@ Wallet (41) is sandbox only for Scantech: Elira has a DEMO top-up, two cafeteria
 Career center (45): employer@scantech.test (Kodi Labs DEMO, verified) has an internship from 15 and a job from 18; Dizajn Studio awaits verification; Elira has a short CV.
 Website (47): Scantech's site is published (version 1) at /s/scantech; custom domains need a TXT record and, in production, PLATFORM_HOSTS plus a CNAME/TLS setup at the host.
 
+**Hosted demo:** see docs/DEPLOY.md (Vercel web + Render API + Neon Postgres).
+
 **Vercel preview:** the Vercel project must use Root Directory `apps/web` (with "Include files outside the root directory"
 on, for `packages/shared`). Previews only serve the public pages until the API and PostgreSQL are hosted somewhere and
 `NEXT_PUBLIC_API_URL` points at the API.

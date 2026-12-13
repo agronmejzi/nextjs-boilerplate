@@ -10,7 +10,8 @@
     "db:seed": "tsx --env-file-if-exists=../../.env src/scripts/seed.ts",
     "db:reset": "tsx --env-file-if-exists=../../.env src/scripts/reset.ts",
     "test": "vitest run",
-    "typecheck": "tsc --noEmit"
+    "typecheck": "tsc --noEmit",
+    "db:deploy": "tsx --env-file-if-exists=../../.env src/scripts/deploy.ts"
   },
   "dependencies": {
     "@anthropic-ai/sdk": "^1.20.0",

@@ -7,8 +7,10 @@ export interface Config {
 }
 
 export function loadConfig(env: NodeJS.ProcessEnv = process.env): Config {
-  const databaseUrl = env.DATABASE_URL;
   const databaseAdminUrl = env.DATABASE_ADMIN_URL;
+  // Hosted setup (docs/DEPLOY.md): only the owner URL is given; the application role edu_app is derived from it
+  // and created by `db:deploy` with APP_DB_PASSWORD.
+  const databaseUrl = env.DATABASE_URL || (databaseAdminUrl && env.APP_DB_PASSWORD ? appUrlFrom(databaseAdminUrl, env.APP_DB_PASSWORD, env.APP_DB_ROLE || 'edu_app') : undefined);
   if (!databaseUrl || !databaseAdminUrl) {
     throw new Error('DATABASE_URL and DATABASE_ADMIN_URL must be set. Copy .env.example to .env.');
   }
@@ -19,4 +21,12 @@ export function loadConfig(env: NodeJS.ProcessEnv = process.env): Config {
     sandboxWebhookSecret: env.SANDBOX_WEBHOOK_SECRET ?? 'change-me-sandbox-secret',
     appDbRole: new URL(databaseUrl).username,
   };
+}
+
+/** The owner's connection string with the application role's user name and password. */
+export function appUrlFrom(adminUrl: string, password: string, role = 'edu_app'): string {
+  const u = new URL(adminUrl);
+  u.username = role;
+  u.password = password;
+  return u.toString();
 }

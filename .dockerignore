@@ -1,0 +1,10 @@
+**/node_modules
+**/.next
+**/.local-storage
+.git
+.env
+.env.*
+apps/web
+apps/mobile
+docs
+scripts

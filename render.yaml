@@ -1,0 +1,32 @@
+# Render blueprint for the hosted demo API (docs/DEPLOY.md). Synthetic DEMO data only; nothing real is sent or charged.
+services:
+  - type: web
+    name: edu-platform-api
+    runtime: docker
+    plan: free
+    region: frankfurt
+    branch: phase-1-foundation
+    dockerfilePath: ./Dockerfile.api
+    dockerContext: .
+    healthCheckPath: /health
+    envVars:
+      - key: DATABASE_ADMIN_URL
+        sync: false
+      - key: APP_DB_PASSWORD
+        generateValue: true
+      - key: WEB_URL
+        sync: false
+      - key: API_PORT
+        value: "10000"
+      - key: TRUST_PROXY
+        value: "true"
+      - key: STORAGE_DIR
+        value: /tmp/edu-storage
+      - key: SANDBOX_WEBHOOK_SECRET
+        generateValue: true
+      - key: FILE_LINK_SECRET
+        generateValue: true
+      - key: CERTIFICATE_SECRET
+        generateValue: true
+      - key: MFA_ENCRYPTION_KEY
+        generateValue: true
