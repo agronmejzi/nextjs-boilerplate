@@ -35,7 +35,7 @@ export interface SeedIds {
 }
 
 const TABLES = [
-  'lead_provider_events', 'lead_source_accounts', 'campaign_costs', 'lead_tasks', 'lead_activities', 'leads', 'group_costs', 'overhead_costs', 'teaching_explanations', 'missed_class_reviews', 'hr_case_attachments', 'hr_case_events', 'hr_cases', 'hr_reminders', 'staff_overtime_decisions', 'staff_shift_events',
+  'application_events', 'application_documents', 'enrollment_applications', 'contract_templates', 'lead_provider_events', 'lead_source_accounts', 'campaign_costs', 'lead_tasks', 'lead_activities', 'leads', 'group_costs', 'overhead_costs', 'teaching_explanations', 'missed_class_reviews', 'hr_case_attachments', 'hr_case_events', 'hr_cases', 'hr_reminders', 'staff_overtime_decisions', 'staff_shift_events',
   'substitutions', 'leave_delegations', 'leave_ledger', 'leave_documents', 'leave_request_events', 'leave_requests', 'leave_types',
   'teacher_qualifications', 'staff_records', 'staff_profiles',
   'pay_correction_requests', 'pay_disbursements', 'pay_adjustments', 'pay_statements', 'pay_periods',
@@ -45,6 +45,15 @@ const TABLES = [
   'assistant_queries', 'grade_versions', 'grades', 'submissions', 'learning_files', 'assessment_questions', 'assessments', 'question_bank', 'lessons', 'grading_scales',
   'daily_reports', 'announcement_responses', 'announcements', 'campus_unconfirmed_alerts', 'campus_presence_events', 'student_credentials', 'access_devices', 'messaging_status_events', 'notification_rules', 'notification_templates', 'notification_preferences', 'student_documents', 'student_contacts', 'password_setup_tokens', 'support_access_grants', 'platform_audit_events', 'platform_admins', 'guardian_links', 'students', 'org_counters', 'memberships', 'auth_sessions', 'users', 'campuses', 'organizations',
 ];
+
+const DEMO_CONTRACT = `Kjo kontratë lidhet ndërmjet {school} dhe {guardian} (prindi/kujdestari) për studentin {student}, i lindur më {dateOfBirth}.
+1. Kursi: {program}, grupi {group}, kampusi {campus}. Orari: {schedule}.
+2. Tarifa e kursit është {fee}, e paguar në {installments} këste sipas faturës.
+3. Shkolla njofton me kohë për çdo ndryshim orari dhe zëvendëson orët e anuluara sipas rregullores.
+4. Tërheqja bëhet me shkrim; pagesat për orët e mbajtura nuk kthehen.
+5. Të dhënat personale përdoren vetëm për shërbimin arsimor dhe nuk u jepen palëve të treta pa bazë ligjore.
+Data: {date}.
+(Tekst shembull për pilotin; shkolla e zëvendëson me kontratën e saj të rishikuar nga jurist.)`;
 
 export const DEMO_LEAD_FORM_KEY = 'scantech-demo-inquiry-form-2026';
 
@@ -163,6 +172,10 @@ export async function seed(adminUrl: string, opts: { truncate?: boolean } = {}):
       `INSERT INTO lead_source_accounts (org_id, provider, external_id, label, created_at) VALUES
          ($1, 'facebook', 'fb-page-scantech', 'Scantech Academy (Facebook)', now()), ($1, 'whatsapp', '38344000111', 'WhatsApp Scantech', now()),
          ($2, 'facebook', 'fb-page-demo-two', 'Akademia Demo Dy (Facebook)', now())`, [orgA, orgB]);
+
+    // Online enrollment (35): version 1 of the enrollment contract. Synthetic text, not legal advice; the school replaces it.
+    await client.query(`INSERT INTO contract_templates (org_id, version, title, body, created_by, created_at) VALUES ($1, 1, $2, $3, $4, now())`,
+      [orgA, 'Kontrata e regjistrimit (shembull)', DEMO_CONTRACT, users.admin]);
 
     await client.query('COMMIT');
     return {

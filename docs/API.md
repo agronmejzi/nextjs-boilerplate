@@ -267,6 +267,27 @@ Notification event `teaching_reminder` (staff, in-app) reaches the teacher once 
 
 Notification events `lead_assigned` and `lead_task_due` (staff, in-app).
 
+## Online enrollment (requirement 35)
+
+Applicant calls send `x-application-token` (from start or resume). All `/v1/public/enrollment/...`.
+
+| Method | Path | Purpose |
+|---|---|---|
+| GET | /options?k=formKey | School, programs, campuses, open groups (slots, seats, fee), contract version, max installments |
+| POST | /applications | `{ formKey, email, phone?, consentContact: true }` -> `{ token, code, application }`; `409 draft_exists` |
+| POST | /resume | `{ formKey, email, code }` -> new `{ token, application }` |
+| GET / PATCH | /applications/:id | View / autosave `{ step, student, guardian, preferences { programId, campusId, groupId, availability[], notes }, installments }` |
+| POST / DELETE | /applications/:id/documents(/:docId) | `{ kind: id_document/photo/other, filename, contentType, dataBase64 }` |
+| GET | /applications/:id/contract | `{ version, title, text, sha256, minor }` |
+| POST | /applications/:id/sign | `{ signerName, relationship, agree: true, contractSha256 }` |
+| POST | /applications/:id/submit | `{ paymentChoice: card_sandbox/at_school }` -> completed or review; `409 duplicate_application/already_enrolled/contract_changed` |
+| POST | /applications/:id/pay-sandbox | Sandbox payment of the next installment |
+
+Staff (admissions.manage): `GET /v1/applications?status`, `GET /v1/applications/:id` (events, candidates, contract),
+`POST /v1/applications/:id/complete { groupId?, existingStudentId?, confirmDuplicate? }` (+ students.write, enrollments.write),
+`POST /v1/applications/:id/reject { reason }`, `GET/POST /v1/contract-templates { title, body }` (publish needs students.write).
+Notification events `enrollment_confirmed` (account holder, in-app + email) and `application_review` (managers).
+
 ## Pay bases (requirement 20)
 
 `POST /v1/compensation/rates` takes `{ teacherId, groupId?, basis, rateCents, effectiveFrom, breakPaid, rounding,

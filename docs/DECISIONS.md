@@ -264,3 +264,17 @@ emails, WhatsApp and SMS logged on a lead are recorded as simulated; the pilot s
 `students.write` (and `enrollments.write` to enroll) on top of `admissions.manage`, and goes through the normal
 student duplicate check. Acquisition cost uses spend entered per source, campaign and month (append-only, signed
 corrections); leads count in the month they arrived in the campus time zone.
+
+**D-037 Online enrollment trust and completion.** The applicant never has a staff session: the form key chooses
+the school when an application starts, and afterwards a random 256-bit bearer token (stored hashed) identifies the
+application and its school; the path id must match it. Recovery uses email plus a 10-character code shown once at
+start (stored hashed, rate-limited); resuming rotates the token. A second start with the same email while a draft is
+open is refused rather than handing out the draft. Electronic signing is a click-to-sign with the typed full name
+of the right person (the named guardian under 18, the student from 18), stored with time, IP, user agent, contract
+version and the SHA-256 of the exact text; it is evidence of agreement, not a qualified electronic signature, and
+the contract text is a sample for the school's lawyer to replace. A clean submission completes automatically. The
+guardian link is created verified only when the student record is created from this signed application (nobody
+else can be linked to that new record); for an existing student the link stays pending for staff verification.
+A possible existing student (same date of birth with the same name or contact) or a full group goes to review.
+The same student and course in another open or completed application, or an active enrollment in the course, is
+refused. Card payment is the sandbox provider only. Max 6 installments in the pilot.

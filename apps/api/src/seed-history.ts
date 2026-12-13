@@ -130,6 +130,22 @@ export async function seedHistory(adminUrl: string, ids: SeedIds, today = new Da
          ($1, 'facebook', 'Python vjeshtë', $2, 12000, 'Facebook ads (demo)', $3, now()), ($1, 'instagram', 'Python vjeshtë', $2, 6000, 'Instagram ads (demo)', $3, now())`,
       [ids.orgA, iso(new Date(Date.UTC(today.getUTCFullYear(), today.getUTCMonth(), 1))), mgr]);
 
+    // Online enrollment (35): Web Frontend B opens on Saturdays 10:00-12:00 from next Saturday for 12 weeks.
+    const web = (await client.query(`SELECT id FROM groups WHERE org_id = $1 AND name = 'Web Frontend B'`, [ids.orgA])).rows[0].id as string;
+    const sat = new Date(Date.UTC(today.getUTCFullYear(), today.getUTCMonth(), today.getUTCDate()));
+    do sat.setUTCDate(sat.getUTCDate() + 1); while (sat.getUTCDay() !== 6);
+    const satEnd = new Date(sat.getTime() + 11 * 7 * 86400000);
+    const webSeries = (await client.query(
+      `INSERT INTO schedule_series (org_id, group_id, teacher_id, room_id, weekday, start_time, end_time, timezone, effective_from, effective_to, created_by)
+       VALUES ($1, $2, $3, $4, 6, '10:00', '12:00', 'Europe/Belgrade', $5, $6, $7) RETURNING id`,
+      [ids.orgA, web, ids.teacherVesa, ids.roomA2, iso(sat), iso(satEnd), ids.users.admin])).rows[0].id as string;
+    for (let d = new Date(sat); d <= satEnd; d.setUTCDate(d.getUTCDate() + 7)) {
+      await client.query(
+        `INSERT INTO occurrences (org_id, series_id, group_id, teacher_id, room_id, local_date, starts_at, ends_at)
+         VALUES ($1, $2, $3, $4, $5, $6::date, ($6::date + time '10:00') AT TIME ZONE 'Europe/Belgrade', ($6::date + time '12:00') AT TIME ZONE 'Europe/Belgrade')`,
+        [ids.orgA, webSeries, web, ids.teacherVesa, ids.roomA2, iso(d)]);
+    }
+
     // Leave: 20 annual days for this year and next for every staff member with a profile, plus 3 carried days for the teachers.
     await ensureLeaveTypes(client as unknown as Db, ids.orgA);
     const annual = (await client.query(`SELECT id FROM leave_types WHERE org_id = $1 AND code = 'annual'`, [ids.orgA])).rows[0].id as string;

@@ -16,3 +16,4 @@ export * from './hr-cases';
 export * from './verification';
 export * from './exceptions';
 export * from './admissions';
+export * from './enrollment';

@@ -171,6 +171,14 @@ const BUILT_IN: Record<string, Record<Locale, { subject: string; body: string }>
     sq: { subject: 'Ndjekje e pranimit: {title}', body: '{reason} ({time})' },
     en: { subject: 'Admissions follow-up: {title}', body: '{reason} ({time})' },
   },
+  enrollment_confirmed: {
+    sq: { subject: 'Regjistrimi u krye: {title}', body: 'Regjistrimi {title} u krye. Orari: {reason}. Fillon më {date}. Do të merrni një lidhje për të aktivizuar llogarinë; pastaj orari dhe faturat janë në aplikacion.' },
+    en: { subject: 'Enrollment complete: {title}', body: 'The enrollment {title} is complete. Timetable: {reason}. Starts on {date}. You will receive a link to activate your account; the timetable and invoices are then in the app.' },
+  },
+  application_review: {
+    sq: { subject: 'Aplikim për shqyrtim: {title}', body: 'Aplikimi online {title} pret shqyrtim ({reason}). Hapeni te Pranimet.' },
+    en: { subject: 'Application to review: {title}', body: 'Online application {title} needs review ({reason}). Open it in Admissions.' },
+  },
   escalation: {
     sq: { subject: 'Pa përgjigje: {child}', body: 'Njoftimi "{event}" për {child} nuk është lexuar nga asnjë kujdestar pas {minutes} minutash.' },
     en: { subject: 'No response: {child}', body: 'No guardian has read the "{event}" alert for {child} after {minutes} minutes.' },
@@ -189,7 +197,7 @@ const EVENT_MAP: Record<string, string> = {
   grade_published: 'grade_published', grade_corrected: 'grade_corrected', homework_assigned: 'homework_assigned', test_scheduled: 'test_scheduled',
   pay_statement_ready: 'pay_statement_ready', pay_correction_answered: 'pay_correction_answered',
   hr_reminder: 'hr_reminder', hr_case_update: 'hr_case_update', teaching_reminder: 'teaching_reminder',
-  lead_assigned: 'lead_assigned', lead_task_due: 'lead_task_due',
+  lead_assigned: 'lead_assigned', lead_task_due: 'lead_task_due', enrollment_confirmed: 'enrollment_confirmed', application_review: 'application_review',
   leave_requested: 'leave_requested', leave_decided: 'leave_decided', substitution_offer: 'substitution_offer', substitute_assigned: 'substitute_assigned',
 };
 

@@ -6,6 +6,7 @@ import { ACTIVITY_KINDS, LEAD_SOURCES, LEAD_STAGES, type AdmissionsReport, type 
 import { api, ApiRequestError } from "@/lib/api";
 import { useApi, useSession } from "@/lib/session";
 import { Badge, Button, Card, Empty, ErrorBox, Field, Input, Loading, Money, PageTitle, Select, Table, useFormat } from "@/components/ui";
+import { Applications } from "@/components/applications";
 
 interface Catalog { campuses: { id: string; name: string }[]; programs: { id: string; name: string }[]; groups: { id: string; name: string; programName: string; campusId: string; capacity: number; enrolledCount: number }[] }
 interface Person { id: string; fullName: string }
@@ -20,16 +21,17 @@ const STAGE_TONE: Record<string, "slate" | "blue" | "purple" | "amber" | "green"
 /** Requirement 34: admissions pipeline, follow-ups, conversion and acquisition cost. */
 export default function AdmissionsPage() {
   const { t } = useSession();
-  const [tab, setTab] = useState<"pipeline" | "report" | "intake">("pipeline");
+  const [tab, setTab] = useState<"pipeline" | "applications" | "report" | "intake">("pipeline");
   return (
     <div>
       <PageTitle sub={t("adm.sub")}>{t("adm.title")}</PageTitle>
       <div role="tablist" className="mb-4 flex gap-2">
-        {(["pipeline", "report", "intake"] as const).map((k) => (
-          <Button key={k} role="tab" aria-selected={tab === k} variant={tab === k ? "primary" : "secondary"} onClick={() => setTab(k)}>{t(`adm.tab.${k}` as MessageKey)}</Button>
+        {(["pipeline", "applications", "report", "intake"] as const).map((k) => (
+          <Button key={k} role="tab" aria-selected={tab === k} variant={tab === k ? "primary" : "secondary"} onClick={() => setTab(k)}>{t(k === "applications" ? "app.tab" : (`adm.tab.${k}` as MessageKey))}</Button>
         ))}
       </div>
       {tab === "pipeline" && <Pipeline />}
+      {tab === "applications" && <Applications />}
       {tab === "report" && <Report />}
       {tab === "intake" && <Intake />}
     </div>
@@ -400,6 +402,7 @@ function Intake() {
       <Card title={t("adm.formTitle")} actions={<Button variant="secondary" onClick={() => void run(() => api("/v1/admissions/intake/rotate-key", { body: {} }))}>{t("adm.rotate")}</Button>}>
         <p className="mb-2 text-sm text-slate-700">{t("adm.formHint")}</p>
         {link && <a className="break-all text-sm text-blue-800 underline" href={link} target="_blank" rel="noreferrer">{link}</a>}
+        {link && <p className="mt-2 text-sm">{t("app.link.enroll")}: <a className="break-all text-blue-800 underline" href={link.replace("/inquiry?", "/enroll?")} target="_blank" rel="noreferrer">{link.replace("/inquiry?", "/enroll?")}</a></p>}
       </Card>
       <Card title={t("adm.sources")}>
         <p className="mb-2 text-sm text-slate-700">{t("adm.sourcesHint")}</p>

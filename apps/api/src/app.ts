@@ -35,6 +35,7 @@ import { registerExceptionRoutes } from './routes/exceptions';
 import { registerProfitabilityRoutes } from './routes/profitability';
 import { registerHrCaseRoutes } from './routes/hr-cases';
 import { registerAdmissionsRoutes } from './routes/admissions';
+import { registerEnrollmentRoutes } from './routes/enrollment';
 import { redeemInvitation } from './services/invitations';
 import { decryptSecret, encryptSecret, newTotpSecret, otpauthUrl, verifyTotp } from './mfa';
 import * as calendar from './services/calendar';
@@ -78,7 +79,11 @@ export async function buildApp(opts: AppOptions): Promise<FastifyInstance> {
   const trustProxy: string | boolean = process.env.TRUST_PROXY || false;
   const app = Fastify({ logger: opts.logger ?? false, bodyLimit: 1_000_000, maxParamLength: 400, trustProxy });
 
-  await app.register(cors, { origin: true, allowedHeaders: ['authorization', 'content-type', 'x-org-id', 'x-device-key'] });
+  await app.register(cors, {
+    origin: true,
+    methods: ['GET', 'HEAD', 'POST', 'PUT', 'PATCH', 'DELETE'],
+    allowedHeaders: ['authorization', 'content-type', 'x-org-id', 'x-device-key', 'x-application-token'],
+  });
   await app.register(rateLimit, { global: false });
 
   // Keep the raw body for webhook signature verification.
@@ -894,6 +899,7 @@ export async function buildApp(opts: AppOptions): Promise<FastifyInstance> {
   registerProfitabilityRoutes(app, { database, clock, today });
   registerHrCaseRoutes(app, { database, clock, storage });
   registerAdmissionsRoutes(app, { database, clock, today, webhookSecret: opts.sandboxWebhookSecret });
+  registerEnrollmentRoutes(app, { database, clock, today, storage });
 
   return app;
 }
