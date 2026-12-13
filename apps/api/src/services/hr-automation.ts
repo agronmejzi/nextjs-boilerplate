@@ -122,7 +122,7 @@ export async function hrReminderScanOrg(db: Db, orgId: string, now: Date): Promi
   // Recurring lateness: three or more late days in the last 30 days, at most once a month per person.
   const profiles = await many(
     db,
-    `SELECT sp.user_id, sp.manager_user_id, sp.tracks_shifts, sp.shift_times, sp.late_grace_minutes, sp.work_schedule, u.full_name, COALESCE(c.timezone, $1) AS timezone
+    `SELECT sp.user_id, sp.manager_user_id, sp.tracks_shifts, sp.shift_times, sp.late_grace_minutes, sp.work_schedule, to_char(sp.shifts_from, 'YYYY-MM-DD') AS shifts_from, u.full_name, COALESCE(c.timezone, $1) AS timezone
      FROM staff_profiles sp JOIN users u ON u.id = sp.user_id LEFT JOIN campuses c ON c.id = sp.campus_id WHERE sp.tracks_shifts`,
     [TZ],
   );
@@ -140,11 +140,11 @@ export async function hrReminderScanOrg(db: Db, orgId: string, now: Date): Promi
 
 const lastRun = new WeakMap<Database, string>();
 
-/** Runs at most once per hour per database (the rules are date-based; the worker ticks every minute). */
+/** Runs at most once per ten minutes per database (the rules are date-based; the worker ticks every minute). */
 export async function runHrReminders(database: Database, now: Date): Promise<number> {
-  const hour = now.toISOString().slice(0, 13);
-  if (lastRun.get(database) === hour) return 0;
-  lastRun.set(database, hour);
+  const slot = `${now.toISOString().slice(0, 15)}`; // YYYY-MM-DDTHH:M (ten-minute slot)
+  if (lastRun.get(database) === slot) return 0;
+  lastRun.set(database, slot);
   const orgs = await database.withUser(null, (db) => many<{ id: string }>(db, `SELECT id FROM active_org_ids()`));
   let n = 0;
   for (const o of orgs) n += await database.withTenant({ orgId: o.id, userId: null }, (db) => hrReminderScanOrg(db, o.id, now));

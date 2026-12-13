@@ -26,13 +26,14 @@ interface ShiftProfile {
   late_grace_minutes: number;
   work_schedule: Record<string, number>;
   timezone: string;
+  shifts_from?: string | null;
 }
 
 async function shiftProfile(db: Db, orgId: string, userId: string): Promise<ShiftProfile> {
   await ensureProfile(db, orgId, userId);
   return one<ShiftProfile>(
     db,
-    `SELECT sp.user_id, sp.manager_user_id, sp.tracks_shifts, sp.shift_times, sp.late_grace_minutes, sp.work_schedule,
+    `SELECT sp.user_id, sp.manager_user_id, sp.tracks_shifts, sp.shift_times, sp.late_grace_minutes, sp.work_schedule, to_char(sp.shifts_from, 'YYYY-MM-DD') AS shifts_from,
             COALESCE(c.timezone, (SELECT timezone FROM campuses ORDER BY name LIMIT 1), $2) AS timezone
      FROM staff_profiles sp LEFT JOIN campuses c ON c.id = sp.campus_id WHERE sp.user_id = $1`,
     [userId, DEFAULT_TZ],
@@ -99,7 +100,9 @@ export async function staffDay(db: Db, prof: ShiftProfile, date: string, now: Da
   const bounds = planned
     ? await one(db, `SELECT ($1::date + $2::time) AT TIME ZONE $4 AS s, ($1::date + $3::time) AT TIME ZONE $4 AS e`, [date, planned.start, planned.end, prof.timezone])
     : null;
-  let contracted = prof.work_schedule?.[weekday] ?? 0;
+  // Before shift tracking started for this person nothing was expected of them.
+  const beforeTracking = !prof.tracks_shifts || (prof.shifts_from != null && date < prof.shifts_from);
+  let contracted = beforeTracking ? 0 : prof.work_schedule?.[weekday] ?? 0;
   const leaveRows = await many(
     db,
     `SELECT lt.name_sq AS type, lr.start_time IS NOT NULL AS partial,
@@ -240,7 +243,7 @@ export async function voidEvent(db: Db, p: Principal, eventId: string, note: str
 async function trackedProfiles(db: Db, p: Principal): Promise<(ShiftProfile & { full_name: string })[]> {
   const rows = await many<ShiftProfile & { full_name: string }>(
     db,
-    `SELECT sp.user_id, sp.manager_user_id, sp.tracks_shifts, sp.shift_times, sp.late_grace_minutes, sp.work_schedule, u.full_name,
+    `SELECT sp.user_id, sp.manager_user_id, sp.tracks_shifts, sp.shift_times, sp.late_grace_minutes, sp.work_schedule, to_char(sp.shifts_from, 'YYYY-MM-DD') AS shifts_from, u.full_name,
             COALESCE(c.timezone, (SELECT timezone FROM campuses ORDER BY name LIMIT 1), $1) AS timezone
      FROM staff_profiles sp JOIN users u ON u.id = sp.user_id LEFT JOIN campuses c ON c.id = sp.campus_id
      JOIN memberships m ON m.user_id = sp.user_id AND m.status = 'active'
@@ -333,13 +336,15 @@ export async function decideOvertime(db: Db, p: Principal, input: { userId: stri
   return staffDay(db, prof, input.workDate, now);
 }
 
-export async function saveShiftSettings(db: Db, p: Principal, userId: string, input: ShiftSettingsInput) {
+export async function saveShiftSettings(db: Db, p: Principal, userId: string, input: ShiftSettingsInput, today: string) {
   if (!hasPermission(p, 'hr.manage')) throw forbidden('Only HR can change shift settings');
   await ensureProfile(db, p.orgId, userId);
   for (const t of Object.values(input.shiftTimes)) if (t.end <= t.start) throw badRequest('invalid_shift', 'A shift must end after it starts');
   await db.query(
-    `UPDATE staff_profiles SET tracks_shifts = $2, shift_times = $3, late_grace_minutes = $4, updated_at = now() WHERE user_id = $1`,
-    [userId, input.tracksShifts, JSON.stringify(input.shiftTimes), input.lateGraceMinutes],
+    `UPDATE staff_profiles SET tracks_shifts = $2, shift_times = $3, late_grace_minutes = $4, updated_at = now(),
+       shifts_from = CASE WHEN NOT $2 THEN NULL WHEN tracks_shifts AND shifts_from IS NOT NULL THEN shifts_from ELSE $5::date END
+     WHERE user_id = $1`,
+    [userId, input.tracksShifts, JSON.stringify(input.shiftTimes), input.lateGraceMinutes, today],
   );
   await audit(db, p.orgId, p.userId, 'shift.settings_changed', 'staff', userId, { tracksShifts: input.tracksShifts });
 }

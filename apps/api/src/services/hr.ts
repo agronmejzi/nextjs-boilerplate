@@ -122,7 +122,8 @@ export async function getStaff(db: Db, p: Principal, userId: string) {
     `SELECT sp.staff_type AS "staffType", sp.department, sp.job_title AS "jobTitle", sp.manager_user_id AS "managerUserId", mu.full_name AS "managerName",
             sp.campus_id AS "campusId", to_char(sp.employment_start, 'YYYY-MM-DD') AS "employmentStart", to_char(sp.employment_end, 'YYYY-MM-DD') AS "employmentEnd",
             sp.contract_type AS "contractType", to_char(sp.contract_end, 'YYYY-MM-DD') AS "contractEnd", to_char(sp.probation_end, 'YYYY-MM-DD') AS "probationEnd",
-            sp.work_schedule AS "workSchedule", sp.day_minutes AS "dayMinutes"
+            sp.work_schedule AS "workSchedule", sp.day_minutes AS "dayMinutes",
+            sp.tracks_shifts AS "tracksShifts", sp.shift_times AS "shiftTimes", sp.late_grace_minutes AS "lateGraceMinutes"
      FROM staff_profiles sp LEFT JOIN users mu ON mu.id = sp.manager_user_id WHERE sp.id = $1`,
     [prof.id],
   );

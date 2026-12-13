@@ -84,6 +84,9 @@ describe('staff shifts', () => {
     expect(day.contractedMinutes).toBe(360);
     expect(day.overtimeMinutes).toBe(120);
 
+    // Days before shift tracking started are not absences.
+    const before = (await admin.get(`/v1/staff/${ids.users.teacher}/attendance?from=2027-01-04&to=${MON}`)).body;
+    expect(before.totals).toMatchObject({ absentDays: 0, contractedMinutes: 360 });
     const pending = (await manager.get(`/v1/overtime/pending?from=${MON}&to=${MON}`)).body;
     expect(pending).toEqual([expect.objectContaining({ userId: ids.users.teacher, date: MON, overtimeMinutes: 120 })]);
     expect((await teacher.post('/v1/overtime/decisions', { userId: ids.users.teacher, workDate: MON, approve: true })).status).toBe(403);

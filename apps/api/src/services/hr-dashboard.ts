@@ -33,7 +33,7 @@ export async function hrDashboard(db: Db, p: Principal, date: string, now: Date)
   for (const s of staff) await ensureProfile(db, p.orgId, s.user_id);
   const profiles = await many(
     db,
-    `SELECT sp.user_id, sp.manager_user_id, sp.tracks_shifts, sp.shift_times, sp.late_grace_minutes, sp.work_schedule, sp.department,
+    `SELECT sp.user_id, sp.manager_user_id, sp.tracks_shifts, sp.shift_times, sp.late_grace_minutes, sp.work_schedule, to_char(sp.shifts_from, 'YYYY-MM-DD') AS shifts_from, sp.department,
             COALESCE(c.timezone, $1) AS timezone
      FROM staff_profiles sp LEFT JOIN campuses c ON c.id = sp.campus_id`,
     [TZ],

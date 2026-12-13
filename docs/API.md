@@ -173,3 +173,40 @@ A query the person may not run returns `unavailable: "no_permission"` and no row
 | POST | /v1/substitutions/:id/propose, /uncovered | Offer to a teacher; mark for manual decision | substitution.manage |
 | POST | /v1/substitutions/:id/respond | Offered teacher accepts or declines | offered teacher |
 | GET | /v1/me/substitution-offers | My open offers | any teacher |
+
+## Staff attendance, HR dashboard and automation (requirements 29 to 31)
+
+| Method | Path | Purpose | Access |
+|---|---|---|---|
+| GET | /v1/me/shift | Today's shift, figures and allowed actions | any staff member |
+| POST | /v1/me/shift-events | check_in, break_start, break_end, exit_personal, exit_errand, return, check_out (server time, idempotency key) | own, shift tracking enabled |
+| GET | /v1/staff-attendance/day?date | Board of tracked staff for one date | hr.read or manager (own team) |
+| GET | /v1/staff/:id/attendance?from&to | Daily rows and totals (max 62 days) | own, hr.read, manager |
+| POST | /v1/staff/:id/shift-settings | Track shifts, planned times per weekday, lateness grace | hr.manage |
+| POST | /v1/staff/:id/shift-events | Manual entry with note (not for oneself) | hr.manage or manager |
+| POST | /v1/shift-events/:id/void | Void an entry with note | hr.manage or manager |
+| GET | /v1/overtime/pending?from&to | Closed days with overtime and no decision | hr.manage or manager |
+| POST | /v1/overtime/decisions | Approve or decline (reason required) one day | hr.manage or manager, not self |
+| GET | /v1/hr/dashboard?date | Exclusive headcount, overlapping indicators, leave by type | hr.read |
+| GET | /v1/hr/reminders?status | Reminders (finance sees the monthly summary only) | hr.read, payroll.manage |
+| POST | /v1/hr/reminders/:id/done | Mark handled | hr.manage (payroll.manage for summaries) |
+| GET | /v1/hr/monthly-summary/:month(/export.xlsx) | Staff hours, leave, approved teaching for finance | payroll.manage, hr.read |
+
+## Employee self-service (requirement 32)
+
+| Method | Path | Purpose | Access |
+|---|---|---|---|
+| POST | /v1/hr-cases | Create a request (type, subject, details, colleague/date, amount, attachment) | leave.request |
+| GET | /v1/hr-cases?scope=mine\|assigned\|all&status | Lists | per case access |
+| GET | /v1/hr-cases/:id | Detail with history (internal notes only for owner/HR) | requester, owner, HR, manager (non-sensitive), colleague (swap summary) |
+| POST | /v1/hr-cases/:id/comments | Comment or internal note, optional attachment | requester, owner, HR |
+| POST | /v1/hr-cases/:id/status | in_progress, waiting_requester, resolved, rejected (note required except in_progress) | owner or HR, not the requester |
+| POST | /v1/hr-cases/:id/assign | Change owner (sensitive cases only to hr.restricted holders) | hr.manage |
+| POST | /v1/hr-cases/:id/withdraw | Withdraw | requester |
+| POST | /v1/hr-cases/:id/counterpart | Colleague accepts or declines a shift swap | named colleague |
+| GET | /v1/hr-case-attachments/:id | Attachment download (audited) | as the case |
+| GET | /v1/hr-cases/:id/letter.pdf | Employment confirmation after resolution | requester, owner, HR |
+| GET | /v1/colleagues | Staff names for a swap | leave.request |
+
+HR assistant questions (requirement 33) use the existing `POST /v1/assistant/questions`; new read-only tools:
+`leave_balances`, `upcoming_absences`, `expiring_contracts`, `staff_overtime`, `teaching_costs`, `coverage`, `leave_impact`.

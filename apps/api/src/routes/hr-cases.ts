@@ -2,7 +2,7 @@
 import type { FastifyInstance, FastifyRequest } from 'fastify';
 import * as S from '@edu/shared';
 import type { Clock } from '../clock';
-import type { Database, Db } from '../db';
+import { many, type Database, type Db } from '../db';
 import { authenticate, requirePermission, tenantOf, type Principal } from '../auth';
 import type { ObjectStorage } from '../storage';
 import * as cases from '../services/hr-cases';
@@ -88,5 +88,17 @@ export function registerHrCaseRoutes(app: FastifyInstance, deps: Deps) {
     const id = idParam(req);
     const buf = await tenant(p, (db) => cases.employmentLetter(db, p, id, clock.now()));
     return reply.header('content-type', 'application/pdf').header('content-disposition', 'attachment; filename="vertetim-punesimi.pdf"').header('cache-control', 'no-store').send(buf);
+  });
+
+  /** Colleagues a staff member can name in a request (shift swap). Names only. */
+  app.get('/v1/colleagues', async (req) => {
+    const p = await auth(req);
+    requirePermission(p, 'leave.request');
+    return tenant(p, (db) => many(
+      db,
+      `SELECT DISTINCT u.id, u.full_name AS "fullName" FROM memberships m JOIN users u ON u.id = m.user_id
+       WHERE m.status = 'active' AND m.role IN ('org_admin','manager','teacher','finance') AND u.id <> $1 ORDER BY 2`,
+      [p.userId],
+    ));
   });
 }

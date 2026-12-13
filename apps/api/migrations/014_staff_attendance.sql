@@ -4,7 +4,9 @@ ALTER TABLE staff_profiles
   ADD COLUMN tracks_shifts boolean NOT NULL DEFAULT false,
   -- Planned shift per ISO weekday, local campus time: {"1": {"start": "08:00", "end": "16:00"}}.
   ADD COLUMN shift_times jsonb NOT NULL DEFAULT '{}',
-  ADD COLUMN late_grace_minutes int NOT NULL DEFAULT 5 CHECK (late_grace_minutes BETWEEN 0 AND 120);
+  ADD COLUMN late_grace_minutes int NOT NULL DEFAULT 5 CHECK (late_grace_minutes BETWEEN 0 AND 120),
+  -- First day attendance is expected; earlier days are never reported as absences.
+  ADD COLUMN shifts_from date;
 
 -- Append-only. A wrong entry is voided by a new row that points to it.
 CREATE TABLE staff_shift_events (

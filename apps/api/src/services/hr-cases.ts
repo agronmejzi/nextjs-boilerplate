@@ -258,7 +258,7 @@ export async function attachmentForRead(db: Db, p: Principal, attachmentId: stri
   return d as { storage_key: string; filename: string; content_type: string };
 }
 
-const CONTRACT_SQ: Record<string, string> = { permanent: 'me kohë të pacaktuar', fixed_term: 'me kohë të caktuar', part_time: 'me kohë të pjesshme', contractor: 'kontratë shërbimi' };
+const CONTRACT_SQ: Record<string, string> = { permanent: 'me kohë të pacaktuar', fixed_term: 'me kohë të caktuar', part_time: 'me kohë të pjesshme', contractor: 'shërbimi' };
 
 /** Employment confirmation letter for a resolved employment_letter request. */
 export async function employmentLetter(db: Db, p: Principal, id: string, now: Date) {
@@ -274,12 +274,16 @@ export async function employmentLetter(db: Db, p: Principal, id: string, now: Da
     [c.requester_id],
   );
   const today = new Intl.DateTimeFormat('de-DE', { timeZone: 'Europe/Belgrade', day: '2-digit', month: '2-digit', year: 'numeric' }).format(now);
+  const parts = [
+    s.job_title && `pozita ${s.job_title}`, s.department && `departamenti ${s.department}`,
+    s.start && `që nga ${s.start}`, s.contract_type && `kontratë ${CONTRACT_SQ[s.contract_type] ?? s.contract_type}`,
+  ].filter(Boolean) as string[];
   const lines = [
     { text: org.name, bold: true, size: 14 },
     { text: `Nr. ${c.number} · ${today}`, size: 9, gap: 4 },
     { text: 'VËRTETIM PUNËSIMI', bold: true, size: 13, gap: 24 },
-    { text: `Vërtetojmë se ${s.full_name} është i/e punësuar në ${org.name}`, gap: 16 },
-    { text: `${s.job_title ? `në pozitën ${s.job_title}` : ''}${s.department ? `, departamenti ${s.department}` : ''}${s.start ? `, që nga ${s.start}` : ''}${s.contract_type ? `, ${CONTRACT_SQ[s.contract_type] ?? s.contract_type}` : ''}.` },
+    { text: `Vërtetojmë se ${s.full_name} është i/e punësuar në ${org.name}${parts.length ? ':' : '.'}`, gap: 16 },
+    ...(parts.length ? [{ text: `${parts.join(', ')}.` }] : []),
     { text: 'Ky vërtetim lëshohet me kërkesë të punonjësit për t\'u përdorur aty ku i nevojitet.', gap: 12 },
     { text: 'Burimet njerëzore', gap: 40 },
     { text: '______________________________', gap: 24 },

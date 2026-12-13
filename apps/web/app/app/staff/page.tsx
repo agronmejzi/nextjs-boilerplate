@@ -5,12 +5,14 @@ import type { LeaveBalance, MessageKey } from "@edu/shared";
 import { STAFF_RECORD_KINDS } from "@edu/shared";
 import { api } from "@/lib/api";
 import { useApi, useSession } from "@/lib/session";
+import { ShiftSettingsCard } from "@/components/shift";
 import { Badge, Button, Card, Empty, ErrorBox, Field, Input, Loading, PageTitle, Select, Table, useFormat } from "@/components/ui";
 
 interface StaffRow { userId: string; fullName: string; role: string; staffType: string | null; department: string | null; jobTitle: string | null; managerName: string | null; contractEnd: string | null; probationEnd: string | null; teacherId: string | null; onLeaveToday: boolean }
 interface StaffDetail {
   userId: string; fullName: string; teacherId: string | null; staffType: string; department: string | null; jobTitle: string | null; managerUserId: string | null; managerName: string | null;
   employmentStart: string | null; contractType: string | null; contractEnd: string | null; probationEnd: string | null; workSchedule: Record<string, number>; dayMinutes: number;
+  tracksShifts: boolean; shiftTimes: Record<string, { start: string; end: string }>; lateGraceMinutes: number;
   records: { id: string; kind: string; title: string; details: string; effectiveOn: string | null; validUntil: string | null; createdBy: string; createdAt: string }[];
   qualifications: { id: string; name: string }[];
 }
@@ -122,6 +124,7 @@ function Detail({ userId, staff, onChange }: { userId: string; staff: StaffRow[]
         {saved && <p role="status" className="mt-2 text-sm text-green-800">{t("payroll.saved")}</p>}
         {error && <ErrorBox message={error} />}
       </Card>
+      {manage && <ShiftSettingsCard userId={userId} tracks={x.tracksShifts} times={x.shiftTimes} grace={x.lateGraceMinutes} onSaved={() => d.reload()} />}
       <Card title={t("staff.records")}>
         {x.records.length === 0 ? <Empty /> : (
           <ul className="divide-y divide-slate-200 text-sm">

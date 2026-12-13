@@ -147,7 +147,7 @@ export async function seed(adminUrl: string, opts: { truncate?: boolean } = {}):
     await client.query(`INSERT INTO teacher_qualifications (org_id, teacher_id, program_id) VALUES ($1, $2, $3), ($1, $4, $3)`, [orgA, teacherArben, progPy, teacherVesa]);
     // Staff attendance (29): the manager and finance work 08:00-16:00 shifts and check in; teachers are paid per class and do not.
     const office = JSON.stringify(Object.fromEntries([1, 2, 3, 4, 5].map((d) => [d, { start: '08:00', end: '16:00' }])));
-    await client.query(`UPDATE staff_profiles SET tracks_shifts = true, shift_times = $2 WHERE org_id = $1 AND user_id = ANY($3)`, [orgA, office, [users.manager, users.finance]]);
+    await client.query(`UPDATE staff_profiles SET tracks_shifts = true, shift_times = $2, shifts_from = (now() AT TIME ZONE 'Europe/Belgrade')::date WHERE org_id = $1 AND user_id = ANY($3)`, [orgA, office, [users.manager, users.finance]]);
 
     await client.query('COMMIT');
     return {

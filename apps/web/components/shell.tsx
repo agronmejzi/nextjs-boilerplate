@@ -10,6 +10,7 @@ import { Loading } from "./ui";
 const NAV: { href: string; label: MessageKey; perm: Permission }[] = [
   { href: "/app/dashboard", label: "nav.dashboard", perm: "dashboard.read" },
   { href: "/app/assistant", label: "nav.assistant", perm: "assistant.use" },
+  { href: "/app/assistant", label: "nav.assistant", perm: "leave.request" },
   { href: "/app/students", label: "nav.students", perm: "students.read" },
   { href: "/app/schedule", label: "nav.schedule", perm: "schedule.write" },
   { href: "/app/teacher", label: "nav.teacher", perm: "sessions.operate_own" },
@@ -21,7 +22,10 @@ const NAV: { href: string; label: MessageKey; perm: Permission }[] = [
   { href: "/app/learning", label: "nav.learning", perm: "learning.read_all" },
   { href: "/app/approvals", label: "nav.approvals", perm: "teaching.approve" },
   { href: "/app/payroll", label: "nav.payroll", perm: "compensation.read_all" },
+  { href: "/app/my-work", label: "nav.myWork", perm: "leave.request" },
   { href: "/app/leave", label: "nav.leave", perm: "leave.request" },
+  { href: "/app/hr", label: "nav.hr", perm: "hr.read" },
+  { href: "/app/hr", label: "nav.hr", perm: "payroll.manage" },
   { href: "/app/staff", label: "nav.staff", perm: "hr.read" },
   { href: "/app/substitutions", label: "nav.substitutions", perm: "substitution.manage" },
   { href: "/app/finance", label: "nav.finance", perm: "finance.read" },

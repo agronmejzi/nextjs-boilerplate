@@ -50,7 +50,7 @@ export function registerStaffAttendanceRoutes(app: FastifyInstance, deps: Deps) 
     requirePermission(p, 'hr.manage');
     const id = idParam(req);
     const input = S.ShiftSettingsInput.parse(req.body ?? {});
-    await tenant(p, (db) => sa.saveShiftSettings(db, p, id, input));
+    await tenant(p, (db) => sa.saveShiftSettings(db, p, id, input, today()));
     return { ok: true };
   });
 
