@@ -119,3 +119,14 @@ published lessons and assessments and **published** grades only; quiz answers ne
 The daily report (`/v1/students/:id/daily-report`) now includes `grades` (published or corrected that day) and
 `homework` (set that day or due the next day); the dashboard's `academic_performance` is the average position of
 published grades on their scales, in basis points.
+
+## Read-only assistant (requirement 11)
+
+| Method | Path | Purpose | Access |
+|---|---|---|---|
+| GET | /v1/assistant | Provider in use (`rules` or `claude`), example questions, own last 20 questions | assistant.use |
+| POST | /v1/assistant/questions | `{question}` → `{answer, provider, results[{tool, input, range, method{sq,en}, columns, rows, sources, sourceCount, totals, unavailable?}], needsDetails?}` (30/min) | assistant.use; each query also needs its data permission (finance.read for money, students.read, schedule.read) |
+| GET | /v1/assistant/questions/:id/results/:index/csv | CSV of one result with question, period and method (UTF-8 with BOM, formula-safe) | the person who asked |
+
+Queries: `monthly_collections`, `overdue_debts`, `enrollment_trend`, `cancellations`, `room_availability`, `repeated_absences`.
+A query the person may not run returns `unavailable: "no_permission"` and no rows. There are no tools that change data.

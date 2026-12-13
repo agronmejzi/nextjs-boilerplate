@@ -145,3 +145,15 @@ messages say a grade was published, not the grade itself (spec 12: sensitive det
 Certificate eligibility is shown (attendance at least 80% of teacher-confirmed records and a passing average);
 issuing certificates is left for a later phase. Teachers manage only groups they teach (schedule series or
 classes); students sign in with their own account linked to their student record.
+
+**D-026 Read-only assistant.** The assistant reads data only through six named, parameterized queries; it cannot
+write. Each query checks the person's permission in the API and runs in their tenant transaction with RLS, so a
+model can never widen access. Every result carries its period, a plain-language method and the source records
+(first 50, with the total count), and each question is logged (`assistant_queries`) and audited. The default
+planner is offline keyword rules (Albanian and English), so the feature works with no external service and no
+data leaves the platform. An optional Claude planner (`ASSISTANT_PROVIDER=anthropic`, model `claude-opus-5-5`,
+server-side refusal fallback) chooses queries and writes the explanation; it receives figures and student numbers
+but no student names, and if it is unreachable the offline planner answers and says so. Enabling it sends school
+figures to Anthropic and is the school's decision (to record in its processing register); it stays off in the
+pilot until approved. Answers are exported as CSV for spreadsheets; PDF reports, schedule drafts (which will need
+explicit human confirmation before anything is saved) and tutoring for students are later work.
