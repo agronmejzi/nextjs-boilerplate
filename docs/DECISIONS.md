@@ -351,3 +351,10 @@ submitter at all, so they cannot be answered; named ones get replies, while inte
 Corrective actions reuse staff tasks (with a `source` link) so they appear in the assignee's task list, reminders and
 weekly reports instead of a second tracker. End-of-course surveys are started by the worker from the timetable (last
 class within 7 days) with built-in questions in the school language; schools can switch this off.
+
+**D-045 Morning report: built per reader, delivered as counts.** The report is assembled separately for each reader
+from the same permission checks as the rest of the API, so a manager without finance access gets no money section
+(absent, not zero). The notification text contains only counts and the date; amounts, names and details are on the
+signed-in page, which is the "secure link" (no bearer links that could be forwarded). Each reader's copy is stored so
+the page shows exactly what was sent that morning; other days are computed live. Expenses are course costs until a
+general expense ledger exists, and teaching pay approved yesterday is shown but not subtracted (it is paid monthly).

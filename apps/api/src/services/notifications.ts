@@ -215,6 +215,10 @@ const BUILT_IN: Record<string, Record<Locale, { subject: string; body: string }>
     sq: { subject: 'Mesazh i ri cilësie: {title}', body: 'U dorëzua një ankesë, sugjerim ose falënderim i ri ({title}). Hapeni te Cilësia.' },
     en: { subject: 'New quality feedback: {title}', body: 'A new complaint, suggestion or compliment was submitted ({title}). Open it in Quality.' },
   },
+  morning_report: {
+    sq: { subject: 'Raporti i mëngjesit, {title}', body: 'Orë mësimi sot / regjistrime të reja dje / gjëra për të parë: {reason}. Shumat dhe emrat i gjeni pasi të hyni në platformë, te Raporti i mëngjesit.' },
+    en: { subject: 'Morning report, {title}', body: 'Classes today / new enrollments yesterday / items to review: {reason}. Amounts and names are in the Morning report after you sign in.' },
+  },
   escalation: {
     sq: { subject: 'Pa përgjigje: {child}', body: 'Njoftimi "{event}" për {child} nuk është lexuar nga asnjë kujdestar pas {minutes} minutash.' },
     en: { subject: 'No response: {child}', body: 'No guardian has read the "{event}" alert for {child} after {minutes} minutes.' },
@@ -235,7 +239,7 @@ const EVENT_MAP: Record<string, string> = {
   hr_reminder: 'hr_reminder', hr_case_update: 'hr_case_update', teaching_reminder: 'teaching_reminder',
   lead_assigned: 'lead_assigned', lead_task_due: 'lead_task_due', enrollment_confirmed: 'enrollment_confirmed', application_review: 'application_review', certificate_expiring: 'certificate_expiring', inventory_alerts: 'inventory_alerts',
   task_assigned: 'task_assigned', task_comment: 'task_comment', task_overdue: 'task_overdue', tasks_weekly_report: 'tasks_weekly_report',
-  survey_open: 'survey_open', feedback_update: 'feedback_update', feedback_received: 'feedback_received',
+  morning_report: 'morning_report', survey_open: 'survey_open', feedback_update: 'feedback_update', feedback_received: 'feedback_received',
   leave_requested: 'leave_requested', leave_decided: 'leave_decided', substitution_offer: 'substitution_offer', substitute_assigned: 'substitute_assigned',
 };
 

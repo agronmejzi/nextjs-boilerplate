@@ -408,6 +408,16 @@ Participants need `quality.participate` (every role); the rest needs `quality.ma
 
 Notification events: `survey_open`, `feedback_update` (one person), `feedback_received` (managers; number only).
 
+## Morning report (requirement 46)
+
+| Method | Path | Purpose |
+|---|---|---|
+| GET | /v1/morning-report?date= | `{ stored, report }`: the copy sent that morning for the caller, or a live one (dashboard.read or finance.read) |
+| GET | /v1/morning-report/history | Days with a stored copy |
+| GET / PUT | /v1/morning-report/settings | `{ enabled, time: "HH:MM", roles: [org_admin, manager, finance] }`; PUT needs notifications.manage |
+
+Notification event `morning_report` (one reader, in-app and email, counts only).
+
 ## Pay bases (requirement 20)
 
 `POST /v1/compensation/rates` takes `{ teacherId, groupId?, basis, rateCents, effectiveFrom, breakPaid, rounding,

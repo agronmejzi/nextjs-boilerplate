@@ -9,6 +9,8 @@ import { Loading } from "./ui";
 
 const NAV: { href: string; label: MessageKey; perm: Permission }[] = [
   { href: "/app/dashboard", label: "nav.dashboard", perm: "dashboard.read" },
+  { href: "/app/morning-report", label: "nav.morningReport", perm: "dashboard.read" },
+  { href: "/app/morning-report", label: "nav.morningReport", perm: "finance.read" },
   { href: "/app/assistant", label: "nav.assistant", perm: "assistant.use" },
   { href: "/app/assistant", label: "nav.assistant", perm: "leave.request" },
   { href: "/app/students", label: "nav.students", perm: "students.read" },

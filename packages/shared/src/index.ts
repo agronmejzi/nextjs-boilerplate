@@ -24,3 +24,4 @@ export * from './certificates';
 export * from './assets';
 export * from './tasks';
 export * from './quality';
+export * from './morning';
