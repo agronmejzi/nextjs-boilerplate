@@ -305,6 +305,21 @@ All need `schedule.write`.
 | POST | /v1/schedule/drafts/:id/publish | Creates class series; `409 draft_has_violations` |
 | POST | /v1/schedule/drafts/:id/discard | Discards the draft |
 
+## Group formation (requirement 37)
+
+All need `admissions.manage`; approve also needs `groups.write` (and `enrollments.write` when the cohort holds existing students).
+
+| Method | Path | Purpose |
+|---|---|---|
+| GET | /v1/group-formation/options | Programs; campuses with room count and smallest room |
+| GET / POST | /v1/waitlist | List `?programId&status` (with age) / add `{ programId, campusId?, level?, firstName, lastName, dateOfBirth?, email?, phone?, availability[], togetherWithId?, notes?, studentId?, leadId? }`; `409 already_waiting` |
+| PATCH | /v1/waitlist/:id | Change fields or `status: withdrawn/waiting`; `409 already_placed` |
+| GET / POST | /v1/cohort-proposals | List / propose `{ programId, campusIds[], capacity, maxCohorts, minSize, ageBands, slots[{weekday,start,end}], startDate, namePrefix, feeCents }`; `409 no_applicants` |
+| GET | /v1/cohort-proposals/:id | Cohorts (name, campus, slot, members), waitlisted with reasons, unmet preferences, applicants |
+| POST | /v1/cohort-proposals/:id/move | `{ applicantId, cohort: index or null (waitlist) }`; `409 cohort_full` |
+| POST | /v1/cohort-proposals/:id/approve | `{ names? }` -> `{ groupIds, enrolled }`; `409 stale_proposal/not_draft` |
+| POST | /v1/cohort-proposals/:id/discard | Applicants return to waiting |
+
 ## Pay bases (requirement 20)
 
 `POST /v1/compensation/rates` takes `{ teacherId, groupId?, basis, rateCents, effectiveFrom, breakPaid, rounding,

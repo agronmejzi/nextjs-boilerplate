@@ -291,3 +291,15 @@ re-validated with the same validator, and publishing is refused while any hard r
 ordinary class series, so attendance, payroll and notifications work unchanged. Teacher qualifications edited here
 replace the teacher's program list. The solver is a heuristic, not an optimal solver: fast and explainable over
 proven optimal.
+
+**D-039 Group formation proposes, people decide.** Cohort proposals are computed by a pure function in
+`@edu/shared` and stored as drafts; nothing is created until someone with groups.write approves (managers can
+propose and edit but not approve). Pools never mix campuses or levels, and age bands (under 12, 12-17, 18+) only
+when staff ask, because adult courses often mix ages. Seats go first to applicants who can attend a chosen slot,
+then in waitlist order (first come, first served); a pool smaller than the minimum size waits rather than forming
+an unviable group. Sizes are balanced rather than filling cohorts one after another, so 47 with three rooms of 16
+gives 16/16/15. A partner who is not in the same cohort (including one left on the waitlist) is an unmet
+preference, not a hard rule. Approval re-checks that every member is still in this proposal, so a withdrawal or a
+competing proposal cannot be overwritten silently. Applicants who are not students yet are marked placed and their
+lead moves to applied; creating the student record stays in admissions/online enrollment, which handle consent,
+guardians and contracts.

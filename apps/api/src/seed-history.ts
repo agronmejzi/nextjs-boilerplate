@@ -146,6 +146,21 @@ export async function seedHistory(adminUrl: string, ids: SeedIds, today = new Da
         [ids.orgA, webSeries, web, ids.teacherVesa, ids.roomA2, iso(d)]);
     }
 
+    // Group formation (37): 47 synthetic applicants waiting for Python in Prishtinë (a third only on Saturdays,
+    // a third only on weekday evenings, the rest flexible) and two advanced applicants.
+    const pyProg = (await client.query(`SELECT id FROM programs WHERE org_id = $1 AND code = 'PY'`, [ids.orgA])).rows[0].id as string;
+    const firstNames = ['Arta', 'Blerim', 'Dafina', 'Egzon', 'Fjolla', 'Gent', 'Hana', 'Ilir', 'Jeta', 'Kushtrim', 'Liridona', 'Mal', 'Nora', 'Orges', 'Pranvera', 'Rron'];
+    const lastNames = ['Berisha', 'Gashi', 'Hoxha', 'Krasniqi', 'Morina', 'Shala', 'Kelmendi', 'Rama'];
+    const evenings = [1, 2, 3, 4].map((d) => ({ weekday: d, from: '16:30', to: '20:30' }));
+    for (let i = 0; i < 49; i++) {
+      const availability = i % 3 === 0 ? [{ weekday: 6, from: '09:00', to: '14:00' }] : i % 3 === 1 ? evenings : [];
+      await client.query(
+        `INSERT INTO waitlist_entries (org_id, program_id, campus_id, level, first_name, last_name, date_of_birth, availability, notes, created_by, created_at, updated_at)
+         VALUES ($1, $2, $3, $4, $5, $6, $7, $8, 'DEMO', $9, now() - make_interval(days => $10), now() - make_interval(days => $10))`,
+        [ids.orgA, pyProg, ids.campusPristina, i >= 47 ? 'advanced' : 'beginner', firstNames[i % firstNames.length], lastNames[(Math.floor(i / firstNames.length) * 3 + i) % lastNames.length],
+          `${1995 + (i % 12)}-0${1 + (i % 9)}-1${i % 9}`, JSON.stringify(availability), ids.users.admin, 60 - i]);
+    }
+
     // Leave: 20 annual days for this year and next for every staff member with a profile, plus 3 carried days for the teachers.
     await ensureLeaveTypes(client as unknown as Db, ids.orgA);
     const annual = (await client.query(`SELECT id FROM leave_types WHERE org_id = $1 AND code = 'annual'`, [ids.orgA])).rows[0].id as string;
