@@ -149,3 +149,27 @@ A query the person may not run returns `unavailable: "no_permission"` and no row
 | GET | /v1/teachers/:id/statements/:month/pdf | PDF statement (Albanian or English by the reader's language) | same |
 | GET/POST | /v1/pay-corrections | List (own, or all with read_all; `?status&month&teacherId`) / create `{month, teachingSessionId?, message}` | compensation.read_own to create |
 | POST | /v1/pay-corrections/:id/answer | `{status: resolved/declined, resolution}`; the teacher gets an in-app notice | payroll.manage |
+
+## HR, leave and substitution (requirements 25 to 28)
+
+| Method | Path | Purpose | Access |
+|---|---|---|---|
+| GET | /v1/staff | Staff list with profiles | hr.read |
+| GET | /v1/staff/:id | Profile, records (disciplinary only with hr.restricted), qualifications | hr.read |
+| POST | /v1/staff/:id/profile | Job, contract, work schedule, daily minutes, manager | hr.manage |
+| POST | /v1/staff/:id/records | Add a record (contract, certificate, training, evaluation, disciplinary) | hr.manage (+ hr.restricted for disciplinary) |
+| POST | /v1/teachers/:id/qualifications | Subjects a teacher may cover | hr.manage |
+| GET/POST | /v1/leave-types | Leave types (defaults created on first use) | leave.request / hr.manage |
+| GET/POST | /v1/leave-requests?scope=mine\|to_decide\|all | List or create a request (optional document) | leave.request |
+| GET | /v1/leave-requests/:id, /:id/impact | Detail with events; classes and groups affected | requester, approver, hr.read |
+| POST | /v1/leave-requests/:id/decision | approve, decline, request_info, suggest_dates, escalate | approver at the current level or delegate |
+| POST | /v1/leave-requests/:id/respond, /withdraw, /cancel | Requester answers, withdraws; HR cancels approved leave (ledger reversal) | requester / hr.manage |
+| GET | /v1/leave-documents/:id | Supporting document (medical only with hr.medical) | requester, hr.medical |
+| POST | /v1/leave-delegations | Delegate approvals for a period | leave approver |
+| GET | /v1/staff/:id/leave-balances?year, /leave-ledger | Balances and ledger rows | own, hr.read |
+| POST | /v1/leave-ledger | Entitlement, carryover or documented adjustment | hr.manage |
+| GET | /v1/substitutions?status | Open, offered, covered, uncovered | substitution.manage |
+| GET | /v1/substitutions/:id/candidates | Ranked candidates with reasons | substitution.manage |
+| POST | /v1/substitutions/:id/propose, /uncovered | Offer to a teacher; mark for manual decision | substitution.manage |
+| POST | /v1/substitutions/:id/respond | Offered teacher accepts or declines | offered teacher |
+| GET | /v1/me/substitution-offers | My open offers | any teacher |

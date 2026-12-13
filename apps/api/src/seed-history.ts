@@ -11,6 +11,8 @@
 import pg from 'pg';
 import { grossEarningCents } from '@edu/shared';
 import type { SeedIds } from './seed';
+import type { Db } from './db';
+import { ensureLeaveTypes } from './services/hr';
 
 export async function seedHistory(adminUrl: string, ids: SeedIds, today = new Date()): Promise<void> {
   const client = new pg.Client({ connectionString: adminUrl });
@@ -63,6 +65,24 @@ export async function seedHistory(adminUrl: string, ids: SeedIds, today = new Da
             `INSERT INTO teaching_earnings (org_id, teaching_session_id, teacher_id, rate_version_id, payable_minutes, basis, rate_cents, amount_cents, approved_at, pay_month)
              VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10)`,
             [ids.orgA, session, plan.teacherId, rate, payable, plan.basis, plan.rate, grossEarningCents(payable, { basis: plan.basis, rateCents: plan.rate }), occ.ends_at, iso(first)],
+          );
+        }
+      }
+    }
+    // Leave: 20 annual days for this year and next for every staff member with a profile, plus 3 carried days for the teachers.
+    await ensureLeaveTypes(client as unknown as Db, ids.orgA);
+    const annual = (await client.query(`SELECT id FROM leave_types WHERE org_id = $1 AND code = 'annual'`, [ids.orgA])).rows[0].id as string;
+    const profiles = (await client.query(`SELECT user_id, day_minutes, staff_type FROM staff_profiles WHERE org_id = $1`, [ids.orgA])).rows;
+    for (const year of [today.getUTCFullYear(), today.getUTCFullYear() + 1]) {
+      for (const pr of profiles) {
+        await client.query(
+          `INSERT INTO leave_ledger (org_id, user_id, leave_type_id, year, kind, minutes, note, created_by, created_at) VALUES ($1, $2, $3, $4, 'entitlement', $5, $6, $7, now())`,
+          [ids.orgA, pr.user_id, annual, year, 20 * pr.day_minutes, `Annual entitlement ${year}`, ids.users.admin],
+        );
+        if (pr.staff_type === 'teacher' && year === today.getUTCFullYear()) {
+          await client.query(
+            `INSERT INTO leave_ledger (org_id, user_id, leave_type_id, year, kind, minutes, note, created_by, created_at) VALUES ($1, $2, $3, $4, 'carryover', $5, $6, $7, now())`,
+            [ids.orgA, pr.user_id, annual, year, 3 * pr.day_minutes, `Carried from ${year - 1}`, ids.users.admin],
           );
         }
       }

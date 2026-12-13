@@ -171,3 +171,16 @@ transaction-scoped advisory lock. PDF statements and the Excel export are genera
 (standard PDF fonts with WinAnsi encoding, uncompressed XLSX) to avoid new dependencies. `pnpm db:reset` now also
 seeds last month's delivered classes for the two pilot teachers (`seed-history.ts`) so the pay screens have data;
 the automated tests do not use that history.
+
+**D-028 HR, leave ledger and substitution.** Leave is counted in minutes on each person's own work schedule
+(`staff_profiles.work_schedule`, `day_minutes`), so partial days and part-time staff need no special cases; screens
+show hours and days. Balances come only from an append-only ledger (`leave_ledger`: entitlement, carryover, used,
+reversal, adjustment); approval posts one `used` row (unique per request and kind), and cancelling approved leave
+posts a reversal instead of deleting anything. Available balance subtracts approved future leave, and pending
+requests are shown as a projection. Sick-leave documents are readable only with `hr.medical`; disciplinary records
+only with `hr.restricted`. Approving leave opens one substitution per affected class; candidates are ranked by
+qualification, conflicts, travel between campuses, weekly load and cost, but the class teacher changes only when a
+substitute accepts (the original teacher is kept on the occurrence and the change is in its history). Guardians
+receive one notice per student per change and never the reason for the absence. Annual entitlements in
+`pnpm db:reset` (20 days, plus 3 carried over for teachers) are demo data, not a statement of Kosovo labour law.
+

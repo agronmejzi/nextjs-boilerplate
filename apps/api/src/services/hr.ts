@@ -44,7 +44,7 @@ const LEAVE_TYPE_COLS = `id, code, name_sq AS "nameSq", name_en AS "nameEn", pai
 
 export async function listLeaveTypes(db: Db, orgId: string) {
   await ensureLeaveTypes(db, orgId);
-  return many(db, `SELECT ${LEAVE_TYPE_COLS} FROM leave_types WHERE active ORDER BY tracked DESC, name_sq`);
+  return many(db, `SELECT ${LEAVE_TYPE_COLS} FROM leave_types WHERE active ORDER BY tracked DESC, (code = 'annual') DESC, name_sq`);
 }
 
 export async function createLeaveType(db: Db, p: Principal, input: LeaveTypeInput) {
@@ -544,7 +544,7 @@ export async function balances(db: Db, p: Principal, userId: string, year: numbe
   canReadStaff(p, userId);
   await ensureLeaveTypes(db, p.orgId);
   const prof = await ensureProfile(db, p.orgId, userId);
-  const types = await many(db, `SELECT ${LEAVE_TYPE_COLS} FROM leave_types WHERE active ORDER BY tracked DESC, name_sq`);
+  const types = await many(db, `SELECT ${LEAVE_TYPE_COLS} FROM leave_types WHERE active ORDER BY tracked DESC, (code = 'annual') DESC, name_sq`);
   const lang = p.locale === 'en' ? 'en' : 'sq';
   const out: LeaveBalance[] = [];
   for (const t of types) {

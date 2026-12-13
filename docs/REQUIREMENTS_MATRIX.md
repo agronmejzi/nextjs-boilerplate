@@ -10,7 +10,7 @@ A feature is never marked done based on UI alone.
 Test files: `S` = `packages/shared/test/domain.test.ts`, `W` = `apps/api/test/first-workflow.test.ts`,
 `AB` = `apps/api/test/scenarios-ab.test.ts`, `EFGH` = `apps/api/test/scenarios-efgh.test.ts`,
 `H` = `apps/api/test/scenario-h.test.ts`, `P` = `apps/api/test/platform.test.ts`, `M` = `apps/api/test/mfa.test.ts`,
-`E2E` = `scripts/e2e-walkthrough.mjs` (browser), `PAY` = `apps/api/test/payroll.test.ts`, `E2E-PAY` = `scripts/e2e-payroll.mjs` (browser).
+`E2E` = `scripts/e2e-walkthrough.mjs` (browser), `PAY` = `apps/api/test/payroll.test.ts`, `E2E-PAY` = `scripts/e2e-payroll.mjs` (browser), `HR` = `apps/api/test/hr.test.ts`, `SHR` = `packages/shared/test/hr.test.ts`, `E2E-HR` = `scripts/e2e-hr.mjs` (browser).
 
 ## Acceptance scenarios
 
@@ -18,8 +18,8 @@ Test files: `S` = `packages/shared/test/domain.test.ts`, `W` = `apps/api/test/fi
 |---|---|---|
 | A. 165 min = EUR 41.25; 4 + 1 classes = 15 h / EUR 225; retry unchanged | Tested | AB, S |
 | B. 90 min at EUR 12/45 = EUR 24; later rate does not alter it; locked statement unchanged; forgotten stop to review | Tested | AB, PAY, S, E2E-PAY |
-| C. Leave balances | Pending (phase 3) | |
-| D. Leave substitution | Pending (phase 3) | |
+| C. 20 + 4 carried - 10 used = 14; pending request projects 9; approval leaves 9 (deducted once); cancellation restores 14; medical leave separate; 2 h request = 2 h | Tested | HR, SHR, E2E-HR |
+| D. 12 sessions in three groups all shown; substitute assigned only after acceptance; uncovered classes flagged; guardians get one update per change, without the reason | Tested | HR, E2E-HR |
 | E. Schedule creates no attendance; start before attendance; separate verified event; retries no duplicates | Tested (campus exit evidence: phase 2, req 13) | W, EFGH |
 | F. 300 - 100 - 80 = 120; repeated webhook no change; 20 reversal = 140; group profitability 200 / 1,050 / 52.5% | Tested (profitability as pure function; course view phase 4) | EFGH, S |
 | G. Sibling access only; revoke removes access and suppresses queued alerts; teacher salary privacy; cross-tenant ID/header | Tested (file downloads and AI not built yet) | EFGH |
@@ -53,7 +53,11 @@ Test files: `S` = `packages/shared/test/domain.test.ts`, `W` = `apps/api/test/fi
 | 22 | Director and finance approvals | Tested: review by teacher, group, month and status; bulk approval of eligible rows (rows with exceptions skipped, need a note); idempotent; self-approval blocked; month lock after month end with snapshot statements (unreviewed records need acknowledgement + note); documented adjustments only into open months; payments recorded separately from approval, only for locked months, idempotent, cannot exceed outstanding, reversals as new rows; Excel export (summary, lines, adjustments, payments) and per-teacher PDF; in-app statement notice per teacher. Pending: sending statements by email (in-app only in pilot) | /app/approvals, /app/payroll | POST /v1/approvals/teaching/bulk-approve, GET /v1/pay-periods/:month, POST .../lock, GET .../export.xlsx, POST /v1/pay-adjustments, POST /v1/pay-disbursements(/:id/reverse), POST /v1/pay-corrections/:id/answer | teaching.approve, payroll.manage (finance, org_admin) | W, AB, PAY, E2E-PAY |
 | 23 | Exceptions | Partial: late start, early finish, overtime, outside window, forgotten stop, attendance missing, empty class; configurable thresholds per org; no auto deduction; no invented end. Pending: location discrepancy, reminders, explanations workflow | approvals | worker | | AB |
 | 24 | Course profitability | Partial: pure calculation with accrual basis and undefined margin at zero revenue. Pending: data sources, screens | | | | S |
-| 25 to 33 | HR, leave, substitution, staff attendance, HR dashboard/automation/self-service/assistant | Pending (phase 3) | | | | |
+| 25 | HR records | Partial: staff profile (job title, department, contract type/dates, work schedule, daily minutes, manager), records by kind (contract, certificate, training, evaluation, disciplinary), disciplinary only with hr.restricted, teacher qualifications by subject. Pending: document files on records, expiry reminders | /app/staff | GET /v1/staff, GET /v1/staff/:id, POST /v1/staff/:id/profile, /records, POST /v1/teachers/:id/qualifications | hr.read, hr.manage, hr.restricted | HR |
+| 26 | Leave requests | Tested: types (annual, sick, unpaid, other; configurable, tracked or not), full or partial days in minutes on the person's own schedule, optional document (sick notes visible only with hr.medical), impact preview (classes and groups affected), two-level approval, request info, suggest other dates, decline, withdraw, escalation, delegation while away, cancellation of approved leave, history of events | /app/leave | GET/POST /v1/leave-types, GET/POST /v1/leave-requests, GET /v1/leave-requests/:id(/impact), POST .../decision, /respond, /withdraw, /cancel, GET /v1/leave-documents/:id, POST /v1/leave-delegations | leave.request, hr.manage, hr.medical | HR, SHR, E2E-HR |
+| 27 | Leave balances | Tested: append-only ledger (entitlement, carryover, used, reversal, adjustment) in minutes, shown as hours and days on the person's schedule; available = entitlement + carryover + adjustments - used - approved future; one deduction per request; documented manual adjustments | /app/leave, /app/staff | GET /v1/staff/:id/leave-balances, /leave-ledger, POST /v1/leave-ledger | leave.request (own), hr.read / hr.manage | HR, SHR, E2E-HR |
+| 28 | Substitution | Tested: approved leave opens one substitution per affected class; candidates ranked by qualification, conflicts, travel, weekly load, cost; offer to a teacher, accept/decline; class teacher changes only on acceptance (history kept, original teacher recorded); guardians get one in-app/email notice per student without the reason; uncovered classes marked for a manual decision | /app/substitutions, /app/teacher (offers) | GET /v1/substitutions, GET .../:id/candidates, POST .../:id/propose, /uncovered, /respond, GET /v1/me/substitution-offers | substitution.manage | HR, E2E-HR |
+| 29 to 33 | Staff attendance, HR dashboard, HR automation, self-service, HR assistant | Pending (phase 3) | | | | |
 | 34 to 39 | Admissions, online enrollment, schedule generator, group formation, student support, certificates | Pending (phase 4) | | | | |
 | 40 to 41 | Transport, student wallet | Pending (phase 5; wallet stays disabled until provider and legal checks) | | | | |
 | 42 to 44 | Assets, staff tasks, quality assurance | Pending (phase 4) | | | | |
