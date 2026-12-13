@@ -68,6 +68,8 @@ export const PERMISSIONS = [
   'admissions.manage',
   /** Student support flags, evidence corrections, meetings and follow-ups (requirement 38). */
   'support.manage',
+  /** Certificate templates, issuing, revocation and renewal (requirement 39). */
+  'certificates.manage',
 ] as const;
 export type Permission = (typeof PERMISSIONS)[number];
 
@@ -78,6 +80,7 @@ export const ROLE_PERMISSIONS: Record<Role, readonly Permission[]> = {
   manager: [
     'admissions.manage',
     'support.manage',
+    'certificates.manage',
     'students.read',
     'groups.read',
     'schedule.read',

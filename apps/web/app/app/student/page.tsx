@@ -1,6 +1,7 @@
 "use client";
 
 import { useApi, useSession } from "@/lib/session";
+import { MyCertificates } from "@/components/certificates";
 import { Empty, ErrorBox, Loading, PageTitle } from "@/components/ui";
 import { StudentInfoCenter } from "@/components/infocenter";
 import { LearningRecord } from "@/components/learning";
@@ -21,6 +22,7 @@ export default function StudentPage() {
           <LearningRecord studentId={mine.data.studentId} canSubmit />
           <div className="flex flex-col gap-4">
             <StudentInfoCenter studentId={mine.data.studentId} />
+            <MyCertificates studentId={mine.data.studentId} />
             <AnnouncementList />
           </div>
         </div>

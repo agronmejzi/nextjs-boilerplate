@@ -35,7 +35,7 @@ export interface SeedIds {
 }
 
 const TABLES = [
-  'support_notes', 'support_corrections', 'support_flags', 'cohort_proposals', 'waitlist_entries', 'schedule_drafts', 'application_events', 'application_documents', 'enrollment_applications', 'contract_templates', 'lead_provider_events', 'lead_source_accounts', 'campaign_costs', 'lead_tasks', 'lead_activities', 'leads', 'group_costs', 'overhead_costs', 'teaching_explanations', 'missed_class_reviews', 'hr_case_attachments', 'hr_case_events', 'hr_cases', 'hr_reminders', 'staff_overtime_decisions', 'staff_shift_events',
+  'certificates', 'certificate_templates', 'support_notes', 'support_corrections', 'support_flags', 'cohort_proposals', 'waitlist_entries', 'schedule_drafts', 'application_events', 'application_documents', 'enrollment_applications', 'contract_templates', 'lead_provider_events', 'lead_source_accounts', 'campaign_costs', 'lead_tasks', 'lead_activities', 'leads', 'group_costs', 'overhead_costs', 'teaching_explanations', 'missed_class_reviews', 'hr_case_attachments', 'hr_case_events', 'hr_cases', 'hr_reminders', 'staff_overtime_decisions', 'staff_shift_events',
   'substitutions', 'leave_delegations', 'leave_ledger', 'leave_documents', 'leave_request_events', 'leave_requests', 'leave_types',
   'teacher_qualifications', 'staff_records', 'staff_profiles',
   'pay_correction_requests', 'pay_disbursements', 'pay_adjustments', 'pay_statements', 'pay_periods',
@@ -176,6 +176,17 @@ export async function seed(adminUrl: string, opts: { truncate?: boolean } = {}):
     // Online enrollment (35): version 1 of the enrollment contract. Synthetic text, not legal advice; the school replaces it.
     await client.query(`INSERT INTO contract_templates (org_id, version, title, body, created_by, created_at) VALUES ($1, 1, $2, $3, $4, now())`,
       [orgA, 'Kontrata e regjistrimit (shembull)', DEMO_CONTRACT, users.admin]);
+
+    // Certificates (39): serial prefix SCA, school colour, two sample templates.
+    await client.query(`UPDATE organizations SET certificate_prefix = 'SCA', brand_color = '#0f4c81' WHERE id = $1`, [orgA]);
+    await client.query(
+      `INSERT INTO certificate_templates (org_id, name, kind, title, body, signatories, validity_months, created_by, created_at, updated_at) VALUES
+         ($1, 'Certifikatë përfundimi', 'certificate', 'Certifikatë përfundimi',
+          'Vërtetohet se {{student}} ka përfunduar me sukses kursin {{program}} ({{group}}) pranë {{school}}, me {{hours}} orë mësimi.',
+          $2, 24, $3, now(), now()),
+         ($1, 'Diplomë', 'diploma', 'Diplomë', '{{student}} ka përfunduar programin {{program}} në {{school}}.', $4, NULL, $3, now(), now())`,
+      [orgA, JSON.stringify([{ name: 'Blerta Hoxha', role: 'Drejtoreshë' }, { name: 'Arben Krasniqi', role: 'Mësues' }]), users.admin,
+        JSON.stringify([{ name: 'Blerta Hoxha', role: 'Drejtoreshë' }])]);
 
     await client.query('COMMIT');
     return {

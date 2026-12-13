@@ -313,3 +313,14 @@ nobody has acted on clears itself when the signal stops holding; once staff have
 they close it, with "no longer holds" shown. A dismissed or resolved flag is not reopened by the same evidence, only
 by new records. Closed flags keep their evidence for 180 days, then are archived without evidence so they never
 become a permanent label. The scan uses the UTC date; schools in other time zones see at most a few hours of shift.
+
+**D-041 Certificates: snapshot, token, minimum disclosure.** An issued certificate stores what was printed
+(title, holder name, rendered text, signatories), so later template edits or a student's name change do not alter
+it; reissue or renew instead. The verification token is the certificate id plus a truncated HMAC-SHA256 under a
+server secret (`CERTIFICATE_SECRET`), so it needs no stored secret per certificate, the PDF can be regenerated, and
+an id alone or a forged token is indistinguishable from an unknown one. Rotating the secret invalidates all printed
+QR codes, so it must be kept stable. The public endpoint crosses tenants only through a SECURITY DEFINER function
+that returns the minimum fields; the holder's name is masked (first name and initials) unless the school chooses
+the full name. Serials are global-unique and carry a mod-36 check character to catch typing errors. Signatures are
+printed names with a statement that authenticity is confirmed by the QR code; this is not a qualified electronic
+signature, and diplomas with legal standing may need the school's official process.

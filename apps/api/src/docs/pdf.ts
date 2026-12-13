@@ -21,7 +21,7 @@ const MARGIN = 50;
 // WinAnsi code points that differ from Latin-1.
 const WIN_ANSI: Record<string, number> = { '€': 0x80, '‚': 0x82, '„': 0x84, '…': 0x85, '‘': 0x91, '’': 0x92, '“': 0x93, '”': 0x94, '–': 0x96, '—': 0x97 };
 
-function encode(text: string): string {
+export function encode(text: string): string {
   let out = '';
   for (const ch of text) {
     let code = WIN_ANSI[ch] ?? ch.codePointAt(0)!;
@@ -35,7 +35,7 @@ function encode(text: string): string {
 }
 
 /** Approximate Helvetica width (points per 1pt font size) for right alignment. */
-function width(text: string, size: number, bold: boolean): number {
+export function width(text: string, size: number, bold: boolean): number {
   let w = 0;
   for (const ch of text) {
     if ('il.,:;|!\'’'.includes(ch)) w += 0.25;
@@ -70,7 +70,11 @@ export function renderPdf(lines: PdfLine[], footer?: string): Buffer {
     }
   }
   flush();
+  return pdfFromPages(pages, PAGE_W, PAGE_H);
+}
 
+/** Writes pages of raw content operators (fonts F1 = Helvetica, F2 = Helvetica-Bold) into a PDF. */
+export function pdfFromPages(pages: string[], PAGE_W: number, PAGE_H: number): Buffer {
   const objects: string[] = [];
   const add = (body: string) => { objects.push(body); return objects.length; };
   const catalog = add(''); // placeholder, filled below

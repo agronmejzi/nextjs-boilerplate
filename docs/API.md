@@ -333,6 +333,25 @@ All need `support.manage`.
 | POST | /v1/support/scan | Scan the school now -> `{ students, flagged, archived }` |
 | GET / PUT | /v1/support/settings | Thresholds `{ windowDays, minAbsences, resultDropPoints, minMissing, minLate }` (+ staff list on GET) |
 
+## Certificates (requirement 39)
+
+Staff need `certificates.manage`.
+
+| Method | Path | Purpose |
+|---|---|---|
+| GET / POST | /v1/certificate-templates | List / create `{ name, kind: certificate/diploma, title, body ({{student}} {{program}} {{group}} {{issued}} {{expires}} {{school}} {{hours}}), signatories[1-3], validityMonths?, programId?, active }` |
+| PUT | /v1/certificate-templates/:id | Update (issued certificates keep their snapshot) |
+| POST | /v1/certificates/issue | `{ templateId, groupId? or studentIds[], issuedOn, hours? }` -> `{ issued[{id, serial}], skipped[] }` |
+| GET | /v1/certificates | `?q` (name or serial), `?studentId`; rows include `verifyUrl` |
+| POST | /v1/certificates/:id/revoke | `{ reason }`; `409 not_valid` |
+| POST | /v1/certificates/:id/renew | `{ issuedOn }` -> new certificate; the old one is superseded |
+| GET | /v1/certificates/:id/pdf | Staff, the holder, or a verified guardian |
+| GET | /v1/students/:id/certificates | Holder, verified guardian, or staff |
+| GET / PUT | /v1/certificates/settings | `{ prefix, brandColor, publicName: masked/full }` |
+| GET | /v1/public/certificates/:token | No session; `{ valid, status, serial, kind, title, holder, school, issuedOn, expiresOn }` or 404 |
+
+Notification event `certificate_expiring` (managers, in-app) 30 days before expiry.
+
 ## Pay bases (requirement 20)
 
 `POST /v1/compensation/rates` takes `{ teacherId, groupId?, basis, rateCents, effectiveFrom, breakPaid, rounding,

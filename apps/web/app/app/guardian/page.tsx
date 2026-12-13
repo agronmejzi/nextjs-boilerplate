@@ -3,6 +3,7 @@
 import { useEffect, useState } from "react";
 import type { MessageKey, StudentSummary, TimelineEvent } from "@edu/shared";
 import { useApi, useSession } from "@/lib/session";
+import { MyCertificates } from "@/components/certificates";
 import { Badge, Card, Empty, ErrorBox, Input, Loading, PageTitle, useFormat } from "@/components/ui";
 import { AnnouncementList } from "@/components/announcements";
 import { DailyReport, StudentInfoCenter } from "@/components/infocenter";
@@ -63,7 +64,8 @@ function Timeline({ studentId, name }: { studentId: string; name: string }) {
   useEffect(() => { const h = setInterval(tl.reload, 20000); return () => clearInterval(h); }, [studentId]); // eslint-disable-line react-hooks/exhaustive-deps
   return (
     <Card title={<span className="text-lg">{name}</span>}>
-      <h3 className="mb-2 text-sm font-semibold text-slate-700">{t("guardian.timeline")}</h3>
+      <MyCertificates studentId={studentId} />
+      <h3 className="mb-2 mt-3 text-sm font-semibold text-slate-700">{t("guardian.timeline")}</h3>
       {tl.loading && !tl.data && <Loading />}
       {tl.error && <ErrorBox message={tl.error} onRetry={tl.reload} />}
       {tl.data && tl.data.length === 0 && <Empty />}
