@@ -8,20 +8,14 @@ import { z } from 'zod';
 import type { AssistantResult, AssistantTool, Permission } from '@edu/shared';
 import { many, type Db } from '../../db';
 import { hasPermission, type Principal } from '../../auth';
+import { HR_TOOLS } from './hr-tools';
+import { addDays, monthStart } from './dates';
+
+export { addDays, monthStart };
 
 const isoDate = z.string().regex(/^\d{4}-\d{2}-\d{2}$/);
 const hhmm = z.string().regex(/^([01]\d|2[0-3]):[0-5]\d$/);
 
-export function addDays(date: string, n: number) {
-  const d = new Date(`${date}T00:00:00Z`);
-  d.setUTCDate(d.getUTCDate() + n);
-  return d.toISOString().slice(0, 10);
-}
-export function monthStart(date: string, monthsBack = 0) {
-  const d = new Date(`${date.slice(0, 7)}-01T00:00:00Z`);
-  d.setUTCMonth(d.getUTCMonth() - monthsBack);
-  return d.toISOString().slice(0, 10);
-}
 const iso = (d: Date | null | undefined) => (d ? d.toISOString() : null);
 
 interface ToolDef<I extends z.ZodTypeAny> {
@@ -32,7 +26,7 @@ interface ToolDef<I extends z.ZodTypeAny> {
   input: I;
   /** JSON schema for the model (kept by hand next to the zod schema; the zod schema is what is enforced). */
   jsonSchema: Record<string, unknown>;
-  run: (db: Db, input: z.infer<I>, today: string) => Promise<Omit<AssistantResult, 'tool' | 'input' | 'sourceCount'> & { sourceCount?: number }>;
+  run: (db: Db, input: z.infer<I>, today: string, p: Principal, now: Date) => Promise<Omit<AssistantResult, 'tool' | 'input' | 'sourceCount'> & { sourceCount?: number }>;
 }
 
 const range = (from: string | null, to: string) => ({ from, to });
@@ -281,6 +275,7 @@ const repeatedAbsences: ToolDef<any> = {
 };
 
 export const TOOLS: Record<AssistantTool, ToolDef<any>> = {
+  ...(HR_TOOLS as unknown as Record<Exclude<AssistantTool, 'monthly_collections'>, ToolDef<any>>),
   monthly_collections: monthlyCollections,
   overdue_debts: overdueDebts,
   enrollment_trend: enrollmentTrend,
@@ -290,13 +285,19 @@ export const TOOLS: Record<AssistantTool, ToolDef<any>> = {
 };
 
 /** Runs one tool for this person. Permission is checked here, never left to the planner or model. */
-export async function runTool(db: Db, p: Principal, tool: AssistantTool, rawInput: unknown, today: string): Promise<AssistantResult> {
+export async function runTool(db: Db, p: Principal, tool: AssistantTool, rawInput: unknown, today: string, now: Date = new Date()): Promise<AssistantResult> {
   const def = TOOLS[tool];
   const input = def.input.parse(rawInput ?? {});
-  if (!hasPermission(p, def.permission)) {
-    return { tool, input, range: { from: null, to: today }, method: { sq: '', en: '' }, columns: [], rows: [], sources: [], sourceCount: 0, unavailable: 'no_permission' };
+  const denied = { tool, input, range: { from: null, to: today }, method: { sq: '', en: '' }, columns: [], rows: [], sources: [], sourceCount: 0, unavailable: 'no_permission' as const };
+  if (!hasPermission(p, def.permission)) return denied;
+  let r;
+  try {
+    r = await def.run(db, input, today, p, now);
+  } catch (err) {
+    // A tool may find that the record asked about is outside the person's access (e.g. someone else's leave).
+    if ((err as { noPermission?: boolean }).noPermission || (err as { status?: number }).status === 403) return denied;
+    throw err;
   }
-  const r = await def.run(db, input, today);
   return { tool, input, ...r, sourceCount: r.sourceCount ?? r.sources.length };
 }
 

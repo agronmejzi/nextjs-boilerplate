@@ -42,9 +42,44 @@ export function parsePeriod(q: string, today: string): { from?: string; to?: str
   return {};
 }
 
+/** Capitalised words after the first one: candidate staff names ("Arbenit" is matched by its stem later). */
+export function nameHint(question: string): string | undefined {
+  const words = question.replace(/[?.,!]/g, ' ').split(/\s+/).filter(Boolean).slice(1);
+  const caps = words.filter((w) => /^\p{Lu}\p{Ll}{2,}/u.test(w));
+  return caps.length ? caps.join(' ') : undefined;
+}
+
+/** HR questions (requirement 33). Checked before the student and finance rules. */
+function planHr(q: string, question: string, today: string, period: { from?: string; to?: string }): Plan | null {
+  const person = nameHint(question);
+  const leave = /(leje|lejen|lejes|pushim|leave|vacation|holiday)/.test(q);
+  if (leave && /(nëse|nese|if |ndikim|pasoj|consequen|impact|what happens|çfarë ndodh|cfare ndodh)/.test(q)) {
+    if (!person || !period.from || !period.to) return { tool: 'leave_impact', input: {} };
+    return { tool: 'leave_impact', input: { person, from: period.from, to: period.to } };
+  }
+  if (leave && /(mbet|mbetur|sa dit|remaining|left|balance|bilanc)/.test(q)) return { tool: 'leave_balances', input: person ? { person } : {} };
+  if (/(kush mungon|kush do të mungoj|kush do te mungoj|mungesat e stafit|who is away|who will be away|upcoming absences|staff absences)/.test(q) || (leave && /(kush|who|ardhshme|upcoming|next)/.test(q))) {
+    const n = q.match(/(\d+)\s*(dit|day)/);
+    return { tool: 'upcoming_absences', input: n ? { days: Number(n[1]) } : {} };
+  }
+  if (/(kontrat|contract|provues|probation|certifikat|certificate)/.test(q)) {
+    const n = q.match(/(\d+)\s*(dit|day)/);
+    return { tool: 'expiring_contracts', input: n ? { days: Number(n[1]) } : {} };
+  }
+  if (/(orë shtesë|ore shtese|orët shtesë|jashtë orarit|overtime)/.test(q)) return { tool: 'staff_overtime', input: period };
+  if (/(kosto.*mësim|kosto.*mesim|kushton.*mësim|pagat e mësuesve|teaching cost|cost of teaching|teacher pay)/.test(q)) return { tool: 'teaching_costs', input: period };
+  if (/(zëvendës|zevendes|mbulim|pa mësues|pa mesues|cover|substitut)/.test(q)) {
+    const n = q.match(/(\d+)\s*(dit|day)/);
+    return { tool: 'coverage', input: n ? { days: Number(n[1]) } : {} };
+  }
+  return null;
+}
+
 export function plan(question: string, today: string): Plan | null {
   const q = question.toLowerCase();
   const period = parsePeriod(q, today);
+  const hr = planHr(q, question, today, period);
+  if (hr) return hr;
   if (/(borxh|detyrim|papaguar|vonuar|debt|overdue|owe|unpaid|arrears)/.test(q)) {
     const days = q.match(/(\d+)\s*(dit|day)/);
     return { tool: 'overdue_debts', input: { olderThanDays: days ? Number(days[1]) : 30 } };
@@ -90,6 +125,26 @@ export function summarize(r: AssistantResult, sq: boolean): string {
     case 'repeated_absences':
       return sq ? `${period}: ${t.students} studentë kanë të paktën ${String(r.input.minAbsences)} mungesa të konfirmuara.`
         : `${period}: ${t.students} students have at least ${String(r.input.minAbsences)} confirmed absences.`;
+    case 'leave_balances': {
+      if (!r.rows.length) return sq ? (r.method.sq || 'Nuk ka bilanc leje për këtë vit.') : (r.method.en || 'No leave balance for this year.');
+      const first = r.rows[0]!;
+      return sq ? `${first.person} ka ${r.rows.map((x) => `${x.available} ditë ${String(x.type).toLowerCase()}`).join(', ')} në dispozicion (${period}).`
+        : `${first.person} has ${r.rows.map((x) => `${x.available} days of ${String(x.type).toLowerCase()}`).join(', ')} available (${period}).`;
+    }
+    case 'upcoming_absences':
+      return sq ? `${period}: ${t.people} punonjës kanë leje të miratuar ose në pritje (${t.requests} kërkesa).` : `${period}: ${t.people} staff members have approved or pending leave (${t.requests} requests).`;
+    case 'expiring_contracts':
+      return sq ? `${period}: ${t.items} kontrata, periudha provuese ose certifikata mbarojnë.` : `${period}: ${t.items} contracts, probation periods or certificates end.`;
+    case 'staff_overtime':
+      return sq ? `${period}: ${t.minutes} minuta orë shtesë në turne, prej tyre ${t.waiting} presin vendim.` : `${period}: ${t.minutes} minutes of shift overtime, ${t.waiting} of them waiting for a decision.`;
+    case 'teaching_costs':
+      return sq ? `${period}: pagesa bruto e miratuar për mësimdhënie ${money(t.gross ?? 0, sq)}.` : `${period}: approved gross teaching pay ${money(t.gross ?? 0, sq)}.`;
+    case 'coverage':
+      return sq ? `${period}: ${t.classes} orë me mësues që mungon; ${t.covered} të mbuluara, ${t.uncovered} pa mbulim.` : `${period}: ${t.classes} classes with an absent teacher; ${t.covered} covered, ${t.uncovered} without cover.`;
+    case 'leave_impact':
+      if (!r.rows.length && !t.classes) return sq ? (r.method.sq.split('.')[0] + '.') : (r.method.en.split('.')[0] + '.');
+      return sq ? `Nëse merr leje ${period}: preken ${t.classes} orë në ${t.groups} grupe (${t.students} studentë); ${t.withoutCover} orë nuk kanë zëvendësues të kualifikuar të lirë; ${t.colleaguesAway} kolegë të departamentit mungojnë njëkohësisht. Vendimin e merr menaxheri ose HR.`
+        : `If the leave is taken ${period}: ${t.classes} classes in ${t.groups} groups (${t.students} students) are affected; ${t.withoutCover} classes have no free qualified substitute; ${t.colleaguesAway} department colleagues are away at the same time. The manager or HR decides.`;
   }
 }
 
@@ -101,6 +156,10 @@ export const EXAMPLES = {
     'Sa orë u anuluan muajin e kaluar?',
     'Cilat salla janë të lira nesër 17:00-19:00?',
     'Kush ka mungesa të përsëritura në 30 ditët e fundit?',
+    'Sa ditë leje më kanë mbetur?',
+    'Kush mungon në 14 ditët e ardhshme?',
+    'Cilat kontrata mbarojnë në 60 ditë?',
+    'Çfarë ndodh nëse Vesa merr leje 2027-03-01 deri 2027-03-05?',
   ],
   en: [
     'How much did we collect in recent months?',
@@ -109,5 +168,9 @@ export const EXAMPLES = {
     'How many classes were cancelled last month?',
     'Which rooms are free tomorrow 17:00-19:00?',
     'Who has repeated absences in the last 30 days?',
+    'How many days of leave do I have left?',
+    'Who is away in the next 14 days?',
+    'Which contracts end in 60 days?',
+    'What happens if Vesa takes leave 2027-03-01 to 2027-03-05?',
   ],
 };

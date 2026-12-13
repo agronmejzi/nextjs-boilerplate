@@ -64,7 +64,8 @@ describe('read-only assistant', () => {
     const m = await ask(manager, 'How much did we collect this month?');
     expect(m.body.results[0]).toMatchObject({ tool: 'monthly_collections', unavailable: 'no_permission', rows: [] });
     expect(m.body.answer).toContain('Nuk keni leje');
-    expect((await ask(await ctx.as('teacher@scantech.test'), 'Sa kemi arkëtuar?')).status).toBe(403);
+    // Teachers may ask their own HR questions, but finance figures stay closed to them.
+    expect((await ask(await ctx.as('teacher@scantech.test'), 'Sa kemi arkëtuar?')).body.results[0].unavailable).toBe('no_permission');
     expect((await ask(await ctx.as('guardian@scantech.test'), 'Sa kemi arkëtuar?')).status).toBe(403);
     // Another school sees only its own records.
     const other = await ask(await ctx.as('admin@demo-two.test'), 'Si ka ecur regjistrimi këtë muaj?');

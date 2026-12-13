@@ -49,6 +49,7 @@ CREATE INDEX hr_cases_requester ON hr_cases (org_id, requester_id);
 
 CREATE TABLE hr_case_events (
   id          uuid PRIMARY KEY DEFAULT gen_random_uuid(),
+  seq         bigint GENERATED ALWAYS AS IDENTITY,
   org_id      uuid NOT NULL REFERENCES organizations(id),
   case_id     uuid NOT NULL,
   action      text NOT NULL CHECK (action IN ('created','comment','status','assigned','attachment','counterpart_accepted','counterpart_declined')),

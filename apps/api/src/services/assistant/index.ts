@@ -14,6 +14,9 @@ import { askClaude, claudeEnabled } from './claude';
 
 export { EXAMPLES };
 
+/** Questions that ask the assistant to decide a personnel matter. */
+const PERSONNEL = /(a duhet|duhet ta|mirato|refuzo|pushoje|largoje|should i|should we|approve|decline|fire |dismiss)/;
+
 const ACTION = /\b(krijo|fshi|anulo|dërgo|dergo|ndrysho|regjistro|paguaj|create|delete|cancel the|send|change|update|enroll|pay)\b/;
 
 export async function ask(db: Db, p: Principal, question: string, now: Date, today: string): Promise<AssistantAnswer> {
@@ -26,7 +29,7 @@ export async function ask(db: Db, p: Principal, question: string, now: Date, tod
 
   if (claudeEnabled()) {
     try {
-      ({ answer, results } = await askClaude(db, p, question, today, sq));
+      ({ answer, results } = await askClaude(db, p, question, today, sq, now));
       provider = 'claude';
     } catch (err) {
       // The model is optional: if it cannot be reached, the offline planner answers instead.
@@ -49,13 +52,20 @@ export async function ask(db: Db, p: Principal, question: string, now: Date, tod
       answer = sq ? 'Nuk e kuptova pyetjen. Mund të pyesni për arkëtimet mujore, borxhet mbi 30 ditë, regjistrimet, anulimet, sallat e lira ose mungesat e përsëritura.'
         : 'I did not understand the question. You can ask about monthly collections, debts over 30 days, enrollments, cancellations, free rooms or repeated absences.';
       needsDetails = true;
+    } else if (planned.tool === 'leave_impact' && !planned.input.person) {
+      answer = sq ? 'Për kë dhe për cilat data? Shkruani p.sh. "Çfarë ndodh nëse Vesa merr leje 2027-03-01 deri 2027-03-05?"'
+        : 'For whom and which dates? For example: "What happens if Vesa takes leave 2027-03-01 to 2027-03-05?"';
+      needsDetails = true;
     } else if (planned.tool === 'room_availability' && !planned.input.start) {
       answer = sq ? 'Për cilën orë? Shkruani p.sh. "Cilat salla janë të lira nesër 17:00-19:00?"' : 'For what time? For example: "Which rooms are free tomorrow 17:00-19:00?"';
       needsDetails = true;
     } else {
-      const r = await runTool(db, p, planned.tool, planned.input, today);
+      const r = await runTool(db, p, planned.tool, planned.input, today, now);
       results = [r];
       answer = summarize(r, sq);
+      if (PERSONNEL.test(lower)) {
+        answer = `${sq ? 'Këtë vendim e merr një person, jo asistenti.' : 'A person makes this decision, not the assistant.'} ${answer}`;
+      }
     }
     if (claudeFailed) answer = `${answer} ${sq ? '(Përgjigje pa modelin gjuhësor, i cili nuk ishte i arritshëm.)' : '(Answered without the language model, which was unreachable.)'}`;
   }

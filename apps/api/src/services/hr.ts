@@ -619,7 +619,7 @@ async function openSubstitutions(db: Db, p: Principal, r: any, now: Date) {
   }
 }
 
-async function candidateFacts(db: Db, occurrenceId: string, originalTeacherId: string) {
+export async function candidateFacts(db: Db, occurrenceId: string, originalTeacherId: string) {
   const o = await one(
     db,
     `SELECT o.*, to_char(o.local_date, 'YYYY-MM-DD') AS day, g.program_id, g.campus_id, c.timezone

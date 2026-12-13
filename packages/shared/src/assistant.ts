@@ -6,7 +6,11 @@ export const AssistantQuestionInput = z.object({
 });
 export type AssistantQuestionInput = z.infer<typeof AssistantQuestionInput>;
 
-export const ASSISTANT_TOOLS = ['monthly_collections', 'overdue_debts', 'enrollment_trend', 'cancellations', 'room_availability', 'repeated_absences'] as const;
+export const ASSISTANT_TOOLS = [
+  'monthly_collections', 'overdue_debts', 'enrollment_trend', 'cancellations', 'room_availability', 'repeated_absences',
+  // HR (requirement 33)
+  'leave_balances', 'upcoming_absences', 'expiring_contracts', 'staff_overtime', 'teaching_costs', 'coverage', 'leave_impact',
+] as const;
 export type AssistantTool = (typeof ASSISTANT_TOOLS)[number];
 
 export type ColumnType = 'text' | 'int' | 'money' | 'date' | 'month' | 'time';

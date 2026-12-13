@@ -45,6 +45,7 @@ function systemPrompt(today: string, sq: boolean) {
     'If the question needs details a tool requires (for example the time range for room availability), ask for them instead of guessing.',
     'You cannot change anything: if asked to create, send, cancel or edit something, say that this assistant only reads data and that the person must do it in the platform.',
     'Absence lists are for supportive follow-up; do not label or rank students.',
+    'Personnel matters (approving or declining leave, overtime, contracts, discipline, hiring or dismissal) are always decided by a person: you may explain figures and consequences, never recommend or make the decision.',
     `Reply in ${sq ? 'Albanian' : 'English'}, in two to five plain sentences, without tables (the platform shows the rows).`,
   ].join('\n');
 }
@@ -58,7 +59,7 @@ function forModel(r: AssistantResult) {
   };
 }
 
-export async function askClaude(db: Db, p: Principal, question: string, today: string, sq: boolean): Promise<{ answer: string; results: AssistantResult[] }> {
+export async function askClaude(db: Db, p: Principal, question: string, today: string, sq: boolean, now: Date = new Date()): Promise<{ answer: string; results: AssistantResult[] }> {
   const results: AssistantResult[] = [];
   const messages: Anthropic.Beta.BetaMessageParam[] = [{ role: 'user', content: question }];
   for (let turn = 0; turn < MAX_TURNS; turn++) {
@@ -89,7 +90,7 @@ export async function askClaude(db: Db, p: Principal, question: string, today: s
         continue;
       }
       try {
-        const r = await runTool(db, p, use.name as AssistantTool, use.input, today);
+        const r = await runTool(db, p, use.name as AssistantTool, use.input, today, now);
         results.push(r);
         toolResults.push({ type: 'tool_result', tool_use_id: use.id, content: JSON.stringify(forModel(r)) });
       } catch (err) {
