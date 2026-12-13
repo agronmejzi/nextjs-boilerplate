@@ -203,6 +203,18 @@ const BUILT_IN: Record<string, Record<Locale, { subject: string; body: string }>
     sq: { subject: 'Raporti javor i detyrave ({title})', body: 'Të përfunduara / të hapura / me vonesë: {reason}. Raporti i plotë është te Detyrat.' },
     en: { subject: 'Weekly task report ({title})', body: 'Completed / open / overdue: {reason}. The full report is in Tasks.' },
   },
+  survey_open: {
+    sq: { subject: 'Anketë e re: {title}', body: 'Ju lutemi plotësoni anketën "{title}" deri më {date}. Përgjigjet janë anonime.' },
+    en: { subject: 'New survey: {title}', body: 'Please answer the survey "{title}" by {date}. Answers are anonymous.' },
+  },
+  feedback_update: {
+    sq: { subject: 'Përditësim për {title}', body: 'Ka një përditësim për mesazhin tuaj {title}. Hapeni te Ankesat dhe sugjerimet.' },
+    en: { subject: 'Update on {title}', body: 'There is an update on your message {title}. Open it in Feedback.' },
+  },
+  feedback_received: {
+    sq: { subject: 'Mesazh i ri cilësie: {title}', body: 'U dorëzua një ankesë, sugjerim ose falënderim i ri ({title}). Hapeni te Cilësia.' },
+    en: { subject: 'New quality feedback: {title}', body: 'A new complaint, suggestion or compliment was submitted ({title}). Open it in Quality.' },
+  },
   escalation: {
     sq: { subject: 'Pa përgjigje: {child}', body: 'Njoftimi "{event}" për {child} nuk është lexuar nga asnjë kujdestar pas {minutes} minutash.' },
     en: { subject: 'No response: {child}', body: 'No guardian has read the "{event}" alert for {child} after {minutes} minutes.' },
@@ -223,6 +235,7 @@ const EVENT_MAP: Record<string, string> = {
   hr_reminder: 'hr_reminder', hr_case_update: 'hr_case_update', teaching_reminder: 'teaching_reminder',
   lead_assigned: 'lead_assigned', lead_task_due: 'lead_task_due', enrollment_confirmed: 'enrollment_confirmed', application_review: 'application_review', certificate_expiring: 'certificate_expiring', inventory_alerts: 'inventory_alerts',
   task_assigned: 'task_assigned', task_comment: 'task_comment', task_overdue: 'task_overdue', tasks_weekly_report: 'tasks_weekly_report',
+  survey_open: 'survey_open', feedback_update: 'feedback_update', feedback_received: 'feedback_received',
   leave_requested: 'leave_requested', leave_decided: 'leave_decided', substitution_offer: 'substitution_offer', substitute_assigned: 'substitute_assigned',
 };
 

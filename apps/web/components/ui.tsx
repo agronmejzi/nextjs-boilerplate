@@ -140,6 +140,12 @@ export function useFormat() {
       if (locale === "sq") return zonedParts(iso, tz).hm;
       return new Intl.DateTimeFormat(loc, { timeZone: tz, hour: "2-digit", minute: "2-digit" }).format(new Date(iso));
     },
+    /** "2026-12" as a short month and year: "dhj 26" / "Dec 26". */
+    shortMonth: (ym: string) => {
+      const [y, m] = ym.split("-");
+      if (locale === "sq") return `${SQ_MONTHS[Number(m) - 1]} ${y!.slice(2)}`;
+      return new Intl.DateTimeFormat(loc, { month: "short", year: "2-digit", timeZone: "UTC" }).format(new Date(`${ym}-01T00:00:00Z`));
+    },
     date: (isoDate: string) => {
       if (locale === "sq") { const [y, m, d] = isoDate.split("-"); return sqDate(y!, Number(m), Number(d)); }
       return new Intl.DateTimeFormat(loc, { dateStyle: "medium", timeZone: "UTC" }).format(new Date(`${isoDate}T00:00:00Z`));

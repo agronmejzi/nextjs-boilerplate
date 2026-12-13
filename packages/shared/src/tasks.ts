@@ -58,4 +58,6 @@ export interface TaskRow {
   assigneeUserId: string | null; assigneeName: string | null; createdByName: string; dueOn: string | null; overdue: boolean;
   objectiveId: string | null; objectiveTitle: string | null; recurrence: RecurrenceT | null; checklist: { text: string; done: boolean }[];
   progress: number; comments: number; files: number; completedAt: string | null; updatedAt: string;
+  /** Set for corrective actions from quality assurance (requirement 44). */
+  source: { kind: 'feedback' | 'survey'; id: string; label: string } | null;
 }

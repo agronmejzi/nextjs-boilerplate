@@ -85,6 +85,10 @@ export const NOTIFICATION_EVENTS: EventDefinition[] = [
   { type: 'task_comment', audience: 'staff', channels: ['in_app'], urgency: 'normal', escalateAfterMinutes: null, emitted: true, placeholders: ['title'] },
   { type: 'task_overdue', audience: 'staff', channels: ['in_app'], urgency: 'normal', escalateAfterMinutes: null, emitted: true, placeholders: ['title', 'date'] },
   { type: 'tasks_weekly_report', audience: 'managers', channels: ['in_app'], urgency: 'normal', escalateAfterMinutes: null, emitted: true, placeholders: ['title', 'reason'] },
+  // Quality assurance (requirement 44): survey invitations and feedback status to one person; new feedback to managers (number and kind only).
+  { type: 'survey_open', audience: 'staff', channels: ['in_app'], urgency: 'normal', escalateAfterMinutes: null, emitted: true, placeholders: ['title', 'date'] },
+  { type: 'feedback_update', audience: 'staff', channels: ['in_app'], urgency: 'normal', escalateAfterMinutes: null, emitted: true, placeholders: ['title'] },
+  { type: 'feedback_received', audience: 'managers', channels: ['in_app'], urgency: 'normal', escalateAfterMinutes: null, emitted: true, placeholders: ['title'] },
   { type: 'payment_reversed', audience: 'managers', channels: STAFF, urgency: 'high', escalateAfterMinutes: null, emitted: true, placeholders: ['child', 'amount'] },
   { type: 'campus_unconfirmed_staff', audience: 'managers', channels: STAFF, urgency: 'high', escalateAfterMinutes: null, emitted: true, placeholders: ['child', 'group', 'time', 'campus', 'entered'] },
   { type: 'escalation', audience: 'managers', channels: STAFF, urgency: 'high', escalateAfterMinutes: null, emitted: true, placeholders: ['child', 'event', 'minutes'] },

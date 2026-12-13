@@ -9,7 +9,7 @@
  * record is approved except Vesa's last class, which stays pending.
  */
 import pg from 'pg';
-import { grossEarningCents } from '@edu/shared';
+import { END_OF_COURSE_QUESTIONS, grossEarningCents } from '@edu/shared';
 import type { SeedIds } from './seed';
 import type { Db } from './db';
 import { ensureLeaveTypes } from './services/hr';
@@ -250,6 +250,42 @@ export async function seedHistory(adminUrl: string, ids: SeedIds, today = new Da
       }
     }
     await client.query(`INSERT INTO org_counters (org_id, key, value) VALUES ($1, 'task', $2) ON CONFLICT (org_id, key) DO UPDATE SET value = $2`, [ids.orgA, demoTasks.length]);
+
+    // Quality (44), DEMO: monthly learner surveys over the last 3 months with synthetic answers for both campuses
+    // (Prizren below the threshold in one month), plus three feedback items.
+    const questions = JSON.stringify(END_OF_COURSE_QUESTIONS.filter((q) => q.type !== 'text'));
+    let seed = 7;
+    const rnd = () => { seed = (seed * 9301 + 49297) % 233280; return seed / 233280; };
+    for (const [ago, nP, nZ, base] of [[2, 14, 6, 3.6], [1, 16, 3, 3.9], [0, 12, 7, 4.2]] as const) {
+      const month = new Date(Date.UTC(today.getUTCFullYear(), today.getUTCMonth() - ago, 1));
+      const opens = iso(month);
+      const closes = iso(new Date(Date.UTC(month.getUTCFullYear(), month.getUTCMonth(), ago === 0 ? Math.max(1, today.getUTCDate() - 1) : 20)));
+      const label = month.toLocaleDateString('sq', { month: 'long', year: 'numeric', timeZone: 'UTC' });
+      const sv = (await client.query(
+        `INSERT INTO surveys (org_id, title, kind, audience, opens_on, closes_on, min_responses, questions, status, created_by, created_at)
+         VALUES ($1, $2, 'periodic', 'learners', $3, $4, 5, $5, 'closed', $6, now()) RETURNING id`,
+        [ids.orgA, `Kënaqësia e studentëve, ${label} (DEMO)`, opens, closes, questions, ids.users.manager])).rows[0].id;
+      for (const [campus, n, shift] of [[ids.campusPristina, nP, 0.2], [ids.campusPrizren, nZ, -0.4]] as const) {
+        for (let k = 0; k < n; k++) {
+          const r = () => Math.max(1, Math.min(5, Math.round(base + shift + (rnd() - 0.5) * 2.2)));
+          const answers = { overall: r(), instructor: r(), clarity: r(), facility: Math.max(1, r() - (campus === ids.campusPrizren ? 1 : 0)), recommend: Math.max(0, Math.min(10, Math.round((base + shift) * 2 + (rnd() - 0.5) * 4))) };
+          await client.query(`INSERT INTO survey_responses (org_id, survey_id, campus_id, answers, submitted_on) VALUES ($1, $2, $3, $4, $5)`,
+            [ids.orgA, sv, campus, JSON.stringify(answers), closes]);
+        }
+      }
+    }
+    const fbItems: [string, string, string, string, string, boolean, string, number][] = [
+      ['complaint', 'safety', ids.campusPrizren, 'Dalja emergjente e bllokuar', 'Dalja emergjente në katin e dytë është e bllokuar me karrige të vjetra. (DEMO)', true, 'high', 2],
+      ['suggestion', 'instruction', ids.campusPristina, 'Më shumë ushtrime praktike', 'Do të ishte mirë të kishim më shumë ushtrime praktike në fund të çdo ore. (DEMO)', false, 'low', 5],
+      ['compliment', 'communication', ids.campusPristina, 'Faleminderit për njoftimet', 'Njoftimet ditore për prezencën janë shumë të dobishme. (DEMO)', false, 'low', 9],
+    ];
+    for (const [i, [kind, category, campus, subject, body, anonymous, severity, ago]] of fbItems.entries()) {
+      await client.query(
+        `INSERT INTO feedback_items (org_id, number, kind, category, campus_id, subject, body, submitted_by, submitter_role, severity, submitted_on, created_at, updated_at)
+         VALUES ($1, $2, $3, $4, $5, $6, $7, $8, 'guardian', $9, $10, $11, $11)`,
+        [ids.orgA, `F-${String(i + 1).padStart(6, '0')}`, kind, category, campus, subject, body, anonymous ? null : ids.users.guardian, severity, iso(dayAgo(ago)), dayAgo(ago)]);
+    }
+    await client.query(`INSERT INTO org_counters (org_id, key, value) VALUES ($1, 'feedback', $2) ON CONFLICT (org_id, key) DO UPDATE SET value = $2`, [ids.orgA, fbItems.length]);
 
     // Leave: 20 annual days for this year and next for every staff member with a profile, plus 3 carried days for the teachers.
     await ensureLeaveTypes(client as unknown as Db, ids.orgA);

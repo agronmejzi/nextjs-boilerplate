@@ -26,7 +26,7 @@ const manages = (p: Principal) => hasPermission(p, 'tasks.manage');
 const ROW = `t.id, t.number, t.title, t.description, t.status, t.priority, t.assignee_user_id AS "assigneeUserId", au.full_name AS "assigneeName",
   cu.full_name AS "createdByName", t.created_by AS "createdBy", to_char(t.due_on, 'YYYY-MM-DD') AS "dueOn",
   (t.status <> 'done' AND t.due_on < $1::date) AS overdue, t.objective_id AS "objectiveId", o.title AS "objectiveTitle",
-  t.recurrence, t.checklist, t.progress, t.position, t.completed_at AS "completedAt", t.updated_at AS "updatedAt",
+  t.recurrence, t.checklist, t.progress, t.position, t.source, t.completed_at AS "completedAt", t.updated_at AS "updatedAt",
   (SELECT count(*)::int FROM task_comments c WHERE c.task_id = t.id AND c.kind = 'comment') AS comments,
   (SELECT count(*)::int FROM task_files f WHERE f.task_id = t.id) AS files`;
 const FROM = `tasks t JOIN users cu ON cu.id = t.created_by LEFT JOIN users au ON au.id = t.assignee_user_id LEFT JOIN objectives o ON o.id = t.objective_id`;
@@ -89,25 +89,27 @@ async function notifyAssigned(db: Db, orgId: string, task: { id: string; number:
   await enqueue(db, orgId, 'task_assigned', `task_assigned:${task.id}:${assignee}`, { recipientUserId: assignee, title: `${task.number} ${task.title}` });
 }
 
-async function insertTask(db: Db, orgId: string, createdBy: string, input: TaskInputT, now: Date, seriesId: string | null = null) {
+export interface TaskSource { kind: 'feedback' | 'survey'; id: string; label: string }
+
+async function insertTask(db: Db, orgId: string, createdBy: string, input: TaskInputT, now: Date, seriesId: string | null = null, source: TaskSource | null = null) {
   const n = await nextCounter(db, orgId, 'task');
   const number = `T-${String(n).padStart(6, '0')}`;
   const r = await one<{ id: string }>(db,
-    `INSERT INTO tasks (org_id, number, title, description, priority, assignee_user_id, created_by, due_on, objective_id, recurrence, series_id, checklist, position, created_at, updated_at)
-     VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12, extract(epoch from $13::timestamptz), $13, $13) RETURNING id`,
+    `INSERT INTO tasks (org_id, number, title, description, priority, assignee_user_id, created_by, due_on, objective_id, recurrence, series_id, checklist, position, created_at, updated_at, source)
+     VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12, extract(epoch from $13::timestamptz), $13, $13, $14) RETURNING id`,
     [orgId, number, input.title, input.description, input.priority, input.assigneeUserId, createdBy, input.dueOn, input.objectiveId,
-      input.recurrence ? JSON.stringify(input.recurrence) : null, seriesId, JSON.stringify(input.checklist), now]);
+      input.recurrence ? JSON.stringify(input.recurrence) : null, seriesId, JSON.stringify(input.checklist), now, source ? JSON.stringify(source) : null]);
   if (input.recurrence && !seriesId) await db.query(`UPDATE tasks SET series_id = id WHERE id = $1`, [r.id]);
   return { id: r.id, number };
 }
 
-export async function createTask(db: Db, p: Principal, input: TaskInputT, now: Date) {
+export async function createTask(db: Db, p: Principal, input: TaskInputT, now: Date, source: TaskSource | null = null) {
   // Staff without tasks.manage create tasks for themselves.
   const data = { ...input, assigneeUserId: manages(p) ? input.assigneeUserId : p.userId };
   await checkRefs(db, p, data);
   if (data.recurrence && !data.dueOn) throw badRequest('recurrence_needs_due', 'A recurring task needs a first due date');
-  const t = await insertTask(db, p.orgId, p.userId, data, now);
-  await log(db, p, t.id, 'created', now);
+  const t = await insertTask(db, p.orgId, p.userId, data, now, null, source);
+  await log(db, p, t.id, source ? `source:${source.label}` : 'created', now);
   await notifyAssigned(db, p.orgId, { ...t, title: data.title }, data.assigneeUserId, p.userId);
   await audit(db, p.orgId, p.userId, 'task.created', 'task', t.id, { number: t.number });
   return t;

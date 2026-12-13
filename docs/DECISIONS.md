@@ -340,3 +340,14 @@ partial unique index allows only one open task per series. Overdue reminders go 
 nobody is assigned) at most every 3 days per task, to avoid daily noise. The weekly report for the previous ISO week
 is computed in the campus time zone and stored once (`task_weekly_reports`), so later edits do not rewrite what
 managers were told; the current week is computed live.
+
+**D-044 Survey anonymity by separation and thresholds.** Whether a person answered (`survey_recipients.responded`)
+and what was answered (`survey_responses`) are stored in separate tables with no link and no timestamp finer than a
+day, so not even a database administrator can join them. Results, each question, comments and each campus cell are
+shown only with at least the survey's threshold of answers (default 5, floor 3 enforced in shared code). This does
+not defend against every differencing attack (for example comparing results before and after one more answer), so
+results are not shown live per answer to teachers and the threshold cannot be lowered. Anonymous complaints store no
+submitter at all, so they cannot be answered; named ones get replies, while internal notes stay internal.
+Corrective actions reuse staff tasks (with a `source` link) so they appear in the assignee's task list, reminders and
+weekly reports instead of a second tracker. End-of-course surveys are started by the worker from the timetable (last
+class within 7 days) with built-in questions in the school language; schools can switch this off.

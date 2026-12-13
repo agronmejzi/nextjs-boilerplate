@@ -389,6 +389,25 @@ Notification event `inventory_alerts` (managers, in-app), at most once a day.
 
 Notification events: `task_assigned`, `task_comment`, `task_overdue` (one person, in-app), `tasks_weekly_report` (managers, in-app).
 
+## Quality assurance (requirement 44)
+
+Participants need `quality.participate` (every role); the rest needs `quality.manage`.
+
+| Method | Path | Purpose |
+|---|---|---|
+| GET | /v1/my/surveys | Open surveys waiting for the caller, with questions |
+| POST | /v1/my/surveys/:id/response | `{ answers: { [questionId]: number or string } }`; `409 already_responded`, `409 survey_closed`, `400 invalid_answers` |
+| POST | /v1/feedback | `{ kind: complaint/suggestion/compliment, category, campusId?, groupId?, subject, body, anonymous }` -> `{ id, number }` (20 per hour) |
+| GET | /v1/my/feedback, /v1/my/feedback/options, /v1/my/instructor-feedback | Own named submissions with replies; campuses and groups to choose; a teacher's instructor results above the threshold |
+| GET / POST | /v1/surveys | List with invited/responses / create `{ title, kind, audience: learners/guardians/staff, campusId?, groupId?, opensOn, closesOn, minResponses (>= 3), repeatEveryMonths?, questions[] }` -> `{ id, invited }` |
+| GET | /v1/surveys/:id/results | Aggregates (null below threshold), per campus, actions |
+| POST | /v1/surveys/:id/close | `{ status: closed/cancelled }` |
+| POST | /v1/surveys/:id/actions, /v1/feedback/:id/actions | `{ title, description?, assigneeUserId, dueOn }` -> staff task with `source` |
+| GET / PATCH | /v1/feedback, /v1/feedback/:id | Triage list `?status&kind&campusId` / detail; `{ status?, ownerUserId?, severity?, note?, reply? }` (closing needs a note or reply; no reply to anonymous) |
+| GET | /v1/quality/actions, /v1/quality/trends?months=6, /v1/quality/options | Action tracker, branch trends, form options |
+
+Notification events: `survey_open`, `feedback_update` (one person), `feedback_received` (managers; number only).
+
 ## Pay bases (requirement 20)
 
 `POST /v1/compensation/rates` takes `{ teacherId, groupId?, basis, rateCents, effectiveFrom, breakPaid, rounding,

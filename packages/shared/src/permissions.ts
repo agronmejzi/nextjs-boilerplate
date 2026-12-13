@@ -76,6 +76,10 @@ export const PERMISSIONS = [
   'tasks.use',
   /** All tasks and objectives: assign to others, board of everyone, weekly reports (requirement 43). */
   'tasks.manage',
+  /** Answer surveys sent to oneself and submit complaints or suggestions (every member). */
+  'quality.participate',
+  /** Surveys, results, complaint handling, actions and branch trends (requirement 44). */
+  'quality.manage',
 ] as const;
 export type Permission = (typeof PERMISSIONS)[number];
 
@@ -90,6 +94,8 @@ export const ROLE_PERMISSIONS: Record<Role, readonly Permission[]> = {
     'assets.manage',
     'tasks.use',
     'tasks.manage',
+    'quality.participate',
+    'quality.manage',
     'students.read',
     'groups.read',
     'schedule.read',
@@ -107,10 +113,10 @@ export const ROLE_PERMISSIONS: Record<Role, readonly Permission[]> = {
     'leave.request',
     'substitution.manage',
   ],
-  teacher: ['groups.read', 'schedule.read', 'sessions.operate_own', 'attendance.confirm_own', 'compensation.read_own', 'learning.teach', 'leave.request', 'tasks.use'],
-  finance: ['students.read', 'groups.read', 'finance.read', 'finance.write', 'compensation.read_all', 'compensation.rates.write', 'assistant.use', 'payroll.manage', 'leave.request', 'tasks.use'],
-  guardian: ['timeline.read_linked'],
-  student: ['timeline.read_linked', 'learning.submit'],
+  teacher: ['groups.read', 'schedule.read', 'sessions.operate_own', 'attendance.confirm_own', 'compensation.read_own', 'learning.teach', 'leave.request', 'tasks.use', 'quality.participate'],
+  finance: ['students.read', 'groups.read', 'finance.read', 'finance.write', 'compensation.read_all', 'compensation.rates.write', 'assistant.use', 'payroll.manage', 'leave.request', 'tasks.use', 'quality.participate'],
+  guardian: ['timeline.read_linked', 'quality.participate'],
+  student: ['timeline.read_linked', 'learning.submit', 'quality.participate'],
   /**
    * Platform support staff inside a school, only through an approved,
    * time-limited grant (requirement 10). Read-only and audited per request.

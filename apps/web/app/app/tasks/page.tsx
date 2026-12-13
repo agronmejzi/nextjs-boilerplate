@@ -225,7 +225,7 @@ function eventText(t: (k: MessageKey) => string, body: string) {
   const [k, ...rest] = body.split(":");
   const v = rest.join(":");
   if (k === "status") { const [a, b] = v.split(">"); return `${t(`tasks.st.${a}` as MessageKey)} → ${t(`tasks.st.${b}` as MessageKey)}`; }
-  const map: Record<string, MessageKey> = { created: "tasks.ev.created", assigned: "tasks.ev.assigned", due: "tasks.ev.due", file: "tasks.ev.file", recurring: "tasks.ev.recurring", next: "tasks.ev.next" };
+  const map: Record<string, MessageKey> = { created: "tasks.ev.created", assigned: "tasks.ev.assigned", due: "tasks.ev.due", file: "tasks.ev.file", recurring: "tasks.ev.recurring", next: "tasks.ev.next", source: "tasks.ev.source" };
   return map[k] ? `${t(map[k]!)}${v ? ` ${v}` : ""}` : body;
 }
 
