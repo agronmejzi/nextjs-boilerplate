@@ -21,15 +21,15 @@ late-cancellation policy. Phase 3 is complete. Phase 4 started: admissions CRM w
 and WhatsApp intake, dedupe, pipeline, follow-ups, conversion and acquisition cost (34); online enrollment wizard with
 resume code, documents, versioned contracts and e-signature, installments, sandbox payment, automatic completion and
 staff review (35).
-`pnpm test`: 156 passing (48 shared + 108 API). `pnpm typecheck`: clean (shared, api, web, mobile).
-`next build` passes. Browser walkthrough passes (11 steps) `node scripts/e2e-records.mjs` passes (import, contacts, upload, signed link), `node scripts/e2e-notifications.mjs` passes after the walkthrough, `node scripts/e2e-campus.mjs` passes on a fresh reset, `node scripts/e2e-infocenters.mjs`, `node scripts/e2e-learning.mjs` and `node scripts/e2e-assistant.mjs` pass after the walkthrough; `node scripts/e2e-payroll.mjs`, `node scripts/e2e-hr.mjs`, `node scripts/e2e-hrops.mjs`, `node scripts/e2e-rules.mjs`, `node scripts/e2e-profit.mjs`, `node scripts/e2e-rates.mjs` `node scripts/e2e-admissions.mjs`, `node scripts/e2e-enroll.mjs` `node scripts/e2e-generator.mjs` `node scripts/e2e-groups.mjs` `node scripts/e2e-support.mjs` `node scripts/e2e-certificates.mjs` and `node scripts/e2e-assets.mjs` pass after `pnpm db:reset` (they use the seeded history and leave entitlements) (the login rate limit is 10 per minute, so wait a minute between scripts); platform MFA login and closure UI checked in a browser.
+`pnpm test`: 160 passing (50 shared + 110 API). `pnpm typecheck`: clean (shared, api, web, mobile).
+`next build` passes. Browser walkthrough passes (11 steps) `node scripts/e2e-records.mjs` passes (import, contacts, upload, signed link), `node scripts/e2e-notifications.mjs` passes after the walkthrough, `node scripts/e2e-campus.mjs` passes on a fresh reset, `node scripts/e2e-infocenters.mjs`, `node scripts/e2e-learning.mjs` and `node scripts/e2e-assistant.mjs` pass after the walkthrough; `node scripts/e2e-payroll.mjs`, `node scripts/e2e-hr.mjs`, `node scripts/e2e-hrops.mjs`, `node scripts/e2e-rules.mjs`, `node scripts/e2e-profit.mjs`, `node scripts/e2e-rates.mjs` `node scripts/e2e-admissions.mjs`, `node scripts/e2e-enroll.mjs` `node scripts/e2e-generator.mjs` `node scripts/e2e-groups.mjs` `node scripts/e2e-support.mjs` `node scripts/e2e-certificates.mjs` `node scripts/e2e-assets.mjs` and `node scripts/e2e-tasks.mjs` pass after `pnpm db:reset` (they use the seeded history and leave entitlements) (the login rate limit is 10 per minute, so wait a minute between scripts); platform MFA login and closure UI checked in a browser.
 Mobile: type-checked; last Android bundle check was in phase 1.
 
 **Branch:** `phase-1-foundation` (not pushed: the Claude GitHub App must be installed on the repository).
 Backup: `/mnt/project-files/code/edu-platform-phase1.bundle` (`git clone <bundle> edu-platform`).
 
 **Next runnable tasks (in order):**
-1. Phase 4: staff tasks (43), quality surveys (44).
+1. Phase 4: quality surveys (44).
    Phase 3 small leftovers: mobile Today screen sending verification (19); profitability export (24).
    Then the 01/07/11 leftovers below.
 2. Requirement 01 leftovers: siblings view, document deletion/retention, an S3-compatible storage driver.

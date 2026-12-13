@@ -371,6 +371,24 @@ All need `assets.manage`.
 
 Notification event `inventory_alerts` (managers, in-app), at most once a day.
 
+## Staff tasks (requirement 43)
+
+`tasks.use` for own tasks (assigned to or created by the caller); `tasks.manage` for everyone's, objectives and reports.
+
+| Method | Path | Purpose |
+|---|---|---|
+| GET / POST | /v1/tasks | List `?scope=mine/all&status&assigneeUserId&objectiveId&q` (done tasks for 60 days) / create `{ title, description?, assigneeUserId?, priority, dueOn?, objectiveId?, recurrence?: { freq: daily/weekly/monthly, interval }, checklist?: [{ text, done }] }` -> `{ id, number }`; without tasks.manage the task is assigned to the caller |
+| GET | /v1/tasks/options | Staff list and objectives for forms |
+| GET / PATCH | /v1/tasks/:id | Detail with comments/activity and files / partial update incl. `status`, `progress`, `position`; completing a recurring task returns `next: { id, number }`; `403` on reassignment without tasks.manage; `409 series_open` when reopening a completed occurrence whose next one is open |
+| POST | /v1/tasks/:id/comments | `{ body }`; notifies the assignee or creator |
+| POST | /v1/tasks/:id/files | `{ filename, contentType, dataBase64 }` (PDF, JPEG, PNG, 5 MB) |
+| GET | /v1/task-files/:id | Download (same visibility as the task) |
+| GET / POST / PUT | /v1/objectives, /v1/objectives/:id | List with task counts / create, update `{ title, description, ownerUserId?, dueOn?, status: active/achieved/dropped }` (tasks.manage) |
+| GET | /v1/task-reports | Stored weekly reports (last 26 weeks) |
+| GET | /v1/task-reports/current | This week so far, computed live |
+
+Notification events: `task_assigned`, `task_comment`, `task_overdue` (one person, in-app), `tasks_weekly_report` (managers, in-app).
+
 ## Pay bases (requirement 20)
 
 `POST /v1/compensation/rates` takes `{ teacherId, groupId?, basis, rateCents, effectiveFrom, breakPaid, rounding,

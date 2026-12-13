@@ -331,3 +331,12 @@ or delete, so the history can be trusted in an audit. Consumable quantity is nev
 `stock_movements`, and a stock count records the difference to the counted quantity, so every correction is
 visible. QR labels encode a staff-app URL with the tag, not data about the asset: scanning without a session shows
 nothing. Service due dates are computed from the last maintenance/inspection (or registration) plus the interval.
+
+**D-043 Tasks are private to the people involved; reports are snapshots.** A task is visible to its assignee and
+its creator; seeing or assigning everyone's tasks needs `tasks.manage`, so staff can keep personal to-dos without
+exposing them, and a teacher cannot push work onto a colleague. Recurrence lives on the task: completing it creates
+the next one from the previous due date (not the completion date), so a late week does not shift the schedule; a
+partial unique index allows only one open task per series. Overdue reminders go to the assignee (or the creator if
+nobody is assigned) at most every 3 days per task, to avoid daily noise. The weekly report for the previous ISO week
+is computed in the campus time zone and stored once (`task_weekly_reports`), so later edits do not rewrite what
+managers were told; the current week is computed live.

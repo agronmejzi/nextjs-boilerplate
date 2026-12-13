@@ -187,6 +187,22 @@ const BUILT_IN: Record<string, Record<Locale, { subject: string; body: string }>
     sq: { subject: 'Inventari: {title} sinjalizime', body: 'Huazime me vonesë / garanci që mbarojnë / mirëmbajtje e radhës / stok i ulët: {reason}. Hapeni te Asetet.' },
     en: { subject: 'Inventory: {title} alerts', body: 'Overdue loans / warranties ending / maintenance due / low stock: {reason}. Open Assets.' },
   },
+  task_assigned: {
+    sq: { subject: 'Detyrë e re: {title}', body: 'Ju është caktuar detyra {title}. Hapeni te Detyrat.' },
+    en: { subject: 'New task: {title}', body: 'You have been assigned {title}. Open it in Tasks.' },
+  },
+  task_comment: {
+    sq: { subject: 'Koment i ri: {title}', body: 'Ka një koment të ri te detyra {title}.' },
+    en: { subject: 'New comment: {title}', body: 'There is a new comment on {title}.' },
+  },
+  task_overdue: {
+    sq: { subject: 'Detyrë me vonesë: {title}', body: 'Afati i detyrës {title} ishte më {date}. Përditësojeni ose kërkoni afat të ri.' },
+    en: { subject: 'Overdue task: {title}', body: 'Task {title} was due on {date}. Update it or ask for a new due date.' },
+  },
+  tasks_weekly_report: {
+    sq: { subject: 'Raporti javor i detyrave ({title})', body: 'Të përfunduara / të hapura / me vonesë: {reason}. Raporti i plotë është te Detyrat.' },
+    en: { subject: 'Weekly task report ({title})', body: 'Completed / open / overdue: {reason}. The full report is in Tasks.' },
+  },
   escalation: {
     sq: { subject: 'Pa përgjigje: {child}', body: 'Njoftimi "{event}" për {child} nuk është lexuar nga asnjë kujdestar pas {minutes} minutash.' },
     en: { subject: 'No response: {child}', body: 'No guardian has read the "{event}" alert for {child} after {minutes} minutes.' },
@@ -206,6 +222,7 @@ const EVENT_MAP: Record<string, string> = {
   pay_statement_ready: 'pay_statement_ready', pay_correction_answered: 'pay_correction_answered',
   hr_reminder: 'hr_reminder', hr_case_update: 'hr_case_update', teaching_reminder: 'teaching_reminder',
   lead_assigned: 'lead_assigned', lead_task_due: 'lead_task_due', enrollment_confirmed: 'enrollment_confirmed', application_review: 'application_review', certificate_expiring: 'certificate_expiring', inventory_alerts: 'inventory_alerts',
+  task_assigned: 'task_assigned', task_comment: 'task_comment', task_overdue: 'task_overdue', tasks_weekly_report: 'tasks_weekly_report',
   leave_requested: 'leave_requested', leave_decided: 'leave_decided', substitution_offer: 'substitution_offer', substitute_assigned: 'substitute_assigned',
 };
 

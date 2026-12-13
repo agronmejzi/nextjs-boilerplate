@@ -41,6 +41,7 @@ import { registerGroupFormationRoutes } from './routes/group-formation';
 import { registerSupportRoutes } from './routes/support';
 import { registerCertificateRoutes } from './routes/certificates';
 import { registerAssetRoutes } from './routes/assets';
+import { registerTaskRoutes } from './routes/tasks';
 import { redeemInvitation } from './services/invitations';
 import { decryptSecret, encryptSecret, newTotpSecret, otpauthUrl, verifyTotp } from './mfa';
 import * as calendar from './services/calendar';
@@ -910,6 +911,7 @@ export async function buildApp(opts: AppOptions): Promise<FastifyInstance> {
   registerGroupFormationRoutes(app, { database, clock, today });
   registerSupportRoutes(app, { database, clock, today });
   registerAssetRoutes(app, { database, clock, today });
+  registerTaskRoutes(app, { database, clock, today, storage });
   registerCertificateRoutes(app, { database, clock, today, secret: process.env.CERTIFICATE_SECRET ?? `certificates:${fileLinkSecret}` });
 
   return app;

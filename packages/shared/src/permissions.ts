@@ -72,6 +72,10 @@ export const PERMISSIONS = [
   'certificates.manage',
   /** Assets, loans, maintenance and consumable stock (requirement 42). */
   'assets.manage',
+  /** Own tasks: see, create for oneself, update, comment (every staff member). */
+  'tasks.use',
+  /** All tasks and objectives: assign to others, board of everyone, weekly reports (requirement 43). */
+  'tasks.manage',
 ] as const;
 export type Permission = (typeof PERMISSIONS)[number];
 
@@ -84,6 +88,8 @@ export const ROLE_PERMISSIONS: Record<Role, readonly Permission[]> = {
     'support.manage',
     'certificates.manage',
     'assets.manage',
+    'tasks.use',
+    'tasks.manage',
     'students.read',
     'groups.read',
     'schedule.read',
@@ -101,8 +107,8 @@ export const ROLE_PERMISSIONS: Record<Role, readonly Permission[]> = {
     'leave.request',
     'substitution.manage',
   ],
-  teacher: ['groups.read', 'schedule.read', 'sessions.operate_own', 'attendance.confirm_own', 'compensation.read_own', 'learning.teach', 'leave.request'],
-  finance: ['students.read', 'groups.read', 'finance.read', 'finance.write', 'compensation.read_all', 'compensation.rates.write', 'assistant.use', 'payroll.manage', 'leave.request'],
+  teacher: ['groups.read', 'schedule.read', 'sessions.operate_own', 'attendance.confirm_own', 'compensation.read_own', 'learning.teach', 'leave.request', 'tasks.use'],
+  finance: ['students.read', 'groups.read', 'finance.read', 'finance.write', 'compensation.read_all', 'compensation.rates.write', 'assistant.use', 'payroll.manage', 'leave.request', 'tasks.use'],
   guardian: ['timeline.read_linked'],
   student: ['timeline.read_linked', 'learning.submit'],
   /**

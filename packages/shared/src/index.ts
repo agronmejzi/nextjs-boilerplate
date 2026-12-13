@@ -22,3 +22,4 @@ export * from './cohorts';
 export * from './support';
 export * from './certificates';
 export * from './assets';
+export * from './tasks';

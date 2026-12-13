@@ -220,6 +220,37 @@ export async function seedHistory(adminUrl: string, ids: SeedIds, today = new Da
         [ids.orgA, it, qty, ids.users.admin]);
     }
 
+    // Staff tasks (43), DEMO: one objective, tasks across the board, one overdue, one weekly recurring, some done last week.
+    const objective = (await client.query(
+      `INSERT INTO objectives (org_id, title, description, owner_user_id, due_on, status, created_by, created_at, updated_at)
+       VALUES ($1, 'Gati për semestrin e ri', 'DEMO', $2, $3, 'active', $2, now(), now()) RETURNING id`, [ids.orgA, ids.users.manager, iso(dayAgo(-30))])).rows[0].id;
+    const demoTasks: [string, string | undefined, string, string, number, boolean, object | null, [string, boolean][]][] = [
+      ['Përditëso planin e kursit Python', ids.users.teacher, 'in_progress', 'high', -3, true, null, [['Java 1-4', true], ['Java 5-8', true], ['Projekti final', false], ['Rishikimi', false]]],
+      ['Kontrollo regjistrin e prezencës', ids.users.teacher2, 'todo', 'normal', -4, false, { freq: 'weekly', interval: 1 }, []],
+      ['Porosit materiale për laboratorin', ids.users.manager, 'blocked', 'normal', 5, true, null, []],
+      ['Dërgo ftesat për takimin me prindërit', ids.users.manager, 'todo', 'urgent', 2, false, null, []],
+      ['Përgatit testin përfundimtar Web Frontend', ids.users.teacher2, 'todo', 'high', -10, true, null, []],
+      ['Rinovo sigurimin e pajisjeve', ids.users.admin, 'done', 'normal', -6, false, null, []],
+      ['Mbledh vlerësimet e studentëve', ids.users.teacher, 'done', 'normal', -8, true, null, []],
+    ];
+    for (const [i, [title, assignee, status, priority, dueIn, withObjective, recurrence, checklist]] of demoTasks.entries()) {
+      const tk = (await client.query(
+        `INSERT INTO tasks (org_id, number, title, description, status, priority, assignee_user_id, created_by, due_on, objective_id, recurrence, checklist,
+           position, completed_at, created_at, updated_at)
+         VALUES ($1, $2, $3, 'DEMO', $4, $5, $6, $7, $8, $9, $10, $11, $12, $13, $14, $14) RETURNING id`,
+        [ids.orgA, `T-${String(i + 1).padStart(6, '0')}`, title, status, priority, assignee, ids.users.manager, iso(dayAgo(-dueIn)),
+          withObjective ? objective : null, recurrence ? JSON.stringify(recurrence) : null,
+          JSON.stringify(checklist.map(([text, done]) => ({ text, done }))), i, status === 'done' ? dayAgo(7) : null, dayAgo(14)])).rows[0].id;
+      if (recurrence) await client.query(`UPDATE tasks SET series_id = id WHERE id = $1`, [tk]);
+      await client.query(`INSERT INTO task_comments (org_id, task_id, kind, body, author_id, created_at) VALUES ($1, $2, 'event', 'created', $3, $4)`,
+        [ids.orgA, tk, ids.users.manager, dayAgo(14)]);
+      if (i === 0) {
+        await client.query(`INSERT INTO task_comments (org_id, task_id, kind, body, author_id, created_at) VALUES ($1, $2, 'comment', $3, $4, $5)`,
+          [ids.orgA, tk, 'Projekti final pret miratimin e menaxherit. (DEMO)', ids.users.teacher, dayAgo(2)]);
+      }
+    }
+    await client.query(`INSERT INTO org_counters (org_id, key, value) VALUES ($1, 'task', $2) ON CONFLICT (org_id, key) DO UPDATE SET value = $2`, [ids.orgA, demoTasks.length]);
+
     // Leave: 20 annual days for this year and next for every staff member with a profile, plus 3 carried days for the teachers.
     await ensureLeaveTypes(client as unknown as Db, ids.orgA);
     const annual = (await client.query(`SELECT id FROM leave_types WHERE org_id = $1 AND code = 'annual'`, [ids.orgA])).rows[0].id as string;
