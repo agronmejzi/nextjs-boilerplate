@@ -12,7 +12,7 @@ import { randomUUID } from 'node:crypto';
 import {
   DEFAULT_LEAVE_TYPES, RESTRICTED_RECORD_KINDS, computeBalance, daysToMinutes, grossEarningCents, leaveMinutes, minutesToDays, rankSubstitutes,
   type DelegationInput, type LeaveAdjustmentInput, type LeaveBalance, type LeaveDecisionInput, type LeaveRequestInput, type LeaveTypeInput,
-  type StaffProfileInput, type StaffRecordInput, type SubstituteCandidateFacts,
+  type StaffProfileInput, type StaffRecordInput, type StaffRecordFileInput, type SubstituteCandidateFacts,
 } from '@edu/shared';
 import type { z } from 'zod';
 import { many, maybeOne, one, type Db } from '../db';
@@ -113,6 +113,13 @@ export async function getStaff(db: Db, p: Principal, userId: string) {
      FROM staff_records r JOIN users u ON u.id = r.created_by WHERE r.user_id = $1 ORDER BY r.created_at DESC`,
     [userId],
   )).filter((r) => !RESTRICTED_RECORD_KINDS.includes(r.kind) || hasPermission(p, 'hr.restricted'));
+  const files = records.length ? await many(
+    db,
+    `SELECT id, record_id AS "recordId", file_name AS "fileName", content_type AS "contentType", size_bytes AS "sizeBytes", uploaded_at AS "uploadedAt"
+     FROM staff_record_files WHERE record_id = ANY($1::uuid[]) ORDER BY uploaded_at`,
+    [records.map((r) => r.id)],
+  ) : [];
+  for (const r of records) r.files = files.filter((f) => f.recordId === r.id).map(({ recordId: _r, ...f }) => f);
   const teacher = await maybeOne(db, `SELECT id FROM teachers WHERE user_id = $1`, [userId]);
   const qualifications = teacher
     ? await many(db, `SELECT p.id, p.name FROM teacher_qualifications q JOIN programs p ON p.id = q.program_id WHERE q.teacher_id = $1 ORDER BY p.name`, [teacher.id])
@@ -165,6 +172,40 @@ export async function addStaffRecord(db: Db, p: Principal, userId: string, input
   // Restricted content stays out of the general audit payload.
   await audit(db, p.orgId, p.userId, 'staff_record.created', 'staff_record', r.id, { userId, kind: input.kind });
   return r;
+}
+
+async function loadRecordFor(db: Db, p: Principal, recordId: string) {
+  const r = await maybeOne(db, `SELECT id, user_id, kind FROM staff_records WHERE id = $1`, [recordId]);
+  // Restricted records are invisible (not forbidden) to those without hr.restricted.
+  if (!r || (RESTRICTED_RECORD_KINDS.includes(r.kind) && !hasPermission(p, 'hr.restricted'))) throw notFound('Record');
+  return r;
+}
+
+export async function addStaffRecordFile(db: Db, p: Principal, storage: ObjectStorage, recordId: string, input: StaffRecordFileInput, now: Date) {
+  const r = await loadRecordFor(db, p, recordId);
+  const data = Buffer.from(input.dataBase64, 'base64');
+  if (data.length === 0 || data.length > MAX_UPLOAD_BYTES) throw badRequest('file_size', 'Files must be between 1 byte and 5 MB');
+  if (!ALLOWED_TYPES[input.contentType]?.(data)) throw badRequest('file_type_mismatch', 'The file content does not match its type. Allowed: JPEG, PNG, PDF.');
+  const key = `${p.orgId}/${randomUUID()}`;
+  await storage.put(key, data);
+  const f = await one(
+    db,
+    `INSERT INTO staff_record_files (org_id, record_id, file_name, content_type, size_bytes, storage_key, uploaded_by, uploaded_at)
+     VALUES ($1, $2, $3, $4, $5, $6, $7, $8) RETURNING id`,
+    [p.orgId, recordId, input.filename.replace(/[^\p{L}\p{N}._ -]/gu, '_'), input.contentType, data.length, key, p.userId, now],
+  );
+  await audit(db, p.orgId, p.userId, 'staff_record_file.added', 'staff_record', recordId, { userId: r.user_id, fileId: f.id });
+  return f;
+}
+
+/** The person themselves or HR readers; restricted kinds need hr.restricted. Every read is audited. */
+export async function staffRecordFileForRead(db: Db, p: Principal, fileId: string) {
+  const f = await maybeOne(db, `SELECT * FROM staff_record_files WHERE id = $1`, [fileId]);
+  if (!f) throw notFound('File');
+  const r = await loadRecordFor(db, p, f.record_id);
+  if (p.userId !== r.user_id && !hasPermission(p, 'hr.read')) throw notFound('File');
+  await audit(db, p.orgId, p.userId, 'staff_record_file.read', 'staff_record', r.id, { fileId });
+  return f as { storage_key: string; file_name: string; content_type: string };
 }
 
 export async function setQualifications(db: Db, p: Principal, teacherId: string, programIds: string[]) {

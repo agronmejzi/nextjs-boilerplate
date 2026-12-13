@@ -14,7 +14,10 @@ interface StudentInfo {
   current: Occ | null; next: (Occ & { startsInSeconds: number }) | null; upcoming: Occ[];
   calendar: { id: string; kind: string; title: string; startsOn: string; endsOn: string }[];
   attendanceLast30Days: { present: number; late: number; absent: number };
+  certificates: { id: string; serial: string; title: string; issuedOn: string; expiresOn: string | null; status: string }[];
 }
+
+const CERT_TONE: Record<string, "green" | "red" | "slate" | "amber"> = { valid: "green", revoked: "red", superseded: "slate", expired: "amber" };
 
 function Countdown({ seconds }: { seconds: number }) {
   const [left, setLeft] = useState(seconds);
@@ -87,7 +90,20 @@ export function StudentInfoCenter({ studentId }: { studentId: string }) {
         <p className="text-sm text-slate-700">
           {t("info.attendance30")}: {d.attendanceLast30Days.present} {t("detail.present")} · {d.attendanceLast30Days.late} {t("detail.late")} · {d.attendanceLast30Days.absent} {t("detail.absent")}
         </p>
-        <p className="text-xs text-slate-500">{t("info.notYet")}</p>
+        <section>
+          <h3 className="mb-1 text-sm font-semibold text-slate-700">{t("info.certificates")}</h3>
+          {d.certificates.length === 0 ? <p className="text-xs text-slate-500">{t("info.noCertificates")}</p> : (
+            <ul className="flex flex-col gap-1 text-sm">
+              {d.certificates.map((c) => (
+                <li key={c.id} className="flex flex-wrap items-center gap-2">
+                  <span>{c.title}</span><span className="font-mono text-xs text-slate-600">{c.serial}</span>
+                  <span className="text-slate-600">{fmt.date(c.issuedOn)}{c.expiresOn ? ` – ${fmt.date(c.expiresOn)}` : ""}</span>
+                  <Badge tone={CERT_TONE[c.status] ?? "slate"}>{t(`cert.st.${c.status}` as MessageKey)}</Badge>
+                </li>
+              ))}
+            </ul>
+          )}
+        </section>
       </div>
     </Card>
   );

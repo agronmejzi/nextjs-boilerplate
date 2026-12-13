@@ -48,7 +48,7 @@ export const NOTIFICATION_EVENTS: EventDefinition[] = [
   { type: 'homework_assigned', audience: 'guardians', channels: ['in_app'], urgency: 'normal', escalateAfterMinutes: null, emitted: true, placeholders: ['child', 'group'] },
   { type: 'test_scheduled', audience: 'guardians', channels: ['in_app', 'email'], urgency: 'normal', escalateAfterMinutes: null, emitted: true, placeholders: ['child', 'group', 'time'] },
   { type: 'grade_corrected', audience: 'guardians', channels: ['in_app', 'email'], urgency: 'normal', escalateAfterMinutes: null, emitted: true, placeholders: ['child', 'group', 'reason'] },
-  { type: 'schedule_changed', audience: 'guardians', channels: PARENT, urgency: 'high', escalateAfterMinutes: null, emitted: false, placeholders: CLASS },
+  { type: 'schedule_changed', audience: 'guardians', channels: PARENT, urgency: 'high', escalateAfterMinutes: null, emitted: true, placeholders: CLASS },
   { type: 'school_event', audience: 'guardians', channels: ['in_app', 'email'], urgency: 'normal', escalateAfterMinutes: null, emitted: true, placeholders: ['title', 'time'] },
   { type: 'holiday', audience: 'guardians', channels: ['in_app', 'email'], urgency: 'normal', escalateAfterMinutes: null, emitted: false, placeholders: ['title', 'time'] },
   { type: 'discipline_note', audience: 'guardians', channels: ['in_app', 'email'], urgency: 'high', escalateAfterMinutes: null, emitted: false, placeholders: ['child'] },

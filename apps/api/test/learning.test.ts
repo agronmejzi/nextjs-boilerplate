@@ -81,6 +81,14 @@ describe('learning and assessment', () => {
     expect(hwNotes.length).toBeGreaterThanOrEqual(2); // one per child (Elira and Dren), in-app at least
     expect(hwNotes[0].body).toContain('Python Fillestar A');
 
+    // Editing after creation (07): a new date tells the families again; students cannot edit.
+    expect((await student.patch(`/v1/assessments/${hw.body.id}`, { title: 'x' })).status).toBe(403);
+    expect((await teacher.patch(`/v1/assessments/${hw.body.id}`, {})).status).toBe(400);
+    const moved = await teacher.patch(`/v1/assessments/${hw.body.id}`, { dueAt: '2027-01-12T21:00:00Z', instructions: 'Shkruani një kalkulator me Python' });
+    expect(moved.body).toMatchObject({ changed: ['dueAt', 'instructions'], notified: true });
+    await ctx.drain();
+    expect((await guardian.get('/v1/notifications')).body.filter((n: any) => n.eventType === 'homework_assigned').length).toBe(hwNotes.length * 2);
+
     // Guardians cannot hand in work for the child; students only for themselves.
     expect((await guardian.post(`/v1/assessments/${hw.body.id}/submissions`, { body: 'x' })).status).toBe(403);
     expect((await student.post(`/v1/assessments/${hw.body.id}/submissions`, {})).status).toBe(400);
@@ -143,6 +151,9 @@ describe('learning and assessment', () => {
     expect(history.map((h: any) => [h.action, h.score])).toEqual([['drafted', 4], ['published', 4], ['corrected', 5]]);
     // Cancelling is no longer possible once grades are out.
     expect((await teacher.post(`/v1/assessments/${hw.body.id}/cancel`, {})).status).toBe(409);
+    // So is changing the weight; the title can still be fixed.
+    expect((await teacher.patch(`/v1/assessments/${hw.body.id}`, { weight: 3 })).body.error.code).toBe('grades_published');
+    expect((await teacher.patch(`/v1/assessments/${hw.body.id}`, { title: 'Kalkulatori (Python)' })).body).toMatchObject({ changed: ['title'], notified: false });
   });
 
   it('marks quizzes from the question bank as drafts without revealing answers', async () => {

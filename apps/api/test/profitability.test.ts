@@ -81,5 +81,10 @@ describe('course profitability', () => {
     await finance.post(`/v1/groups/${ids.groupPython}/costs`, { kind: 'material', amountCents: -500, incurredOn: '2027-01-13', note: 'Returned one kit' });
     const costs = (await finance.get('/v1/profitability/costs?from=2027-01&to=2027-01')).body;
     expect(costs.groupCosts.map((c: any) => c.amountCents).sort()).toEqual([-500, 2000]);
+
+    // The dashboard (06) shows the same costs: 20 - 5 + 100 + 30 = EUR 145; Prizren only its own overhead.
+    const oc = (d: any) => d.metrics.find((m: any) => m.key === 'other_costs');
+    expect(oc((await admin.get('/v1/dashboard?from=2027-01-01&to=2027-01-31')).body)).toMatchObject({ value: 14500, detail: { entries: 4 } });
+    expect(oc((await admin.get(`/v1/dashboard?from=2027-01-01&to=2027-01-31&campusId=${ids.campusPrizren}`)).body).value).toBe(3000);
   });
 });

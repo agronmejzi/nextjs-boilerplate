@@ -42,12 +42,14 @@ describe('institutional dashboard', () => {
     expect(metric(d, 'attendance_rate')).toMatchObject({ value: 10000, detail: { present: 1, late: 1, absent: 0 } });
     expect(metric(d, 'collections')).toMatchObject({ value: 9000, currency: 'EUR', detail: { reversals: 1 } });
     expect(metric(d, 'teaching_pay_approved').value).toBeGreaterThan(0);
+    expect(metric(d, 'other_costs')).toMatchObject({ value: 0, detail: { entries: 0 }, link: '/app/profitability' });
     expect(metric(d, 'academic_performance')).toMatchObject({ value: null, detail: { grades: 0 }, link: '/app/learning' });
     expect(Date.parse(metric(d, 'classes_delivered').lastRecordAt)).toBe(Date.parse(occurrences[0].endsAt));
 
     // Managers have no finance permission: those figures are withheld, not zero.
     const md = (await manager.get('/v1/dashboard?from=2027-01-01&to=2027-01-31')).body;
     expect(metric(md, 'collections')).toMatchObject({ value: null, unavailable: 'no_permission', link: null });
+    expect(metric(md, 'other_costs')).toMatchObject({ value: null, unavailable: 'no_permission' });
     // Campus filter: nothing in Prizren.
     const pz = (await admin.get(`/v1/dashboard?from=2027-01-01&to=2027-01-31&campusId=${ctx.ids.campusPrizren}`)).body;
     expect(metric(pz, 'classes_scheduled').value).toBe(0);
@@ -70,7 +72,7 @@ describe('student and teacher information centers', () => {
     expect(info.current).toBeNull();
     expect(info.next).toMatchObject({ groupName: 'Python Fillestar A', roomName: expect.any(String), teacherName: 'Arben Krasniqi', plannedBreakMinutes: 15, startsInSeconds: 1800 });
     expect(info.calendar.map((c: any) => c.title)).toContain('Dita e Pavarësisë');
-    expect(info.notYetAvailable).toEqual(['certificates']);
+    expect(info.certificates).toEqual([]);
 
     // 17:05, the teacher has not started: shown as not started yet, not as a lesson in progress.
     ctx.clock.set('2027-01-08T16:05:00Z');

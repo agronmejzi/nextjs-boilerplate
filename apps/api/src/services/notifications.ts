@@ -283,7 +283,7 @@ const EVENT_MAP: Record<string, string> = {
   campus_entry: 'campus_entry', campus_exit: 'campus_exit',
   campus_unconfirmed: 'campus_unconfirmed', campus_unconfirmed_staff: 'campus_unconfirmed_staff',
   school_event: 'school_event', emergency: 'emergency', daily_report: 'daily_report',
-  grade_published: 'grade_published', grade_corrected: 'grade_corrected', homework_assigned: 'homework_assigned', test_scheduled: 'test_scheduled',
+  schedule_changed: 'schedule_changed', grade_published: 'grade_published', grade_corrected: 'grade_corrected', homework_assigned: 'homework_assigned', test_scheduled: 'test_scheduled',
   pay_statement_ready: 'pay_statement_ready', pay_correction_answered: 'pay_correction_answered',
   hr_reminder: 'hr_reminder', hr_case_update: 'hr_case_update', teaching_reminder: 'teaching_reminder',
   lead_assigned: 'lead_assigned', lead_task_due: 'lead_task_due', enrollment_confirmed: 'enrollment_confirmed', application_review: 'application_review', certificate_expiring: 'certificate_expiring', inventory_alerts: 'inventory_alerts',

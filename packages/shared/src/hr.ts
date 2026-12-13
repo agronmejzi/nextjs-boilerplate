@@ -47,6 +47,14 @@ export const StaffRecordInput = z.object({
 });
 export type StaffRecordInput = z.infer<typeof StaffRecordInput>;
 
+/** A file attached to an HR record (JPEG, PNG or PDF, at most 5 MB; checked by content). */
+export const StaffRecordFileInput = z.object({
+  filename: z.string().trim().min(1).max(200),
+  contentType: z.enum(['image/jpeg', 'image/png', 'application/pdf']),
+  dataBase64: z.string().min(4).max(7_000_000),
+});
+export type StaffRecordFileInput = z.infer<typeof StaffRecordFileInput>;
+
 export const QualificationsInput = z.object({ programIds: z.array(uuid).max(100) });
 
 /** Built-in leave categories (spec 26). Schools may add their own. */

@@ -168,11 +168,19 @@ export async function rescheduleOccurrence(db: Db, p: Principal, occurrenceId: s
   const conflicts = await slotConflicts(db, { startsAt, endsAt, roomId, teacherId: o.teacher_id, groupId: o.group_id, campusId: o.campus_id, localDate: input.localDate, excludeOccurrenceId: o.id });
   if (conflicts.length) throw new ApiError(409, 'schedule_conflict', `Cannot move the class: ${conflicts.map((c) => c.description).join('; ')}`, conflicts);
   await db.query(`UPDATE occurrences SET local_date = $2, starts_at = $3, ends_at = $4, room_id = $5 WHERE id = $1`, [o.id, input.localDate, startsAt, endsAt, roomId]);
-  await db.query(
-    `INSERT INTO occurrence_changes (org_id, occurrence_id, kind, before, after, reason, actor_user_id) VALUES ($1, $2, 'rescheduled', $3, $4, $5, $6)`,
+  const change = await one<{ id: string }>(
+    db,
+    `INSERT INTO occurrence_changes (org_id, occurrence_id, kind, before, after, reason, actor_user_id) VALUES ($1, $2, 'rescheduled', $3, $4, $5, $6) RETURNING id`,
     [p.orgId, o.id, JSON.stringify({ localDate: o.local_date_s, start: o.start_local, end: o.end_local, roomId: o.room_id }),
       JSON.stringify({ localDate: input.localDate, start: input.startTime, end: input.endTime, roomId }), input.reason, p.userId],
   );
+  // One alert per child per move (requirement 09/12). The internal reason is not sent to families.
+  const students = await many<{ student_id: string }>(db, `SELECT student_id FROM enrollments WHERE group_id = $1 AND status = 'active'`, [o.group_id]);
+  for (const s of students) {
+    await enqueue(db, p.orgId, 'schedule_changed', `schedule_changed:${change.id}:${s.student_id}`, {
+      studentId: s.student_id, occurrenceId: o.id, at: startsAt.toISOString(),
+    });
+  }
   await audit(db, p.orgId, p.userId, 'occurrence.rescheduled', 'occurrence', o.id, { reason: input.reason });
   return getOccurrence(db, o.id);
 }

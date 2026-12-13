@@ -29,12 +29,15 @@ Mobile: type-checked; last Android bundle check was in phase 1.
 Backup: `/mnt/project-files/code/edu-platform-phase1.bundle` (`git clone <bundle> edu-platform`).
 
 **Next runnable tasks (in order):**
-1. Phase 4 is complete (34-39, 42-44). Phase 5 is complete (40, 41 sandbox wallet, 45-50); next: the partial rows 01-18 and 25 in the matrix.
+1. Phase 4 is complete (34-39, 42-44). Phase 5 is complete (40, 41 sandbox wallet, 45-50). Partial rows audited on
+   2026-12-13: info centers now show certificates, leave and substitutions (14, 15); dashboard shows other costs (06);
+   assessments can be edited after creation (07); moved classes alert families (09); HR records take files (25).
    Mobile session verification (19) is written and bundles (`EXPO_OFFLINE=1 npx expo export --platform android`) but has not been run on a device.
-   Then the 01/07/11 leftovers below.
 2. Requirement 01 leftovers: siblings view, document deletion/retention, an S3-compatible storage driver.
-3. Requirement 07 leftovers: edit an assessment after creation, certificate issuing, timed exams.
-4. Requirement 11 leftovers: PDF reports, schedule drafts with confirmation, tutoring.
+3. Requirement 03 leftovers: receipts, scholarships/discounts, payment reminders, refunds, period reports.
+4. Requirement 09 leftovers: holiday announcements, discipline notes, parent meeting invitations (rules exist, no emitter).
+5. Requirement 07 leftovers: timed online exams, plagiarism checks. Requirement 11: PDF reports, schedule drafts with confirmation, tutoring.
+6. Settings UIs: campus presence (grace, closing time, duplicate window, 13) and daily report time (17).
 Demo accounts now include the student portal: student@scantech.test (Elira Berisha).
 
 Known gaps: Expo Router + deep links (D-013),

@@ -170,8 +170,14 @@ export async function studentInfo(db: Db, studentId: string, now: Date, today: s
     upcoming,
     calendar,
     attendanceLast30Days: att,
-    /** Grades, assignments and materials: GET /v1/students/:id/learning. Certificates are issued in a later phase (eligibility is shown there). */
-    notYetAvailable: ['certificates'],
+    /** Issued certificates (39). Grades, assignments and materials: GET /v1/students/:id/learning. */
+    certificates: (await many(
+      db,
+      `SELECT id, serial, kind, title, to_char(issued_on, 'YYYY-MM-DD') AS "issuedOn", to_char(expires_on, 'YYYY-MM-DD') AS "expiresOn",
+              CASE WHEN status = 'valid' AND expires_on IS NOT NULL AND expires_on < $2::date THEN 'expired' ELSE status END AS status
+       FROM certificates WHERE student_id = $1 AND status <> 'superseded' ORDER BY issued_on DESC LIMIT 20`,
+      [studentId, today],
+    )),
   };
 }
 
@@ -205,8 +211,27 @@ export async function teacherInfo(db: Db, p: Principal, from: string, to: string
     from, to, schedule, nonWorkingDays: nonWorking, recentChanges: changes.map((c) => ({ ...c, at: iso(c.at) })),
     totals: { classes: schedule.filter((o) => o.status !== 'cancelled').length, cancelled: schedule.filter((o) => o.status === 'cancelled').length, plannedMinutes },
     announcements: await listAnnouncements(db, p, now),
-    /** Arrive with phase 3 (HR): leave, substitutions, overtime approvals. */
-    notYetAvailable: ['leave', 'substitutions'],
+    /** The teacher's own leave overlapping the window (25-27). Withdrawn requests are left out. */
+    leave: await many(
+      db,
+      `SELECT l.id, l.number, lt.name_sq AS "typeSq", lt.name_en AS "typeEn", to_char(l.start_date, 'YYYY-MM-DD') AS "startDate",
+              to_char(l.end_date, 'YYYY-MM-DD') AS "endDate", l.minutes, l.status
+       FROM leave_requests l JOIN leave_types lt ON lt.id = l.leave_type_id
+       WHERE l.user_id = $1 AND l.status <> 'withdrawn' AND l.end_date >= $2::date AND l.start_date <= $3::date ORDER BY l.start_date`,
+      [p.userId, from, to],
+    ),
+    /** Classes handed to a substitute ("given") or covered for someone else ("covering") in the window (28). */
+    substitutions: (await many(
+      db,
+      `SELECT s.id, s.status, CASE WHEN s.original_teacher_id = $1 THEN 'given' ELSE 'covering' END AS role,
+              o.id AS "occurrenceId", o.starts_at AS "startsAt", o.ends_at AS "endsAt", g.name AS "groupName",
+              ot.display_name AS "originalTeacher", st.display_name AS "substituteTeacher"
+       FROM substitutions s JOIN occurrences o ON o.id = s.occurrence_id JOIN groups g ON g.id = o.group_id
+       JOIN teachers ot ON ot.id = s.original_teacher_id LEFT JOIN teachers st ON st.id = s.substitute_teacher_id
+       WHERE (s.original_teacher_id = $1 OR s.substitute_teacher_id = $1) AND s.status <> 'withdrawn'
+         AND o.local_date BETWEEN $2::date AND $3::date ORDER BY o.starts_at`,
+      [teacher.id, from, to],
+    )).map((r) => ({ ...r, startsAt: iso(r.startsAt), endsAt: iso(r.endsAt) })),
   };
 }
 

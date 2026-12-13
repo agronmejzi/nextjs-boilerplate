@@ -102,6 +102,13 @@ describe('scenario H: closing the school on a Friday', () => {
     expect(ok.status).toBe(200);
     expect(ok.body.startsAt).toBe('2027-01-16T09:00:00.000Z');
     expect((await admin.get(`/v1/occurrences/${occ[1].id}/history`)).body[0]).toMatchObject({ kind: 'rescheduled', reason: 'Teacher request' });
+    // Families get one schedule-change alert per child with the new time and room, never the internal reason.
+    await ctx.drain();
+    const notes = ((await (await ctx.as('guardian@scantech.test')).get('/v1/notifications')).body as any[]).filter((n) => n.eventType === 'schedule_changed' && n.channel === 'in_app');
+    expect(notes).toHaveLength(2); // Merita: Elira and Dren
+    expect(notes[0].body).toContain('Python Fillestar A');
+    expect(notes[0].body).toContain('16.01, 10:00');
+    expect(JSON.stringify(notes)).not.toContain('Teacher request');
   });
 
   it('a closure on one campus leaves the other campus untouched', async () => {

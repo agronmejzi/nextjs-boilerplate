@@ -52,6 +52,26 @@ export function registerHrRoutes(app: FastifyInstance, deps: Deps) {
     return reply.status(201).send(await tenant(p, (db) => hr.addStaffRecord(db, p, id, input, clock.now())));
   });
 
+  app.post('/v1/staff-records/:id/files', { bodyLimit: 8_000_000 }, async (req, reply) => {
+    const p = await auth(req);
+    requirePermission(p, 'hr.manage');
+    const id = idParam(req);
+    const input = S.StaffRecordFileInput.parse(req.body ?? {});
+    return reply.status(201).send(await tenant(p, (db) => hr.addStaffRecordFile(db, p, storage, id, input, clock.now())));
+  });
+
+  app.get('/v1/staff-record-files/:id', async (req, reply) => {
+    const p = await auth(req);
+    const id = idParam(req);
+    const f = await tenant(p, (db) => hr.staffRecordFileForRead(db, p, id));
+    const data = await storage.get(f.storage_key);
+    return reply
+      .header('content-type', f.content_type)
+      .header('content-disposition', `attachment; filename="${encodeURIComponent(f.file_name)}"`)
+      .header('cache-control', 'no-store')
+      .send(data);
+  });
+
   app.post('/v1/teachers/:id/qualifications', async (req) => {
     const p = await auth(req);
     requirePermission(p, 'hr.manage');

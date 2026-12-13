@@ -14,6 +14,8 @@ interface TeacherInfo {
   from: string; to: string; schedule: Occ[]; nonWorkingDays: { id: string; title: string; startsOn: string; endsOn: string }[];
   recentChanges: { kind: string; reason: string | null; at: string; groupName: string }[];
   totals: { classes: number; cancelled: number; plannedMinutes: number };
+  leave: { id: string; number: string; typeSq: string; typeEn: string; startDate: string; endDate: string; status: string }[];
+  substitutions: { id: string; status: string; role: "given" | "covering"; startsAt: string; groupName: string; originalTeacher: string; substituteTeacher: string | null }[];
 }
 
 function range(kind: "week" | "month", offset: number) {
@@ -31,7 +33,7 @@ function range(kind: "week" | "month", offset: number) {
 }
 
 export default function TeacherInfoPage() {
-  const { t } = useSession();
+  const { t, locale } = useSession();
   const fmt = useFormat();
   const [kind, setKind] = useState<"week" | "month">("week");
   const [offset, setOffset] = useState(0);
@@ -77,6 +79,27 @@ export default function TeacherInfoPage() {
           </Card>
           <div className="flex flex-col gap-4">
             <AnnouncementList />
+            <Card title={t("tinfo.leave")}>
+              {info.data.leave.length === 0 ? <Empty /> : (
+                <ul className="flex flex-col gap-1 text-sm">{info.data.leave.map((l) => (
+                  <li key={l.id} className="flex flex-wrap items-center gap-2">
+                    <span>{locale === "en" ? l.typeEn : l.typeSq}: {fmt.date(l.startDate)}{l.endDate !== l.startDate ? ` – ${fmt.date(l.endDate)}` : ""}</span>
+                    <Badge tone={l.status === "approved" ? "green" : l.status === "declined" || l.status === "cancelled" ? "slate" : "amber"}>{t(`leave.status.${l.status}` as MessageKey)}</Badge>
+                  </li>
+                ))}</ul>
+              )}
+            </Card>
+            <Card title={t("tinfo.subs")}>
+              {info.data.substitutions.length === 0 ? <Empty /> : (
+                <ul className="flex flex-col gap-1 text-sm">{info.data.substitutions.map((x) => (
+                  <li key={x.id} className="flex flex-wrap items-center gap-2">
+                    <span className="tabular-nums">{fmt.dateTime(x.startsAt)}</span><span>{x.groupName}</span>
+                    <span className="text-slate-600">{x.role === "given" ? `${t("tinfo.subGiven")}: ${x.substituteTeacher ?? t("tinfo.subNone")}` : `${t("tinfo.subCovering")}: ${x.originalTeacher}`}</span>
+                    <Badge tone={x.status === "confirmed" ? "green" : x.status === "uncovered" ? "red" : "amber"}>{t(`sub.status.${x.status}` as MessageKey)}</Badge>
+                  </li>
+                ))}</ul>
+              )}
+            </Card>
             <Card title={t("tinfo.nonWorking")}>
               {info.data.nonWorkingDays.length === 0 ? <Empty /> : (
                 <ul className="text-sm">{info.data.nonWorkingDays.map((d) => <li key={d.id}>{fmt.date(d.startsOn)}{d.endsOn !== d.startsOn ? ` – ${fmt.date(d.endsOn)}` : ""}: {d.title}</li>)}</ul>

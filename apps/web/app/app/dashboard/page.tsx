@@ -12,7 +12,7 @@ interface Metric {
 }
 interface Dashboard { from: string; to: string; computedAt: string; metrics: Metric[] }
 
-const MONEY = new Set(["collections", "overdue_balances", "teaching_pay_approved"]);
+const MONEY = new Set(["collections", "overdue_balances", "teaching_pay_approved", "other_costs"]);
 
 function monthStart() {
   const d = new Intl.DateTimeFormat("en-CA", { timeZone: "Europe/Belgrade" }).format(new Date());

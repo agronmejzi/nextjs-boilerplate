@@ -161,11 +161,26 @@ describe('scenario C: leave balances', () => {
     const admin = await ctx.as('admin@scantech.test');
     const manager = await ctx.as('manager@scantech.test');
     const teacher = await ctx.as('teacher@scantech.test');
-    await admin.post(`/v1/staff/${ids.users.teacher}/records`, { kind: 'credential', title: 'Python certification', validUntil: '2028-06-30' });
-    await admin.post(`/v1/staff/${ids.users.teacher}/records`, { kind: 'disciplinary', title: 'Late to exam supervision', details: 'Written note' });
+    const cred = await admin.post(`/v1/staff/${ids.users.teacher}/records`, { kind: 'credential', title: 'Python certification', validUntil: '2028-06-30' });
+    const disc = await admin.post(`/v1/staff/${ids.users.teacher}/records`, { kind: 'disciplinary', title: 'Late to exam supervision', details: 'Written note' });
+    // Files on records (25): content-checked, readable by the person and HR readers; restricted files stay hidden.
+    const pdf = Buffer.from('%PDF-1.4\n1 0 obj<<>>endobj\n%%EOF').toString('base64');
+    expect((await admin.post(`/v1/staff-records/${cred.body.id}/files`, { filename: 'cert.pdf', contentType: 'application/pdf', dataBase64: Buffer.from('hello').toString('base64') })).status).toBe(400);
+    const credFile = await admin.post(`/v1/staff-records/${cred.body.id}/files`, { filename: 'cert.pdf', contentType: 'application/pdf', dataBase64: pdf });
+    expect(credFile.status).toBe(201);
+    const discFile = await admin.post(`/v1/staff-records/${disc.body.id}/files`, { filename: 'note.pdf', contentType: 'application/pdf', dataBase64: pdf });
+    expect((await manager.post(`/v1/staff-records/${cred.body.id}/files`, { filename: 'x.pdf', contentType: 'application/pdf', dataBase64: pdf })).status).toBe(403);
+    const download = (token: string, id: string) => ctx.app.inject({ method: 'GET', url: `/v1/staff-record-files/${id}`, headers: { authorization: `Bearer ${token}` } });
+    const got = await download(teacher.token, credFile.body.id);
+    expect(got.statusCode).toBe(200);
+    expect(got.body.startsWith('%PDF-')).toBe(true);
+    expect((await download(manager.token, credFile.body.id)).statusCode).toBe(200);
+    expect((await download(manager.token, discFile.body.id)).statusCode).toBe(404);
+    expect((await download(teacher.token, discFile.body.id)).statusCode).toBe(404);
     expect((await manager.post(`/v1/staff/${ids.users.teacher}/records`, { kind: 'evaluation', title: 'x' })).status).toBe(403);
     const asManager = (await manager.get(`/v1/staff/${ids.users.teacher}`)).body;
     expect(asManager.records.map((r: any) => r.kind)).toEqual(['credential']);
+    expect(asManager.records[0].files).toEqual([expect.objectContaining({ id: credFile.body.id, fileName: 'cert.pdf', contentType: 'application/pdf' })]);
     expect(asManager).toMatchObject({ managerName: 'Driton Morina', dayMinutes: 360 });
     expect((await admin.get(`/v1/staff/${ids.users.teacher}`)).body.records).toHaveLength(2);
     expect((await teacher.get(`/v1/staff/${ids.users.teacher2}`)).status).toBe(403);
@@ -256,5 +271,15 @@ describe('scenario D: substitution', () => {
     expect(subs).toHaveLength(1);
     // A teacher cannot use the manager endpoints.
     expect((await teacher.get('/v1/substitutions')).status).toBe(403);
+
+    // Information centers (15): Vesa sees her leave and the classes handed over; Arben sees the one he covers.
+    const vesaInfo = (await teacher2.get('/v1/teacher/info-center?from=2027-03-01&to=2027-03-07')).body;
+    expect(vesaInfo.leave).toEqual([expect.objectContaining({ startDate: '2027-03-01', endDate: '2027-03-12', status: 'approved' })]);
+    expect(vesaInfo.substitutions.every((x: any) => x.role === 'given')).toBe(true);
+    expect(vesaInfo.substitutions.find((x: any) => x.occurrenceId === monday.occurrenceId)).toMatchObject({ status: 'confirmed', substituteTeacher: 'Arben Krasniqi' });
+    const arbenInfo = (await teacher.get('/v1/teacher/info-center?from=2027-03-01&to=2027-03-07')).body;
+    expect(arbenInfo.substitutions).toEqual([expect.objectContaining({ role: 'covering', occurrenceId: monday.occurrenceId, originalTeacher: expect.any(String) })]);
+    expect(arbenInfo.leave).toEqual([]);
+    expect(JSON.stringify(arbenInfo)).not.toContain('Wedding');
   });
 });

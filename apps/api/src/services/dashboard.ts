@@ -92,7 +92,7 @@ export async function dashboard(db: Db, p: Principal, q: DashboardQuery, now: Da
   }
 
   if (hasPermission(p, 'finance.read') || hasPermission(p, 'compensation.read_all')) {
-    // Spending recorded in the system today: approved teaching pay (other spending arrives with phase 3 expenses).
+    // Spending: approved teaching pay, plus recorded course and overhead costs (24) as a separate figure.
     const sp = await one(db,
       `SELECT COALESCE(sum(te.amount_cents), 0)::bigint AS amount, count(*)::int AS sessions, max(te.approved_at) AS last
        FROM teaching_earnings te JOIN teaching_sessions ts ON ts.id = te.teaching_session_id
@@ -101,6 +101,22 @@ export async function dashboard(db: Db, p: Principal, q: DashboardQuery, now: Da
     metrics.push({ key: 'teaching_pay_approved', value: Number(sp.amount), currency, detail: { sessions: sp.sessions }, link: '/app/finance', lastRecordAt: iso(sp.last) });
   } else {
     metrics.push({ key: 'teaching_pay_approved', value: null, link: null, lastRecordAt: null, unavailable: 'no_permission' });
+  }
+
+  if (hasPermission(p, 'finance.read')) {
+    // Course costs follow the group filters. Overhead is per month and campus, so it counts the months that start in the
+    // period, and only when no program filter is set (it cannot be attributed to a program).
+    const oc = await one(db,
+      `SELECT COALESCE(sum(amount), 0)::bigint AS amount, count(*)::int AS entries, max(at) AS last FROM (
+         SELECT gc.amount_cents AS amount, gc.created_at AS at FROM group_costs gc JOIN groups g ON g.id = gc.group_id
+         WHERE gc.incurred_on BETWEEN $1::date AND $2::date AND ${gf}
+         UNION ALL
+         SELECT oh.amount_cents, oh.created_at FROM overhead_costs oh
+         WHERE oh.month BETWEEN $1::date AND $2::date AND $4::uuid IS NULL AND ($3::uuid IS NULL OR oh.campus_id = $3::uuid)
+       ) x`, args);
+    metrics.push({ key: 'other_costs', value: Number(oc.amount), currency, detail: { entries: oc.entries }, link: '/app/profitability', lastRecordAt: iso(oc.last) });
+  } else {
+    metrics.push({ key: 'other_costs', value: null, link: null, lastRecordAt: null, unavailable: 'no_permission' });
   }
 
   // Published grades only (drafts are not results yet), as the average position on each grade's scale.

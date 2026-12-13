@@ -80,13 +80,13 @@ Errors: `{ "error": { "code", "message", "details?" } }` with 400 validation, 40
 
 | Method | Path | Purpose | Access |
 |---|---|---|---|
-| GET | /v1/students/:id/info-center | Current/next lesson (countdown), coming days, holidays, attendance | verified guardian or students.read |
+| GET | /v1/students/:id/info-center | Current/next lesson (countdown), coming days, holidays, attendance, issued certificates | verified guardian or students.read |
 | GET | /v1/students/:id/daily-report[?date] | Campus entry/exit, lessons, unconfirmed items, tomorrow | verified guardian or students.read |
-| GET | /v1/teacher/info-center?from&to | Own schedule, days without classes, changes, announcements | sessions.operate_own |
+| GET | /v1/teacher/info-center?from&to | Own schedule, days without classes, changes, announcements, own leave, substitutions given/covering | sessions.operate_own |
 | GET/POST | /v1/announcements[?all=1] | Visible announcements with own response / publish (guardian ones notify) | signed in / announcements.write |
 | POST | /v1/announcements/:id/respond | `{acknowledge?, rsvp?}` | audience member |
 | GET | /v1/announcements/:id/responses | Who confirmed / RSVP | announcements.write |
-| GET | /v1/dashboard?from&to&campusId&programId | Metrics with links and newest record time | dashboard.read |
+| GET | /v1/dashboard?from&to&campusId&programId | Metrics with links and newest record time (incl. other_costs with finance.read) | dashboard.read |
 
 ## Learning and assessment (requirement 07)
 
@@ -103,6 +103,7 @@ published lessons and assessments and **published** grades only; quiz answers ne
 | POST | /v1/lessons/:id/publish | Make a lesson visible | teaches group |
 | POST | /v1/lessons/:id/files, /v1/assessments/:id/files | Attach PDF/JPEG/PNG (signature checked, 5 MB) | teaches group |
 | POST | /v1/groups/:id/assessments | `{kind, title, instructions, scaleId?, weight, scheduledAt?, dueAt?, acceptsSubmissions, allowLate, rubric?, questions?, publish}` | teaches group |
+| PATCH | /v1/assessments/:id | Edit title, instructions, scheduledAt/dueAt (null clears), allowLate, weight (409 grades_published once grades are out); a new date on a published item re-notifies families | teaches group |
 | POST | /v1/assessments/:id/publish, /cancel | Publish (notifies guardians: homework_assigned / test_scheduled) / cancel (not after grades are published) | teaches group |
 | GET | /v1/assessments/:id/gradebook | Roster, submissions, answers, current grades, version history | teaches group or learning.read_all |
 | POST | /v1/assessments/:id/grades | Draft grades `{grades: [{studentId, score? \| rubricScores?, excused, feedback}]}`; 409 if already published | teaches group |
@@ -158,6 +159,8 @@ A query the person may not run returns `unavailable: "no_permission"` and no row
 | GET | /v1/staff/:id | Profile, records (disciplinary only with hr.restricted), qualifications | hr.read |
 | POST | /v1/staff/:id/profile | Job, contract, work schedule, daily minutes, manager | hr.manage |
 | POST | /v1/staff/:id/records | Add a record (contract, certificate, training, evaluation, disciplinary) | hr.manage (+ hr.restricted for disciplinary) |
+| POST | /v1/staff-records/:id/files | Attach a PDF/JPEG/PNG (≤5 MB, content-checked) to a record | hr.manage (+ hr.restricted for restricted kinds) |
+| GET | /v1/staff-record-files/:id | Download (audited); 404 for restricted kinds without hr.restricted | the person or hr.read |
 | POST | /v1/teachers/:id/qualifications | Subjects a teacher may cover | hr.manage |
 | GET/POST | /v1/leave-types | Leave types (defaults created on first use) | leave.request / hr.manage |
 | GET/POST | /v1/leave-requests?scope=mine\|to_decide\|all | List or create a request (optional document) | leave.request |

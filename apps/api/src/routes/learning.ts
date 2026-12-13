@@ -87,6 +87,13 @@ export function registerLearningRoutes(app: FastifyInstance, deps: Deps) {
     return tenant(p, (db) => learning.createAssessment(db, p, idParam(req), input, clock.now()));
   });
 
+  app.patch('/v1/assessments/:id', async (req) => {
+    const p = await auth(req);
+    teach(p);
+    const input = S.AssessmentUpdateInput.parse(req.body ?? {});
+    return tenant(p, (db) => learning.updateAssessment(db, p, idParam(req), input, clock.now()));
+  });
+
   app.post('/v1/assessments/:id/publish', async (req) => {
     const p = await auth(req);
     teach(p);

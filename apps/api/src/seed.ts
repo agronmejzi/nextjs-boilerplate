@@ -36,7 +36,7 @@ export interface SeedIds {
 }
 
 const TABLES = [
-  'platform_demo_requests', 'site_domains', 'site_assets', 'site_publications', 'site_content',
+  'staff_record_files', 'platform_demo_requests', 'site_domains', 'site_assets', 'site_publications', 'site_content',
   'career_placements', 'career_application_events', 'career_applications', 'career_vacancies', 'career_profiles', 'career_employer_users', 'career_employers',
   'wallet_entries', 'wallet_topups', 'wallet_settings', 'transport_fare_invoices', 'transport_scans', 'transport_trip_events', 'transport_trips', 'transport_assignments', 'transport_stops', 'transport_routes', 'transport_drivers', 'transport_vehicles', 'subscription_events', 'subscription_change_requests', 'subscription_invoices', 'subscriptions', 'billing_plans', 'billing_addons', 'morning_reports', 'feedback_events', 'feedback_items', 'survey_responses', 'survey_recipients', 'surveys', 'task_weekly_reports', 'task_files', 'task_comments', 'tasks', 'objectives', 'stock_movements', 'stock_items', 'asset_loans', 'asset_events', 'assets', 'certificates', 'certificate_templates', 'support_notes', 'support_corrections', 'support_flags', 'cohort_proposals', 'waitlist_entries', 'schedule_drafts', 'application_events', 'application_documents', 'enrollment_applications', 'contract_templates', 'lead_provider_events', 'lead_source_accounts', 'campaign_costs', 'lead_tasks', 'lead_activities', 'leads', 'group_costs', 'overhead_costs', 'teaching_explanations', 'missed_class_reviews', 'hr_case_attachments', 'hr_case_events', 'hr_cases', 'hr_reminders', 'staff_overtime_decisions', 'staff_shift_events',
   'substitutions', 'leave_delegations', 'leave_ledger', 'leave_documents', 'leave_request_events', 'leave_requests', 'leave_types',

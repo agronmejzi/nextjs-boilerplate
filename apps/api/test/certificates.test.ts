@@ -45,6 +45,9 @@ describe('certificates', () => {
     expect(pdf.body).toContain('Dren Berisha');
     const guardian = await ctx.as('guardian@scantech.test');
     expect((await guardian.get(`/v1/students/${ids.studentDren}/certificates`)).body).toHaveLength(1);
+    // The student information center (14) lists it too.
+    expect((await guardian.get(`/v1/students/${ids.studentDren}/info-center`)).body.certificates)
+      .toEqual([{ id: dren.id, serial: dren.serial, kind: 'certificate', title: 'Certifikatë përfundimi', issuedOn: '2027-01-08', expiresOn: '2029-01-08', status: 'valid' }]);
     expect((await (await ctx.as('student@scantech.test')).get(`/v1/students/${ids.studentDren}/certificates`)).status).toBe(403);
 
     // Revocation is visible publicly; renewal supersedes the old certificate.

@@ -162,6 +162,7 @@ function AssessmentList({ d, reload, onError }: { d: GroupData; reload: () => vo
             {d.canEdit && a.status === "draft" && <Button variant="secondary" onClick={() => void act(a.id, "publish")}>{t("learn.publish")}</Button>}
             {d.canEdit && a.status !== "cancelled" && a.publishedGrades === 0 && <Button variant="ghost" onClick={() => void act(a.id, "cancel")}>{t("learn.cancel")}</Button>}
           </div>
+          {d.canEdit && a.status !== "cancelled" && <EditAssessment a={a} onDone={reload} />}
           {d.canEdit && a.status !== "cancelled" && <AttachFile path={`/v1/assessments/${a.id}/files`} onDone={reload} />}
         </Card>
       ))}
@@ -170,6 +171,45 @@ function AssessmentList({ d, reload, onError }: { d: GroupData; reload: () => vo
 }
 
 const toIso = (local: string) => (local ? new Date(local).toISOString() : undefined);
+const toLocal = (isoStr: string | null) => {
+  if (!isoStr) return "";
+  const d = new Date(isoStr);
+  return new Date(d.getTime() - d.getTimezoneOffset() * 60000).toISOString().slice(0, 16);
+};
+
+/** Edits title, dates and weight after creation (weight is locked once grades are published). */
+function EditAssessment({ a, onDone }: { a: GroupData["assessments"][number]; onDone: () => void }) {
+  const { t } = useSession();
+  const [open, setOpen] = useState(false);
+  const [title, setTitle] = useState(a.title);
+  const [weight, setWeight] = useState(a.weight);
+  const [scheduledAt, setScheduledAt] = useState(toLocal(a.scheduledAt));
+  const [dueAt, setDueAt] = useState(toLocal(a.dueAt));
+  const [msg, setMsg] = useState<string | null>(null);
+  if (!open) return <Button variant="ghost" onClick={() => setOpen(true)}>{t("learn.edit")}</Button>;
+  const save = async (e: FormEvent) => {
+    e.preventDefault(); setMsg(null);
+    try {
+      const r = await api<{ notified: boolean }>(`/v1/assessments/${a.id}`, { method: "PATCH", body: {
+        title, ...(weight !== a.weight ? { weight } : {}), scheduledAt: scheduledAt ? toIso(scheduledAt) : null, dueAt: dueAt ? toIso(dueAt) : null,
+      } });
+      setMsg(r.notified ? t("learn.editNotified") : t("learn.editSaved"));
+      onDone();
+    } catch (err) { setMsg((err as Error).message); }
+  };
+  return (
+    <form onSubmit={save} className="mt-2 flex flex-col gap-2 rounded border border-slate-200 p-2">
+      <Field label={t("learn.lessonTitle")}><Input required value={title} onChange={(e) => setTitle(e.target.value)} /></Field>
+      <div className="flex flex-wrap gap-2">
+        <Field label={t("learn.scheduledAt")}><Input type="datetime-local" value={scheduledAt} onChange={(e) => setScheduledAt(e.target.value)} /></Field>
+        <Field label={t("learn.dueAt")}><Input type="datetime-local" value={dueAt} onChange={(e) => setDueAt(e.target.value)} /></Field>
+        <Field label={t("learn.weight")}><Input type="number" min={0} max={100} value={weight} disabled={a.publishedGrades > 0} onChange={(e) => setWeight(Number(e.target.value))} /></Field>
+      </div>
+      <div className="flex gap-2"><Button type="submit">{t("common.save")}</Button><Button variant="ghost" type="button" onClick={() => setOpen(false)}>{t("common.cancel")}</Button></div>
+      {msg && <p role="status" className="text-sm text-slate-700">{msg}</p>}
+    </form>
+  );
+}
 
 function AssessmentForm({ groupId, programId, onDone }: { groupId: string; programId: string; onDone: () => void }) {
   const { t } = useSession();

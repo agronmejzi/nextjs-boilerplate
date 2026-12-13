@@ -3,7 +3,8 @@
 import { useState } from "react";
 import type { LeaveBalance, MessageKey } from "@edu/shared";
 import { STAFF_RECORD_KINDS } from "@edu/shared";
-import { api } from "@/lib/api";
+import { api, download } from "@/lib/api";
+import { toBase64 } from "@/components/records";
 import { useApi, useSession } from "@/lib/session";
 import { ShiftSettingsCard } from "@/components/shift";
 import { Badge, Button, Card, Empty, ErrorBox, Field, Input, Loading, PageTitle, Select, Table, useFormat } from "@/components/ui";
@@ -13,7 +14,7 @@ interface StaffDetail {
   userId: string; fullName: string; teacherId: string | null; staffType: string; department: string | null; jobTitle: string | null; managerUserId: string | null; managerName: string | null;
   employmentStart: string | null; contractType: string | null; contractEnd: string | null; probationEnd: string | null; workSchedule: Record<string, number>; dayMinutes: number;
   tracksShifts: boolean; shiftTimes: Record<string, { start: string; end: string }>; lateGraceMinutes: number;
-  records: { id: string; kind: string; title: string; details: string; effectiveOn: string | null; validUntil: string | null; createdBy: string; createdAt: string }[];
+  records: { id: string; kind: string; title: string; details: string; effectiveOn: string | null; validUntil: string | null; createdBy: string; createdAt: string; files: { id: string; fileName: string }[] }[];
   qualifications: { id: string; name: string }[];
 }
 interface LeaveType { id: string; code: string; nameSq: string; nameEn: string; tracked: boolean }
@@ -133,6 +134,19 @@ function Detail({ userId, staff, onChange }: { userId: string; staff: StaffRow[]
                 <Badge tone={r.kind === "disciplinary" ? "red" : "slate"}>{t(`staff.kind.${r.kind}` as MessageKey)}</Badge> <span className="font-semibold">{r.title}</span>
                 {r.validUntil && <span className="text-slate-600"> · {t("staff.validUntil")} {fmt.date(r.validUntil)}</span>}
                 {r.details && <p className="text-slate-700">{r.details}</p>}
+                <div className="mt-1 flex flex-wrap items-center gap-2">
+                  {r.files.map((f) => <Button key={f.id} variant="ghost" onClick={() => void download(`/v1/staff-record-files/${f.id}`, f.fileName).catch((e) => setError((e as Error).message))}>📎 {f.fileName}</Button>)}
+                  {manage && (
+                    <label className="text-xs text-blue-800 underline">
+                      {t("staff.attach")}
+                      <input type="file" className="sr-only" accept="application/pdf,image/jpeg,image/png" onChange={(e) => {
+                        const file = e.target.files?.[0];
+                        if (!file) return;
+                        void run(async () => api(`/v1/staff-records/${r.id}/files`, { body: { filename: file.name, contentType: file.type, dataBase64: await toBase64(file) } }));
+                      }} />
+                    </label>
+                  )}
+                </div>
               </li>
             ))}
           </ul>

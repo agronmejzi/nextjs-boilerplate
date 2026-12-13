@@ -429,3 +429,15 @@ published document references them. Custom domains need a TXT record (`_edu-veri
 platform; Next middleware maps a verified host to its site and unknown hosts get a 404. SVG uploads are refused because
 they can carry script. Public pricing never shows a price the owner has not approved (D-047).
 
+
+**D-053 Editing an assessment after creation.** Title, instructions, dates and the late policy can change at any time
+before cancellation. Kind, scale, rubric and quiz questions stay fixed because grades depend on them; the weight is locked
+once any grade is published, since changing it would silently move published averages. When a published assessment gets
+a new date, families are notified again with a new deduplication key per change. A moved class (single-occurrence
+reschedule) now alerts each enrolled child's guardians once per move with the new time and room; the internal reason is
+not sent.
+
+**D-054 Files on HR records.** HR record files use the same storage rules as leave documents (private object storage,
+content sniffing, 5 MB). Reads are audited. Files on restricted kinds (disciplinary) answer 404, not 403, to anyone
+without hr.restricted, including the person themselves, so their existence is not revealed. The file table is
+append-only.

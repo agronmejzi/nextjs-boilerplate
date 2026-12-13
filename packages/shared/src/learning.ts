@@ -62,6 +62,17 @@ export const AssessmentInput = z.object({
   .refine((a) => a.kind === 'quiz' || !a.questions?.length, { message: 'Only quizzes take bank questions', path: ['questions'] });
 export type AssessmentInput = z.infer<typeof AssessmentInput>;
 
+/** Editing after creation. Kind, scale, rubric and quiz questions stay fixed once created (grades depend on them). */
+export const AssessmentUpdateInput = z.object({
+  title: z.string().trim().min(1).max(200).optional(),
+  instructions: z.string().max(20_000).optional(),
+  weight: z.number().int().min(0).max(100).optional(),
+  scheduledAt: z.string().datetime().nullable().optional(),
+  dueAt: z.string().datetime().nullable().optional(),
+  allowLate: z.boolean().optional(),
+}).refine((a) => Object.values(a).some((v) => v !== undefined), { message: 'Nothing to change' });
+export type AssessmentUpdateInput = z.infer<typeof AssessmentUpdateInput>;
+
 export const QuestionInput = z.object({
   programId: uuid,
   topic: z.string().trim().max(120).default(''),

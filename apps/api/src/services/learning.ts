@@ -15,7 +15,7 @@
 import { createHash, randomUUID } from 'node:crypto';
 import {
   autoMark, bandLabel, CERTIFICATE_RULE, DEFAULT_SCALES, passed, pointsToScore, TEST_KINDS, validScore, weightedAverage,
-  type AssessmentInput, type DraftGradesInput, type GradeCorrectionInput, type GradingScaleInput, type LearningFileInput,
+  type AssessmentInput, type AssessmentUpdateInput, type DraftGradesInput, type GradeCorrectionInput, type GradingScaleInput, type LearningFileInput,
   type LessonInput, type PublishGradesInput, type QuestionInput, type QuizQuestion, type Scale, type SubmissionInput,
 } from '@edu/shared';
 import { many, maybeOne, one, type Db } from '../db';
@@ -326,6 +326,50 @@ export async function createAssessment(db: Db, p: Principal, groupId: string, in
   await audit(db, p.orgId, p.userId, 'assessment.created', 'assessment', a.id, { groupId, kind: input.kind });
   if (input.publish) await publishAssessment(db, p, a.id, now);
   return a;
+}
+
+/**
+ * Edits an assessment. Weight cannot change once grades are published (it would silently move averages).
+ * If a published assessment gets a new date, families are told again.
+ */
+export async function updateAssessment(db: Db, p: Principal, id: string, input: AssessmentUpdateInput, now: Date) {
+  const a = await loadAssessment(db, id);
+  await assertTeach(db, p, a.group_id);
+  if (a.status === 'cancelled') throw conflict('assessment_cancelled', 'This assessment was cancelled');
+  if (input.weight !== undefined && input.weight !== a.weight) {
+    const published = await one(db, `SELECT count(*)::int AS n FROM grades WHERE assessment_id = $1 AND status = 'published'`, [id]);
+    if (published.n > 0) throw conflict('grades_published', 'Grades were already published; the weight can no longer change');
+  }
+  const next = {
+    title: input.title ?? a.title,
+    instructions: input.instructions ?? a.instructions,
+    weight: input.weight ?? a.weight,
+    scheduledAt: input.scheduledAt === undefined ? a.scheduled_at : input.scheduledAt ? new Date(input.scheduledAt) : null,
+    dueAt: input.dueAt === undefined ? a.due_at : input.dueAt ? new Date(input.dueAt) : null,
+    allowLate: input.allowLate ?? a.allow_late,
+  };
+  await db.query(
+    `UPDATE assessments SET title = $2, instructions = $3, weight = $4, scheduled_at = $5, due_at = $6, allow_late = $7 WHERE id = $1`,
+    [id, next.title, next.instructions, next.weight, next.scheduledAt, next.dueAt, next.allowLate],
+  );
+  const changed = Object.entries({ title: [a.title, next.title], weight: [a.weight, next.weight], scheduledAt: [iso(a.scheduled_at), iso(next.scheduledAt)],
+    dueAt: [iso(a.due_at), iso(next.dueAt)], allowLate: [a.allow_late, next.allowLate], instructions: [a.instructions, next.instructions] })
+    .filter(([, [b, c]]) => b !== c).map(([k]) => k);
+  const dateMoved = changed.includes('scheduledAt') || changed.includes('dueAt');
+  if (a.status === 'published' && dateMoved) {
+    const isTest = TEST_KINDS.includes(a.kind) && (next.scheduledAt || next.dueAt);
+    const type = isTest ? 'test_scheduled' : a.accepts_submissions ? 'homework_assigned' : null;
+    if (type) {
+      const students = await many<{ student_id: string }>(db, `SELECT student_id FROM enrollments WHERE group_id = $1 AND status = 'active'`, [a.group_id]);
+      for (const s of students) {
+        await enqueue(db, p.orgId, type, `${type}:${id}:${s.student_id}:${now.getTime()}`, {
+          studentId: s.student_id, groupId: a.group_id, assessmentId: id, at: iso(next.scheduledAt ?? next.dueAt) ?? now.toISOString(),
+        });
+      }
+    }
+  }
+  await audit(db, p.orgId, p.userId, 'assessment.updated', 'assessment', id, { changed });
+  return { ok: true, changed, notified: a.status === 'published' && dateMoved };
 }
 
 /** Makes the assessment visible to students and guardians and announces it. */
