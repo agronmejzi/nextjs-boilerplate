@@ -48,7 +48,7 @@ export default function App() {
         </View>
       </View>
       {!ready ? <StateView loading retryLabel="" offlineLabel="" /> : !me ? (
-        <Login t={t} onDone={async (r) => { await session.setToken(r.token); const first = r.me.memberships[0]?.orgId ?? null; await session.setOrg(first); setOrgId(first); setMe(r.me); }} />
+        <Login t={t} onDone={async (token, m) => { await session.setToken(token); const first = m.memberships[0]?.orgId ?? null; await session.setOrg(first); setOrgId(first); setMe(m); }} />
       ) : (
         <View style={{ flex: 1 }}>
           {/* Explicit school and role switching (requirement 08). */}
@@ -76,22 +76,38 @@ function Chip({ label, active, onPress }: { label: string; active: boolean; onPr
   );
 }
 
-function Login({ t, onDone }: { t: (k: MessageKey) => string; onDone: (r: LoginResponse) => Promise<void> }) {
+function Login({ t, onDone }: { t: (k: MessageKey) => string; onDone: (token: string, me: Me) => Promise<void> }) {
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
+  const [code, setCode] = useState('');
+  const [mfaToken, setMfaToken] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
   const submit = async () => {
     setBusy(true); setError(null);
-    try { await onDone(await api<LoginResponse>('/v1/auth/login', { email, password })); } catch (e) { setError((e as Error).message); } finally { setBusy(false); }
+    try {
+      if (mfaToken) {
+        // Second factor: the pending session becomes usable only after a valid code.
+        const r = await api<{ me: Me }>('/v1/auth/mfa/verify', { code });
+        await onDone(mfaToken, r.me);
+        return;
+      }
+      const r = await api<LoginResponse>('/v1/auth/login', { email, password });
+      if (r.mfaRequired || !r.me) { await session.setToken(r.token); setMfaToken(r.token); return; }
+      await onDone(r.token, r.me);
+    } catch (e) { setError((e as Error).message); } finally { setBusy(false); }
   };
   return (
     <ScrollView contentContainerStyle={{ padding: 16, gap: 12 }}>
       <Text style={styles.h1} accessibilityRole="header">{t('login.title')}</Text>
+      {mfaToken ? (
+        <TextInput accessibilityLabel={t('mfa.code')} placeholder={t('mfa.code')} keyboardType="number-pad" textContentType="oneTimeCode" maxLength={6} value={code} onChangeText={setCode} style={styles.input} />
+      ) : (<>
       <TextInput accessibilityLabel={t('login.email')} placeholder={t('login.email')} autoCapitalize="none" keyboardType="email-address" value={email} onChangeText={setEmail} style={styles.input} />
       <TextInput accessibilityLabel={t('login.password')} placeholder={t('login.password')} secureTextEntry value={password} onChangeText={setPassword} style={styles.input} />
+      </>)}
       {error && <Text accessibilityRole="alert" style={{ color: colors.danger }}>{error === 'offline' ? 'Offline' : error}</Text>}
-      <Btn label={t('login.submit')} onPress={() => void submit()} disabled={busy} />
+      <Btn label={mfaToken ? t('mfa.verify') : t('login.submit')} onPress={() => void submit()} disabled={busy} />
       <Text style={styles.muted}>{t('login.demo')}</Text>
       <Text style={styles.muted}>teacher@scantech.test · guardian@scantech.test</Text>
     </ScrollView>

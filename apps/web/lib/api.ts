@@ -45,6 +45,9 @@ export async function api<T>(path: string, init: { method?: string; body?: unkno
       storage.token = null;
       window.location.href = "/login";
     }
+    if (res.status === 403 && err?.code === "mfa_enrollment_required" && typeof window !== "undefined" && !window.location.pathname.startsWith("/app/security")) {
+      window.location.href = "/app/security?required=1";
+    }
     throw new ApiRequestError(res.status, err?.code ?? "http_error", err?.message ?? res.statusText, err?.details);
   }
   return data as T;

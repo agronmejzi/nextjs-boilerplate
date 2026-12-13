@@ -22,7 +22,7 @@ export function ClosureCard({ campuses, onApplied }: { campuses: Campus[]; onApp
   const doPreview = async () => { setError(null); try { setPreview(await api<Preview>("/v1/calendar/closures/preview", { body: body() })); } catch (e) { setError((e as Error).message); } };
   const apply = async (e: FormEvent) => {
     e.preventDefault(); setError(null);
-    try { const r = await api<{ cancelled: number }>("/v1/calendar/closures", { body: body() }); setDone(`✓ ${r.cancelled} ${t("closure.affected")}`); setPreview(null); onApplied(); }
+    try { const r = await api<{ cancelled: number }>("/v1/calendar/closures", { body: body() }); setDone(`✓ ${r.cancelled} ${t("closure.done")}`); setPreview(null); onApplied(); }
     catch (err) { setError((err as Error).message); }
   };
   return (

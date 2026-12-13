@@ -5,8 +5,11 @@
  */
 import pg from 'pg';
 import { hashPassword } from './auth';
+import { encryptSecret } from './mfa';
 
 export const DEMO_PASSWORD = 'Demo1234!';
+/** Synthetic TOTP secret of the demo platform owner (add it to any authenticator app). Never use in production. */
+export const DEMO_OWNER_TOTP_SECRET = 'JBSWY3DPEHPK3PXPJBSWY3DPEHPK3PXP';
 
 export interface SeedIds {
   orgA: string;
@@ -47,8 +50,9 @@ export async function seed(adminUrl: string, opts: { truncate?: boolean } = {}):
     if (opts.truncate) await client.query(`TRUNCATE ${TABLES.join(', ')} RESTART IDENTITY CASCADE`);
     const pw = await hashPassword(DEMO_PASSWORD);
 
-    const orgA = await q(`INSERT INTO organizations (slug, name, code) VALUES ('scantech', 'Scantech Academy', 'SCA') RETURNING id`);
-    const orgB = await q(`INSERT INTO organizations (slug, name, code) VALUES ('demo-two', 'Akademia Demo Dy', 'ADD') RETURNING id`);
+    // Demo institutions do not force MFA so the walkthrough stays simple; new institutions do (default true).
+    const orgA = await q(`INSERT INTO organizations (slug, name, code, require_mfa_privileged) VALUES ('scantech', 'Scantech Academy', 'SCA', false) RETURNING id`);
+    const orgB = await q(`INSERT INTO organizations (slug, name, code, require_mfa_privileged) VALUES ('demo-two', 'Akademia Demo Dy', 'ADD', false) RETURNING id`);
     const campusPristina = await q(`INSERT INTO campuses (org_id, name, timezone) VALUES ($1, 'Prishtinë', 'Europe/Belgrade') RETURNING id`, [orgA]);
     const campusPrizren = await q(`INSERT INTO campuses (org_id, name, timezone) VALUES ($1, 'Prizren', 'Europe/Belgrade') RETURNING id`, [orgA]);
     const campusB = await q(`INSERT INTO campuses (org_id, name, timezone) VALUES ($1, 'Pejë', 'Europe/Belgrade') RETURNING id`, [orgB]);
@@ -74,6 +78,7 @@ export async function seed(adminUrl: string, opts: { truncate?: boolean } = {}):
 
     // Platform owner staff: no school membership; school data only via approved support grants.
     await client.query(`INSERT INTO platform_admins (user_id) VALUES ($1)`, [await mkUser('platform', 'owner@platform.test', 'Platform Owner', 'en')]);
+    await client.query(`UPDATE users SET mfa_secret_enc = $2, mfa_enabled_at = now() WHERE id = $1`, [users.platform, encryptSecret(DEMO_OWNER_TOTP_SECRET)]);
 
     const teacherArben = await q(`INSERT INTO teachers (org_id, user_id, display_name) VALUES ($1, $2, 'Arben Krasniqi') RETURNING id`, [orgA, users.teacher]);
     const teacherVesa = await q(`INSERT INTO teachers (org_id, user_id, display_name) VALUES ($1, $2, 'Vesa Bytyqi') RETURNING id`, [orgA, users.teacher2]);

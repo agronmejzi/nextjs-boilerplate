@@ -20,6 +20,7 @@ export interface Me {
   memberships: Membership[];
   /** Platform owner staff (requirement 10). Grants no school access by itself. */
   isPlatformAdmin?: boolean;
+  mfaEnabled?: boolean;
 }
 
 export interface PlatformOrganization {
@@ -53,7 +54,9 @@ export interface SupportGrant {
 
 export interface LoginResponse {
   token: string;
-  me: Me;
+  /** true: the session is not usable until POST /v1/auth/mfa/verify succeeds. */
+  mfaRequired: boolean;
+  me?: Me;
 }
 
 export interface Campus {

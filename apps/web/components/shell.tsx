@@ -44,6 +44,7 @@ export function AppShell({ children }: { children: ReactNode }) {
     ...NAV.filter((n) => can(n.perm)),
     ...(me.memberships.length ? [{ href: "/app/inbox", label: "nav.inbox" as MessageKey }] : []),
     ...(me.isPlatformAdmin ? [{ href: "/app/platform", label: "nav.platform" as MessageKey }] : []),
+    { href: "/app/security", label: "nav.security" as MessageKey },
   ];
   return (
     <div className="min-h-screen">

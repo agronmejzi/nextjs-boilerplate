@@ -4,7 +4,8 @@ import { buildApp } from '../src/app';
 import { FakeClock } from '../src/clock';
 import { Database } from '../src/db';
 import { drainOutbox } from '../src/services/notifications';
-import { seed, DEMO_PASSWORD, type SeedIds } from '../src/seed';
+import { seed, DEMO_OWNER_TOTP_SECRET, DEMO_PASSWORD, type SeedIds } from '../src/seed';
+import { stepOf, totpAt } from '../src/mfa';
 import { TEST_ADMIN_URL, TEST_APP_URL } from './global-setup';
 
 export const WEBHOOK_SECRET = 'test-webhook-secret';
@@ -46,6 +47,13 @@ export async function setup(now = '2027-01-08T08:00:00Z'): Promise<Ctx> {
     const login = async () => {
       const r = await call(null, 'POST', '/v1/auth/login', { email, password: DEMO_PASSWORD });
       if (r.status !== 200) throw new Error(`login failed for ${email}: ${JSON.stringify(r.body)}`);
+      if (r.body.mfaRequired) {
+        // Each TOTP code is accepted once: move to a fresh 30-second step, like a person waiting for the next code.
+        clock.advanceMinutes(0.5);
+        const code = totpAt(DEMO_OWNER_TOTP_SECRET, stepOf(clock.now()));
+        const v = await call(r.body.token, 'POST', '/v1/auth/mfa/verify', { code });
+        if (v.status !== 200) throw new Error(`mfa failed for ${email}: ${JSON.stringify(v.body)}`);
+      }
       return r.body.token as string;
     };
     let token = await login();

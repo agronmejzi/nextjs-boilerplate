@@ -12,6 +12,7 @@ import {
   createSession,
   hasPermission,
   hashToken,
+  resolveSession,
   requirePermission,
   tenantOf,
   verifyPassword,
@@ -24,6 +25,7 @@ import * as finance from './services/finance';
 import * as compensation from './services/compensation';
 import * as notifications from './services/notifications';
 import { registerPlatformRoutes } from './routes/platform';
+import { decryptSecret, encryptSecret, newTotpSecret, otpauthUrl, verifyTotp } from './mfa';
 import * as calendar from './services/calendar';
 
 export interface AppOptions {
@@ -107,12 +109,14 @@ export async function buildApp(opts: AppOptions): Promise<FastifyInstance> {
   app.post('/v1/auth/login', { config: { rateLimit: { max: 10, timeWindow: '1 minute' } } }, async (req) => {
     const input = parse(S.LoginInput, req.body);
     return database.withUser(null, async (db) => {
-      const user = await maybeOne(db, `SELECT id, password_hash FROM users WHERE lower(email) = lower($1)`, [input.email]);
+      const user = await maybeOne(db, `SELECT id, password_hash, mfa_enabled_at FROM users WHERE lower(email) = lower($1)`, [input.email]);
       const ok = await verifyPassword(input.password, user?.password_hash ?? null);
       if (!user || !ok) throw new ApiError(401, 'invalid_credentials', 'Email or password is incorrect');
-      const token = await createSession(db, user.id, clock);
+      const mfaRequired = !!user.mfa_enabled_at;
+      const token = await createSession(db, user.id, clock, { mfaPending: mfaRequired, userAgent: req.headers['user-agent'] });
+      if (mfaRequired) return { token, mfaRequired: true };
       await db.query("SELECT set_config('app.user_id', $1, true)", [user.id]);
-      return { token, me: await loadMe(db, user.id) };
+      return { token, mfaRequired: false, me: await loadMe(db, user.id) };
     });
   });
 
@@ -125,15 +129,75 @@ export async function buildApp(opts: AppOptions): Promise<FastifyInstance> {
   });
 
   app.get('/v1/me', async (req) => {
-    const header = req.headers.authorization ?? '';
-    if (!header.startsWith('Bearer ')) throw new ApiError(401, 'unauthenticated', 'Sign in required');
     return database.withUser(null, async (db) => {
-      const s = await maybeOne(db, `SELECT user_id FROM auth_sessions WHERE token_hash = $1 AND revoked_at IS NULL AND expires_at > $2`, [
-        hashToken(header.slice(7)), clock.now(),
-      ]);
-      if (!s) throw new ApiError(401, 'unauthenticated', 'Session expired or revoked');
-      await db.query("SELECT set_config('app.user_id', $1, true)", [s.user_id]);
-      return loadMe(db, s.user_id);
+      const sr = await resolveSession(db, req, clock);
+      return { ...(await loadMe(db, sr.userId)), mfaEnabled: sr.mfaEnabled };
+    });
+  });
+
+  /** Second step of sign-in. Each code is accepted once (replay protection). */
+  app.post('/v1/auth/mfa/verify', { config: { rateLimit: { max: 10, timeWindow: '1 minute' } } }, async (req) => {
+    const { code } = parse(S.MfaCodeInput, req.body);
+    return database.withUser(null, async (db) => {
+      const sr = await resolveSession(db, req, clock, true);
+      const u = await maybeOne(db, `SELECT mfa_secret_enc, mfa_last_step FROM users WHERE id = $1 FOR UPDATE`, [sr.userId]);
+      if (!u?.mfa_secret_enc) throw new ApiError(409, 'mfa_not_enabled', 'Two-factor authentication is not enabled');
+      const step = verifyTotp(decryptSecret(u.mfa_secret_enc), code, clock.now());
+      if (step === null || (u.mfa_last_step != null && step <= Number(u.mfa_last_step))) throw new ApiError(401, 'invalid_code', 'The code is not valid');
+      await db.query(`UPDATE users SET mfa_last_step = $2 WHERE id = $1`, [sr.userId, step]);
+      await db.query(`UPDATE auth_sessions SET mfa_pending = false WHERE id = $1`, [sr.sessionId]);
+      return { me: await loadMe(db, sr.userId) };
+    });
+  });
+
+  app.post('/v1/auth/mfa/enroll', async (req) => {
+    return database.withUser(null, async (db) => {
+      const sr = await resolveSession(db, req, clock);
+      if (sr.mfaEnabled) throw new ApiError(409, 'mfa_already_enabled', 'Two-factor authentication is already enabled');
+      const secret = newTotpSecret();
+      const u = await maybeOne(db, `UPDATE users SET mfa_pending_secret_enc = $2 WHERE id = $1 RETURNING email`, [sr.userId, encryptSecret(secret)]);
+      return { secret, otpauthUrl: otpauthUrl(secret, u.email) };
+    });
+  });
+
+  app.post('/v1/auth/mfa/activate', { config: { rateLimit: { max: 10, timeWindow: '1 minute' } } }, async (req) => {
+    const { code } = parse(S.MfaCodeInput, req.body);
+    return database.withUser(null, async (db) => {
+      const sr = await resolveSession(db, req, clock);
+      const u = await maybeOne(db, `SELECT mfa_pending_secret_enc FROM users WHERE id = $1 FOR UPDATE`, [sr.userId]);
+      if (!u?.mfa_pending_secret_enc) throw new ApiError(409, 'mfa_not_enrolling', 'Start enrollment first');
+      const step = verifyTotp(decryptSecret(u.mfa_pending_secret_enc), code, clock.now());
+      if (step === null) throw new ApiError(401, 'invalid_code', 'The code is not valid');
+      await db.query(
+        `UPDATE users SET mfa_secret_enc = mfa_pending_secret_enc, mfa_pending_secret_enc = NULL, mfa_enabled_at = $2, mfa_last_step = $3 WHERE id = $1`,
+        [sr.userId, clock.now(), step],
+      );
+      // Other sessions were opened without the second factor: revoke them.
+      await db.query(`UPDATE auth_sessions SET revoked_at = $3 WHERE user_id = $1 AND id <> $2 AND revoked_at IS NULL`, [sr.userId, sr.sessionId, clock.now()]);
+      return { ok: true };
+    });
+  });
+
+  app.get('/v1/auth/sessions', async (req) => {
+    return database.withUser(null, async (db) => {
+      const sr = await resolveSession(db, req, clock);
+      const rows = await many(
+        db,
+        `SELECT id, created_at AS "createdAt", expires_at AS "expiresAt", user_agent AS "userAgent", mfa_pending AS "mfaPending"
+         FROM auth_sessions WHERE user_id = $1 AND revoked_at IS NULL AND expires_at > $2 ORDER BY created_at DESC`,
+        [sr.userId, clock.now()],
+      );
+      return rows.map((r) => ({ ...r, current: r.id === sr.sessionId }));
+    });
+  });
+
+  app.post('/v1/auth/sessions/:id/revoke', async (req) => {
+    const id = S.uuid.parse((req.params as { id: string }).id);
+    return database.withUser(null, async (db) => {
+      const sr = await resolveSession(db, req, clock);
+      const r = await db.query(`UPDATE auth_sessions SET revoked_at = $3 WHERE id = $1 AND user_id = $2 AND revoked_at IS NULL`, [id, sr.userId, clock.now()]);
+      if (!r.rowCount) throw new ApiError(404, 'not_found', 'Session not found');
+      return { ok: true };
     });
   });
 

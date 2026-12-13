@@ -27,16 +27,50 @@ export const hashToken = (token: string) => createHash('sha256').update(token).d
 
 const SESSION_HOURS = 12;
 
-export async function createSession(db: Db, userId: string, clock: Clock): Promise<string> {
+export async function createSession(db: Db, userId: string, clock: Clock, opts: { mfaPending?: boolean; userAgent?: string } = {}): Promise<string> {
   const token = randomBytes(32).toString('base64url');
   const expires = new Date(clock.now().getTime() + SESSION_HOURS * 3600_000);
-  await db.query('INSERT INTO auth_sessions (user_id, token_hash, expires_at) VALUES ($1, $2, $3)', [
+  await db.query('INSERT INTO auth_sessions (user_id, token_hash, expires_at, mfa_pending, user_agent) VALUES ($1, $2, $3, $4, $5)', [
     userId,
     hashToken(token),
     expires,
+    !!opts.mfaPending,
+    opts.userAgent?.slice(0, 200) ?? null,
   ]);
   return token;
 }
+
+export interface SessionRow {
+  sessionId: string;
+  userId: string;
+  fullName: string;
+  locale: string;
+  mfaPending: boolean;
+  mfaEnabled: boolean;
+}
+
+/**
+ * Looks up the bearer session. A session waiting for its second factor is
+ * refused everywhere except the MFA endpoints (allowMfaPending).
+ */
+export async function resolveSession(db: Db, req: FastifyRequest, clock: Clock, allowMfaPending = false): Promise<SessionRow> {
+  const header = req.headers.authorization;
+  if (!header?.startsWith('Bearer ')) throw new ApiError(401, 'unauthenticated', 'Sign in required');
+  const s = (
+    await db.query(
+      `SELECT s.id, s.user_id, s.mfa_pending, u.full_name, u.locale, u.mfa_enabled_at FROM auth_sessions s JOIN users u ON u.id = s.user_id
+       WHERE s.token_hash = $1 AND s.revoked_at IS NULL AND s.expires_at > $2`,
+      [hashToken(header.slice(7)), clock.now()],
+    )
+  ).rows[0];
+  if (!s) throw new ApiError(401, 'unauthenticated', 'Session expired or revoked');
+  if (s.mfa_pending && !allowMfaPending) throw new ApiError(401, 'mfa_required', 'Enter the code from your authenticator app');
+  await db.query("SELECT set_config('app.user_id', $1, true)", [s.user_id]);
+  return { sessionId: s.id, userId: s.user_id, fullName: s.full_name, locale: s.locale, mfaPending: s.mfa_pending, mfaEnabled: !!s.mfa_enabled_at };
+}
+
+/** Roles that must use MFA when the institution requires it. */
+const PRIVILEGED: Role[] = ['org_admin', 'finance'];
 
 /** Authenticated principal, scoped to exactly one organization per request. */
 export interface Principal {
@@ -63,21 +97,11 @@ declare module 'fastify' {
  * membership in that organization (never trusted on its own).
  */
 export async function authenticate(req: FastifyRequest, database: Database, clock: Clock): Promise<Principal> {
-  const header = req.headers.authorization;
-  if (!header?.startsWith('Bearer ')) throw new ApiError(401, 'unauthenticated', 'Sign in required');
-  const tokenHash = hashToken(header.slice(7));
   const requestedOrg = (req.headers['x-org-id'] as string | undefined) ?? null;
 
   return database.withUser(null, async (db) => {
-    const session = (
-      await db.query(
-        `SELECT s.user_id, u.full_name, u.locale FROM auth_sessions s JOIN users u ON u.id = s.user_id
-         WHERE s.token_hash = $1 AND s.revoked_at IS NULL AND s.expires_at > $2`,
-        [tokenHash, clock.now()],
-      )
-    ).rows[0];
-    if (!session) throw new ApiError(401, 'unauthenticated', 'Session expired or revoked');
-    await db.query("SELECT set_config('app.user_id', $1, true)", [session.user_id]);
+    const sr = await resolveSession(db, req, clock);
+    const session = { user_id: sr.userId, full_name: sr.fullName, locale: sr.locale };
     // Memberships in suspended institutions are ignored: suspension blocks all school access.
     const memberships = (
       await db.query(
@@ -94,6 +118,7 @@ export async function authenticate(req: FastifyRequest, database: Database, cloc
       if (!chosen) {
         const grant = (await db.query('SELECT active_support_grant($1, $2::uuid, $3) AS id', [session.user_id, requestedOrg, clock.now()])).rows[0];
         if (!grant?.id) throw forbidden('You are not a member of this organization');
+        if (!sr.mfaEnabled) throw new ApiError(403, 'mfa_enrollment_required', 'Platform accounts must use two-factor authentication');
         supportGrantId = grant.id;
         chosen = { org_id: requestedOrg, roles: ['support'] };
       }
@@ -101,6 +126,12 @@ export async function authenticate(req: FastifyRequest, database: Database, cloc
       throw new ApiError(400, 'org_required', 'Select an organization with the X-Org-Id header');
     }
     if (!chosen) throw forbidden('No active membership');
+    if (!sr.mfaEnabled && chosen.roles.some((r) => PRIVILEGED.includes(r))) {
+      const org = (await db.query('SELECT require_mfa_privileged FROM organizations WHERE id = $1', [chosen.org_id])).rows[0];
+      if (org?.require_mfa_privileged) {
+        throw new ApiError(403, 'mfa_enrollment_required', 'This account must set up two-factor authentication before continuing');
+      }
+    }
     await db.query("SELECT set_config('app.org_id', $1, true)", [chosen.org_id]);
     if (supportGrantId) {
       // Every request made under a support grant is recorded in the school's own audit log.
@@ -124,17 +155,12 @@ export async function authenticate(req: FastifyRequest, database: Database, cloc
 
 /** Resolves only the signed-in user (no organization): used by platform owner routes. */
 export async function authenticateUser(req: FastifyRequest, database: Database, clock: Clock): Promise<{ userId: string; isPlatformAdmin: boolean }> {
-  const header = req.headers.authorization;
-  if (!header?.startsWith('Bearer ')) throw new ApiError(401, 'unauthenticated', 'Sign in required');
   return database.withUser(null, async (db) => {
-    const s = (await db.query(
-      `SELECT user_id FROM auth_sessions WHERE token_hash = $1 AND revoked_at IS NULL AND expires_at > $2`,
-      [hashToken(header.slice(7)), clock.now()],
-    )).rows[0];
-    if (!s) throw new ApiError(401, 'unauthenticated', 'Session expired or revoked');
-    await db.query("SELECT set_config('app.user_id', $1, true)", [s.user_id]);
+    const sr = await resolveSession(db, req, clock);
     const pa = (await db.query('SELECT is_platform_admin() AS ok')).rows[0];
-    return { userId: s.user_id, isPlatformAdmin: !!pa.ok };
+    // Platform staff can reach every institution's metadata: MFA is always required for them.
+    if (pa.ok && !sr.mfaEnabled) throw new ApiError(403, 'mfa_enrollment_required', 'Platform accounts must use two-factor authentication');
+    return { userId: sr.userId, isPlatformAdmin: !!pa.ok };
   });
 }
 
