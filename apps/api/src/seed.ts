@@ -1,0 +1,130 @@
+/**
+ * Reproducible synthetic pilot data. All people, emails and phone numbers are
+ * fictional (".test" domain). Two isolated organizations, two campuses for the
+ * pilot, and one account per role.
+ */
+import pg from 'pg';
+import { hashPassword } from './auth';
+
+export const DEMO_PASSWORD = 'Demo1234!';
+
+export interface SeedIds {
+  orgA: string;
+  orgB: string;
+  campusPristina: string;
+  campusPrizren: string;
+  campusB: string;
+  roomA1: string;
+  roomA2: string;
+  roomB1: string;
+  groupPython: string;
+  groupPythonB: string;
+  teacherArben: string;
+  teacherVesa: string;
+  teacherB: string;
+  studentElira: string;
+  studentDren: string;
+  studentLuan: string;
+  studentOrgB: string;
+  linkEliraGuardian: string;
+  linkDrenGuardian: string;
+  users: Record<string, string>;
+}
+
+const TABLES = [
+  'audit_events', 'notifications', 'outbox', 'payment_allocations', 'payments', 'invoice_installments', 'invoices',
+  'teaching_earnings', 'rate_versions', 'timeline_events', 'attendance_records', 'teaching_session_events',
+  'teaching_sessions', 'occurrences', 'schedule_series', 'enrollments', 'groups', 'programs', 'rooms', 'teachers',
+  'guardian_links', 'students', 'org_counters', 'memberships', 'auth_sessions', 'users', 'campuses', 'organizations',
+];
+
+export async function seed(adminUrl: string, opts: { truncate?: boolean } = {}): Promise<SeedIds> {
+  const client = new pg.Client({ connectionString: adminUrl });
+  await client.connect();
+  const q = async (sql: string, params: unknown[] = []) => (await client.query(sql, params)).rows[0]?.id as string;
+  try {
+    await client.query('BEGIN');
+    if (opts.truncate) await client.query(`TRUNCATE ${TABLES.join(', ')} RESTART IDENTITY CASCADE`);
+    const pw = await hashPassword(DEMO_PASSWORD);
+
+    const orgA = await q(`INSERT INTO organizations (slug, name, code) VALUES ('scantech', 'Scantech Academy', 'SCA') RETURNING id`);
+    const orgB = await q(`INSERT INTO organizations (slug, name, code) VALUES ('demo-two', 'Akademia Demo Dy', 'ADD') RETURNING id`);
+    const campusPristina = await q(`INSERT INTO campuses (org_id, name, timezone) VALUES ($1, 'Prishtinë', 'Europe/Belgrade') RETURNING id`, [orgA]);
+    const campusPrizren = await q(`INSERT INTO campuses (org_id, name, timezone) VALUES ($1, 'Prizren', 'Europe/Belgrade') RETURNING id`, [orgA]);
+    const campusB = await q(`INSERT INTO campuses (org_id, name, timezone) VALUES ($1, 'Pejë', 'Europe/Belgrade') RETURNING id`, [orgB]);
+
+    const users: Record<string, string> = {};
+    const mkUser = async (key: string, email: string, name: string, locale = 'sq') => {
+      users[key] = await q(`INSERT INTO users (email, full_name, password_hash, locale) VALUES ($1, $2, $3, $4) RETURNING id`, [email, name, pw, locale]);
+      return users[key]!;
+    };
+    const member = (org: string, user: string, role: string, campus: string | null = null) =>
+      client.query(`INSERT INTO memberships (org_id, user_id, role, campus_id) VALUES ($1, $2, $3, $4)`, [org, user, role, campus]);
+
+    await member(orgA, await mkUser('admin', 'admin@scantech.test', 'Blerta Hoxha'), 'org_admin');
+    await member(orgA, await mkUser('manager', 'manager@scantech.test', 'Driton Morina'), 'manager');
+    await member(orgA, await mkUser('branchManager', 'prizren.manager@scantech.test', 'Fatmire Kryeziu'), 'manager', campusPrizren);
+    await member(orgA, await mkUser('finance', 'finance@scantech.test', 'Arta Shala'), 'finance');
+    await member(orgA, await mkUser('teacher', 'teacher@scantech.test', 'Arben Krasniqi'), 'teacher');
+    await member(orgA, await mkUser('teacher2', 'teacher2@scantech.test', 'Vesa Bytyqi'), 'teacher');
+    await member(orgA, await mkUser('guardian', 'guardian@scantech.test', 'Merita Berisha'), 'guardian');
+    await member(orgA, await mkUser('guardian2', 'guardian2@scantech.test', 'Ilir Gashi', 'en'), 'guardian');
+    await member(orgB, await mkUser('adminB', 'admin@demo-two.test', 'Gentiana Rexhepi'), 'org_admin');
+    await member(orgB, await mkUser('teacherB', 'teacher@demo-two.test', 'Besnik Hasani'), 'teacher');
+
+    const teacherArben = await q(`INSERT INTO teachers (org_id, user_id, display_name) VALUES ($1, $2, 'Arben Krasniqi') RETURNING id`, [orgA, users.teacher]);
+    const teacherVesa = await q(`INSERT INTO teachers (org_id, user_id, display_name) VALUES ($1, $2, 'Vesa Bytyqi') RETURNING id`, [orgA, users.teacher2]);
+    const teacherB = await q(`INSERT INTO teachers (org_id, user_id, display_name) VALUES ($1, $2, 'Besnik Hasani') RETURNING id`, [orgB, users.teacherB]);
+
+    const roomA1 = await q(`INSERT INTO rooms (org_id, campus_id, name, capacity) VALUES ($1, $2, 'Salla 1 (Laborator)', 16) RETURNING id`, [orgA, campusPristina]);
+    const roomA2 = await q(`INSERT INTO rooms (org_id, campus_id, name, capacity) VALUES ($1, $2, 'Salla 2', 20) RETURNING id`, [orgA, campusPristina]);
+    await q(`INSERT INTO rooms (org_id, campus_id, name, capacity) VALUES ($1, $2, 'Salla Prizren 1', 16) RETURNING id`, [orgA, campusPrizren]);
+    const roomB1 = await q(`INSERT INTO rooms (org_id, campus_id, name, capacity) VALUES ($1, $2, 'Klasa A', 16) RETURNING id`, [orgB, campusB]);
+
+    const progPy = await q(`INSERT INTO programs (org_id, code, name) VALUES ($1, 'PY', 'Programim në Python') RETURNING id`, [orgA]);
+    const progWeb = await q(`INSERT INTO programs (org_id, code, name) VALUES ($1, 'WEB', 'Zhvillim Web') RETURNING id`, [orgA]);
+    const progB = await q(`INSERT INTO programs (org_id, code, name) VALUES ($1, 'PY', 'Python') RETURNING id`, [orgB]);
+    const groupPython = await q(
+      `INSERT INTO groups (org_id, program_id, campus_id, name, capacity, fee_cents) VALUES ($1, $2, $3, 'Python Fillestar A', 16, 30000) RETURNING id`,
+      [orgA, progPy, campusPristina],
+    );
+    await q(`INSERT INTO groups (org_id, program_id, campus_id, name, capacity, fee_cents) VALUES ($1, $2, $3, 'Web Frontend B', 16, 45000) RETURNING id`, [orgA, progWeb, campusPristina]);
+    const groupPythonB = await q(
+      `INSERT INTO groups (org_id, program_id, campus_id, name, capacity, fee_cents) VALUES ($1, $2, $3, 'Python 1', 16, 25000) RETURNING id`,
+      [orgB, progB, campusB],
+    );
+
+    const mkStudent = async (org: string, campus: string, num: string, first: string, last: string, dob: string) =>
+      q(`INSERT INTO students (org_id, campus_id, student_number, first_name, last_name, date_of_birth) VALUES ($1, $2, $3, $4, $5, $6) RETURNING id`,
+        [org, campus, num, first, last, dob]);
+    const studentElira = await mkStudent(orgA, campusPristina, 'SCA-00001', 'Elira', 'Berisha', '2011-04-12');
+    const studentDren = await mkStudent(orgA, campusPristina, 'SCA-00002', 'Dren', 'Berisha', '2013-09-03');
+    const studentLuan = await mkStudent(orgA, campusPristina, 'SCA-00003', 'Luan', 'Gashi', '2012-01-25');
+    const studentOrgB = await mkStudent(orgB, campusB, 'ADD-00001', 'Rina', 'Hasani', '2012-06-30');
+    await client.query(`INSERT INTO org_counters (org_id, key, value) VALUES ($1, 'student', 3), ($2, 'student', 1)`, [orgA, orgB]);
+
+    const link = (org: string, student: string, guardian: string, rel: string) =>
+      q(`INSERT INTO guardian_links (org_id, student_id, guardian_user_id, relationship, status, is_payer, verified_at, verified_by, verification_method)
+         VALUES ($1, $2, $3, $4, 'verified', true, now(), $5, 'existing_contract') RETURNING id`, [org, student, guardian, rel, users.admin]);
+    const linkEliraGuardian = await link(orgA, studentElira, users.guardian!, 'mother');
+    const linkDrenGuardian = await link(orgA, studentDren, users.guardian!, 'mother');
+    await link(orgA, studentLuan, users.guardian2!, 'father');
+
+    // Compensation: EUR 15 per 60 minutes (scenario A) for Arben, EUR 12 per 45 minutes for Vesa (scenario B).
+    await client.query(`INSERT INTO rate_versions (org_id, teacher_id, basis, rate_cents, effective_from) VALUES ($1, $2, 'per_60_min', 1500, '2025-01-01')`, [orgA, teacherArben]);
+    await client.query(`INSERT INTO rate_versions (org_id, teacher_id, basis, rate_cents, effective_from) VALUES ($1, $2, 'per_45_min', 1200, '2025-01-01')`, [orgA, teacherVesa]);
+    await client.query(`INSERT INTO rate_versions (org_id, teacher_id, basis, rate_cents, effective_from) VALUES ($1, $2, 'per_60_min', 2500, '2025-01-01')`, [orgB, teacherB]);
+
+    await client.query('COMMIT');
+    return {
+      orgA, orgB, campusPristina, campusPrizren, campusB, roomA1, roomA2, roomB1, groupPython, groupPythonB,
+      teacherArben, teacherVesa, teacherB, studentElira, studentDren, studentLuan, studentOrgB,
+      linkEliraGuardian, linkDrenGuardian, users,
+    };
+  } catch (err) {
+    await client.query('ROLLBACK');
+    throw err;
+  } finally {
+    await client.end();
+  }
+}

@@ -1,0 +1,55 @@
+/**
+ * Role-based permissions. The API enforces these; the UI only uses them to
+ * hide actions. Record-level scoping (own sessions, linked children, own pay)
+ * is enforced additionally in services and by row-level security.
+ */
+export const ROLES = ['org_admin', 'manager', 'teacher', 'finance', 'guardian', 'student'] as const;
+export type Role = (typeof ROLES)[number];
+
+export const PERMISSIONS = [
+  'students.read',
+  'students.write',
+  'guardians.verify',
+  'groups.read',
+  'groups.write',
+  'enrollments.write',
+  'schedule.read',
+  'schedule.write',
+  'sessions.operate_own',
+  'sessions.read_all',
+  'attendance.confirm_own',
+  'teaching.approve',
+  'finance.read',
+  'finance.write',
+  'compensation.read_all',
+  'compensation.read_own',
+  'compensation.rates.write',
+  'timeline.read_linked',
+  'notifications.read_all',
+  'audit.read',
+] as const;
+export type Permission = (typeof PERMISSIONS)[number];
+
+const ALL = [...PERMISSIONS];
+
+export const ROLE_PERMISSIONS: Record<Role, readonly Permission[]> = {
+  org_admin: ALL.filter((p) => !['sessions.operate_own', 'attendance.confirm_own', 'timeline.read_linked', 'compensation.read_own'].includes(p)),
+  manager: [
+    'students.read',
+    'groups.read',
+    'schedule.read',
+    'sessions.read_all',
+    'teaching.approve',
+    'compensation.read_all',
+    'notifications.read_all',
+    'audit.read',
+  ],
+  teacher: ['groups.read', 'schedule.read', 'sessions.operate_own', 'attendance.confirm_own', 'compensation.read_own'],
+  finance: ['students.read', 'groups.read', 'finance.read', 'finance.write', 'compensation.read_all', 'compensation.rates.write'],
+  guardian: ['timeline.read_linked'],
+  student: ['timeline.read_linked'],
+};
+
+export function can(roles: readonly Role[], permission: Permission): boolean {
+  return roles.some((r) => ROLE_PERMISSIONS[r].includes(permission));
+}

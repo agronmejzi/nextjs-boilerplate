@@ -1,0 +1,286 @@
+/**
+ * Response types of the HTTP API (v1). Kept beside the request schemas so the
+ * web and mobile clients compile against the same contract.
+ */
+import type { Role } from './permissions';
+import type { RateBasis } from './compensation';
+
+export interface Membership {
+  orgId: string;
+  orgName: string;
+  orgSlug: string;
+  roles: Role[];
+}
+
+export interface Me {
+  userId: string;
+  email: string;
+  fullName: string;
+  locale: string;
+  memberships: Membership[];
+}
+
+export interface LoginResponse {
+  token: string;
+  me: Me;
+}
+
+export interface Campus {
+  id: string;
+  name: string;
+  timezone: string;
+}
+
+export interface StudentSummary {
+  id: string;
+  studentNumber: string;
+  firstName: string;
+  lastName: string;
+  dateOfBirth: string;
+  status: 'active' | 'suspended' | 'withdrawn' | 'graduated';
+  campusId: string;
+}
+
+export interface GuardianLink {
+  id: string;
+  studentId: string;
+  guardianUserId: string;
+  guardianName: string;
+  guardianEmail: string;
+  relationship: string;
+  status: 'pending' | 'verified' | 'revoked';
+  verifiedAt: string | null;
+  isPayer: boolean;
+}
+
+export interface Enrollment {
+  id: string;
+  studentId: string;
+  groupId: string;
+  groupName: string;
+  status: 'active' | 'withdrawn' | 'completed';
+  startDate: string;
+}
+
+export interface StudentDetail extends StudentSummary {
+  email: string | null;
+  phone: string | null;
+  guardians: GuardianLink[];
+  enrollments: Enrollment[];
+}
+
+export interface DuplicateCandidate {
+  id: string;
+  studentNumber: string;
+  firstName: string;
+  lastName: string;
+  dateOfBirth: string;
+}
+
+export interface Group {
+  id: string;
+  name: string;
+  programName: string;
+  campusId: string;
+  capacity: number;
+  feeCents: number;
+  enrolledCount: number;
+}
+
+export interface Teacher {
+  id: string;
+  displayName: string;
+  userId: string;
+}
+
+export interface Room {
+  id: string;
+  name: string;
+  campusId: string;
+  capacity: number;
+}
+
+export interface ScheduleSeries {
+  id: string;
+  groupId: string;
+  teacherId: string;
+  roomId: string;
+  weekday: number;
+  startTime: string;
+  endTime: string;
+  plannedBreakMinutes: number;
+  effectiveFrom: string;
+  effectiveTo: string;
+  occurrenceCount: number;
+}
+
+export interface ScheduleConflict {
+  kind: 'room' | 'teacher' | 'group';
+  occurrenceId: string;
+  startsAt: string;
+  endsAt: string;
+  description: string;
+}
+
+export type OccurrenceStatus = 'scheduled' | 'cancelled' | 'completed';
+export type TeachingState = 'not_started' | 'in_progress' | 'paused' | 'ended';
+export type ApprovalStatus = 'not_ready' | 'pending' | 'needs_review' | 'approved' | 'rejected';
+
+export interface Occurrence {
+  id: string;
+  seriesId: string;
+  groupId: string;
+  groupName: string;
+  teacherId: string;
+  teacherName: string;
+  roomId: string;
+  roomName: string;
+  startsAt: string;
+  endsAt: string;
+  localDate: string;
+  timezone: string;
+  status: OccurrenceStatus;
+  plannedBreakMinutes: number;
+  teaching: TeachingSessionView | null;
+}
+
+export interface TeachingSessionView {
+  id: string;
+  occurrenceId: string;
+  state: TeachingState;
+  startedAt: string | null;
+  endedAt: string | null;
+  activeSeconds: number;
+  pausedSeconds: number;
+  plannedMinutes: number;
+  payableMinutes: number | null;
+  approvalStatus: ApprovalStatus;
+  exceptions: string[];
+  events: { type: string; at: string; actorName: string }[];
+}
+
+export interface RosterEntry {
+  studentId: string;
+  name: string;
+  attendance: 'present' | 'late' | 'absent' | null;
+  confirmedAt: string | null;
+}
+
+export type TimelineEventType =
+  | 'class_started'
+  | 'class_paused'
+  | 'class_resumed'
+  | 'class_ended'
+  | 'attendance_present'
+  | 'attendance_late'
+  | 'attendance_absent';
+
+export interface TimelineEvent {
+  id: string;
+  studentId: string;
+  type: TimelineEventType;
+  occurredAt: string;
+  recordedAt: string;
+  groupName: string;
+  roomName: string;
+  /** "verified_teacher" for confirmed attendance; "class_session" for class-level events that make no claim about the child. */
+  verification: 'class_session' | 'verified_teacher';
+}
+
+export interface ApprovalRow {
+  teachingSessionId: string;
+  occurrenceId: string;
+  teacherId: string;
+  teacherName: string;
+  groupName: string;
+  localDate: string;
+  startedAt: string | null;
+  endedAt: string | null;
+  plannedMinutes: number;
+  payableMinutes: number | null;
+  pausedMinutes: number;
+  approvalStatus: ApprovalStatus;
+  exceptions: string[];
+  amountCents: number | null;
+}
+
+export interface InvoiceView {
+  id: string;
+  number: string;
+  studentId: string;
+  studentName: string;
+  description: string;
+  issueDate: string;
+  dueDate: string;
+  totalCents: number;
+  paidCents: number;
+  outstandingCents: number;
+  currency: string;
+  installments: { seq: number; dueDate: string; amountCents: number }[];
+  payments: PaymentView[];
+}
+
+export interface PaymentView {
+  id: string;
+  kind: 'payment' | 'reversal';
+  amountCents: number;
+  method: string;
+  receivedOn: string;
+  reference: string | null;
+  reversalOf: string | null;
+  createdAt: string;
+}
+
+export interface StudentBalance {
+  studentId: string;
+  studentName: string;
+  billedCents: number;
+  paidCents: number;
+  outstandingCents: number;
+}
+
+export interface TeacherEarningLine {
+  teachingSessionId: string;
+  localDate: string;
+  groupName: string;
+  payableMinutes: number;
+  basis: RateBasis;
+  rateCents: number;
+  amountCents: number;
+  approvedAt: string;
+}
+
+export interface TeacherCompensationSummary {
+  teacherId: string;
+  teacherName: string;
+  approvedMinutes: number;
+  approvedAmountCents: number;
+  pendingSessions: number;
+  lines: TeacherEarningLine[];
+}
+
+export interface FinanceOverview {
+  currency: string;
+  /** Student receivables: what students owe the school. */
+  students: { billedCents: number; paidCents: number; outstandingCents: number; balances: StudentBalance[] };
+  /** Teacher payables: gross approved compensation the school owes teachers. Never mixed with receivables. */
+  teachers: { approvedAmountCents: number; approvedMinutes: number; summaries: TeacherCompensationSummary[] };
+}
+
+export interface NotificationView {
+  id: string;
+  recipientName: string;
+  recipientUserId: string;
+  channel: 'in_app' | 'email' | 'whatsapp';
+  eventType: string;
+  subject: string;
+  body: string;
+  status: 'simulated_sent' | 'suppressed';
+  simulated: boolean;
+  suppressedReason: string | null;
+  createdAt: string;
+}
+
+export interface ApiErrorBody {
+  error: { code: string; message: string; details?: unknown };
+}

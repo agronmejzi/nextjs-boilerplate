@@ -1,0 +1,139 @@
+/**
+ * Shared API contract: request validation schemas used by the API, the web
+ * app and the mobile app. Response shapes are documented in docs/API.md and
+ * typed in ./contract.ts.
+ */
+import { z } from 'zod';
+
+export const uuid = z.string().uuid();
+const isoDate = z.string().regex(/^\d{4}-\d{2}-\d{2}$/, 'Expected YYYY-MM-DD');
+const localTime = z.string().regex(/^([01]\d|2[0-3]):[0-5]\d$/, 'Expected HH:MM');
+
+export const LoginInput = z.object({
+  email: z.string().email(),
+  password: z.string().min(1),
+});
+
+export const StudentStatus = z.enum(['active', 'suspended', 'withdrawn', 'graduated']);
+
+export const CreateStudentInput = z.object({
+  firstName: z.string().trim().min(1).max(100),
+  lastName: z.string().trim().min(1).max(100),
+  dateOfBirth: isoDate,
+  email: z.string().email().optional().or(z.literal('').transform(() => undefined)),
+  phone: z.string().trim().max(40).optional(),
+  campusId: uuid,
+  /** Explicitly confirm creation when the duplicate check found possible matches. */
+  confirmDuplicate: z.boolean().optional(),
+});
+
+export const GuardianRelationship = z.enum(['mother', 'father', 'legal_guardian', 'other']);
+
+export const CreateGuardianLinkInput = z.object({
+  guardianEmail: z.string().email(),
+  guardianName: z.string().trim().min(1).max(200),
+  guardianPhone: z.string().trim().max(40).optional(),
+  relationship: GuardianRelationship,
+  isPayer: z.boolean().default(false),
+});
+
+export const VerifyGuardianLinkInput = z.object({
+  /** How staff verified the relationship, recorded in the audit log. */
+  method: z.enum(['id_document_checked', 'in_person', 'existing_contract']),
+  note: z.string().max(500).optional(),
+});
+
+export const EnrollInput = z.object({
+  groupId: uuid,
+  startDate: isoDate,
+  /** Number of equal installments for the invoice that enrollment creates. */
+  installments: z.number().int().min(1).max(12).default(1),
+});
+
+export const CreateScheduleSeriesInput = z
+  .object({
+    groupId: uuid,
+    teacherId: uuid,
+    roomId: uuid,
+    weekday: z.number().int().min(1).max(7), // ISO weekday, 1 = Monday
+    startTime: localTime,
+    endTime: localTime,
+    plannedBreakMinutes: z.number().int().min(0).max(120).default(0),
+    effectiveFrom: isoDate,
+    effectiveTo: isoDate,
+  })
+  .refine((v) => v.startTime < v.endTime, { message: 'endTime must be after startTime', path: ['endTime'] })
+  .refine((v) => v.effectiveFrom <= v.effectiveTo, { message: 'effectiveTo must not be before effectiveFrom', path: ['effectiveTo'] });
+
+export const SessionActionInput = z.object({
+  action: z.enum(['start', 'pause', 'resume', 'end']),
+  /** Client-generated key so retries never double-apply an action. */
+  idempotencyKey: z.string().min(8).max(100),
+  /** Manual exception route (requirement 19): starting outside the allowed window needs a reason and goes to review. */
+  manualExceptionReason: z.string().trim().min(5).max(500).optional(),
+});
+
+export const AttendanceStatus = z.enum(['present', 'late', 'absent']);
+
+export const ConfirmAttendanceInput = z.object({
+  records: z
+    .array(z.object({ studentId: uuid, status: AttendanceStatus }))
+    .min(1),
+});
+
+export const ApproveSessionInput = z.object({
+  /** Required when the record has exceptions (needs_review). */
+  note: z.string().trim().max(500).optional(),
+});
+
+export const RejectSessionInput = z.object({
+  note: z.string().trim().min(3).max(500),
+});
+
+export const RecordPaymentInput = z.object({
+  invoiceId: uuid,
+  amountCents: z.number().int().positive(),
+  method: z.enum(['cash', 'bank_transfer']),
+  receivedOn: isoDate,
+  reference: z.string().max(100).optional(),
+  idempotencyKey: z.string().min(8).max(100),
+});
+
+export const ReversePaymentInput = z.object({
+  amountCents: z.number().int().positive(),
+  reason: z.string().min(3).max(500),
+  idempotencyKey: z.string().min(8).max(100),
+});
+
+export const CreateRateVersionInput = z.object({
+  teacherId: uuid,
+  groupId: uuid.optional(),
+  basis: z.enum(['per_60_min', 'per_45_min', 'per_session']),
+  rateCents: z.number().int().positive(),
+  effectiveFrom: isoDate,
+});
+
+/** Sandbox card provider webhook body (signed with HMAC-SHA256). */
+export const SandboxPaymentWebhook = z.object({
+  eventId: z.string().min(1),
+  type: z.literal('payment.succeeded'),
+  orgSlug: z.string().min(1),
+  invoiceId: uuid,
+  amountCents: z.number().int().positive(),
+  occurredAt: z.string().datetime(),
+});
+
+export type LoginInput = z.infer<typeof LoginInput>;
+export type CreateStudentInput = z.infer<typeof CreateStudentInput>;
+export type CreateGuardianLinkInput = z.infer<typeof CreateGuardianLinkInput>;
+export type VerifyGuardianLinkInput = z.infer<typeof VerifyGuardianLinkInput>;
+export type EnrollInput = z.infer<typeof EnrollInput>;
+export type CreateScheduleSeriesInput = z.infer<typeof CreateScheduleSeriesInput>;
+export type SessionActionInput = z.infer<typeof SessionActionInput>;
+export type ConfirmAttendanceInput = z.infer<typeof ConfirmAttendanceInput>;
+export type ApproveSessionInput = z.infer<typeof ApproveSessionInput>;
+export type RejectSessionInput = z.infer<typeof RejectSessionInput>;
+export type RecordPaymentInput = z.infer<typeof RecordPaymentInput>;
+export type ReversePaymentInput = z.infer<typeof ReversePaymentInput>;
+export type CreateRateVersionInput = z.infer<typeof CreateRateVersionInput>;
+export type SandboxPaymentWebhook = z.infer<typeof SandboxPaymentWebhook>;

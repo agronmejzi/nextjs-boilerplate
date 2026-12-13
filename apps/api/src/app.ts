@@ -1,0 +1,425 @@
+import Fastify, { type FastifyInstance, type FastifyRequest } from 'fastify';
+import cors from '@fastify/cors';
+import rateLimit from '@fastify/rate-limit';
+import { createHmac, timingSafeEqual } from 'node:crypto';
+import { ZodError, type ZodTypeAny, type z } from 'zod';
+import * as S from '@edu/shared';
+import { Database, many, maybeOne } from './db';
+import { ApiError, forbidden } from './errors';
+import { systemClock, type Clock } from './clock';
+import {
+  authenticate,
+  createSession,
+  hasPermission,
+  hashToken,
+  requirePermission,
+  tenantOf,
+  verifyPassword,
+  type Principal,
+} from './auth';
+import * as students from './services/students';
+import * as schedule from './services/schedule';
+import * as teaching from './services/teaching';
+import * as finance from './services/finance';
+import * as compensation from './services/compensation';
+import * as notifications from './services/notifications';
+
+export interface AppOptions {
+  database: Database;
+  clock?: Clock;
+  sandboxWebhookSecret: string;
+  logger?: boolean;
+  /** Process the outbox right after each request (dev/test). Production runs the worker separately. */
+  inlineOutbox?: boolean;
+}
+
+function parse<T extends ZodTypeAny>(schema: T, data: unknown): z.infer<T> {
+  return schema.parse(data ?? {});
+}
+
+/** Local calendar date for the pilot time zone (Europe/Belgrade covers Kosovo). */
+export function localDate(at: Date, tz = 'Europe/Belgrade'): string {
+  return new Intl.DateTimeFormat('en-CA', { timeZone: tz, year: 'numeric', month: '2-digit', day: '2-digit' }).format(at);
+}
+
+export async function buildApp(opts: AppOptions): Promise<FastifyInstance> {
+  const { database } = opts;
+  const clock = opts.clock ?? systemClock;
+  const app = Fastify({ logger: opts.logger ?? false, bodyLimit: 1_000_000 });
+
+  await app.register(cors, { origin: true, allowedHeaders: ['authorization', 'content-type', 'x-org-id'] });
+  await app.register(rateLimit, { global: false });
+
+  // Keep the raw body for webhook signature verification.
+  app.addContentTypeParser('application/json', { parseAs: 'string' }, (req, body, done) => {
+    (req as FastifyRequest & { rawBody?: string }).rawBody = body as string;
+    if (!body) return done(null, {});
+    try {
+      done(null, JSON.parse(body as string));
+    } catch {
+      done(new ApiError(400, 'invalid_json', 'Request body is not valid JSON'), undefined);
+    }
+  });
+
+  app.setErrorHandler((err, req, reply) => {
+    if (err instanceof ZodError) {
+      return reply.status(400).send({ error: { code: 'validation_failed', message: 'Some fields are invalid', details: err.flatten() } });
+    }
+    if (err instanceof ApiError) {
+      return reply.status(err.status).send({ error: { code: err.code, message: err.message, details: err.details } });
+    }
+    const pgCode = (err as { code?: string }).code;
+    if (pgCode === '23P01') {
+      return reply.status(409).send({ error: { code: 'schedule_conflict', message: 'The room or teacher is already booked at that time' } });
+    }
+    if (pgCode === '23505') {
+      return reply.status(409).send({ error: { code: 'duplicate', message: 'This record already exists' } });
+    }
+    if ((err as { statusCode?: number }).statusCode === 429) {
+      return reply.status(429).send({ error: { code: 'rate_limited', message: 'Too many attempts. Try again shortly.' } });
+    }
+    req.log.error(err);
+    return reply.status(500).send({ error: { code: 'internal', message: 'Unexpected error' } });
+  });
+
+  if (opts.inlineOutbox) {
+    app.addHook('onResponse', async (req) => {
+      if (req.method !== 'GET') await notifications.drainOutbox(database).catch((e) => req.log.error(e));
+    });
+  }
+
+  const auth = async (req: FastifyRequest): Promise<Principal> => {
+    req.principal = await authenticate(req, database, clock);
+    return req.principal;
+  };
+  const tenant = <T>(p: Principal, fn: (db: import('./db').Db) => Promise<T>) => database.withTenant(tenantOf(p), fn);
+  const today = () => localDate(clock.now());
+
+  // ------------------------------------------------------------ health & auth
+  app.get('/health', async () => {
+    await database.pool.query('SELECT 1');
+    return { ok: true, time: clock.now().toISOString() };
+  });
+
+  app.post('/v1/auth/login', { config: { rateLimit: { max: 10, timeWindow: '1 minute' } } }, async (req) => {
+    const input = parse(S.LoginInput, req.body);
+    return database.withUser(null, async (db) => {
+      const user = await maybeOne(db, `SELECT id, password_hash FROM users WHERE lower(email) = lower($1)`, [input.email]);
+      const ok = await verifyPassword(input.password, user?.password_hash ?? null);
+      if (!user || !ok) throw new ApiError(401, 'invalid_credentials', 'Email or password is incorrect');
+      const token = await createSession(db, user.id, clock);
+      await db.query("SELECT set_config('app.user_id', $1, true)", [user.id]);
+      return { token, me: await loadMe(db, user.id) };
+    });
+  });
+
+  app.post('/v1/auth/logout', async (req) => {
+    const header = req.headers.authorization ?? '';
+    if (header.startsWith('Bearer ')) {
+      await database.pool.query(`UPDATE auth_sessions SET revoked_at = now() WHERE token_hash = $1`, [hashToken(header.slice(7))]);
+    }
+    return { ok: true };
+  });
+
+  app.get('/v1/me', async (req) => {
+    const header = req.headers.authorization ?? '';
+    if (!header.startsWith('Bearer ')) throw new ApiError(401, 'unauthenticated', 'Sign in required');
+    return database.withUser(null, async (db) => {
+      const s = await maybeOne(db, `SELECT user_id FROM auth_sessions WHERE token_hash = $1 AND revoked_at IS NULL AND expires_at > $2`, [
+        hashToken(header.slice(7)), clock.now(),
+      ]);
+      if (!s) throw new ApiError(401, 'unauthenticated', 'Session expired or revoked');
+      await db.query("SELECT set_config('app.user_id', $1, true)", [s.user_id]);
+      return loadMe(db, s.user_id);
+    });
+  });
+
+  // ------------------------------------------------------------ catalogue
+  app.get('/v1/catalog', async (req) => {
+    const p = await auth(req);
+    if (!hasPermission(p, 'groups.read') && !hasPermission(p, 'students.read')) throw forbidden();
+    return tenant(p, async (db) => ({
+      campuses: await many(db, `SELECT id, name, timezone FROM campuses ORDER BY name`),
+      rooms: await many(db, `SELECT id, name, campus_id AS "campusId", capacity FROM rooms ORDER BY name`),
+      teachers: await many(db, `SELECT id, display_name AS "displayName", user_id AS "userId" FROM teachers ORDER BY display_name`),
+      groups: await many(
+        db,
+        `SELECT g.id, g.name, p.name AS "programName", g.campus_id AS "campusId", g.capacity, g.fee_cents AS "feeCents",
+                (SELECT count(*)::int FROM enrollments e WHERE e.group_id = g.id AND e.status = 'active') AS "enrolledCount"
+         FROM groups g JOIN programs p ON p.id = g.program_id ORDER BY g.name`,
+      ),
+    }));
+  });
+
+  // ------------------------------------------------------------ students & guardians
+  app.get('/v1/students', async (req) => {
+    const p = await auth(req);
+    requirePermission(p, 'students.read');
+    const q = (req.query as { q?: string }).q;
+    return tenant(p, (db) => students.listStudents(db, q));
+  });
+
+  app.post('/v1/students', async (req, reply) => {
+    const p = await auth(req);
+    requirePermission(p, 'students.write');
+    const input = parse(S.CreateStudentInput, req.body);
+    const result = await tenant(p, (db) => students.createStudent(db, p, input));
+    if ('duplicates' in result) {
+      return reply.status(409).send({
+        error: { code: 'possible_duplicate', message: 'A student with the same details may already exist. Confirm to create anyway.', details: result.duplicates },
+      });
+    }
+    return reply.status(201).send(result.student);
+  });
+
+  app.get('/v1/students/:id', async (req) => {
+    const p = await auth(req);
+    const { id } = req.params as { id: string };
+    S.uuid.parse(id);
+    return tenant(p, async (db) => {
+      await students.assertCanReadStudent(db, p, id, hasPermission(p, 'students.read'));
+      return students.getStudent(db, id);
+    });
+  });
+
+  app.post('/v1/students/:id/guardians', async (req, reply) => {
+    const p = await auth(req);
+    requirePermission(p, 'students.write');
+    const { id } = req.params as { id: string };
+    const input = parse(S.CreateGuardianLinkInput, req.body);
+    // New guardian accounts get no password: they are invited to set one (phase 2). Demo seeds set passwords.
+    const link = await tenant(p, (db) => students.addGuardian(db, p, S.uuid.parse(id), input, null));
+    return reply.status(201).send(link);
+  });
+
+  app.post('/v1/guardian-links/:id/verify', async (req) => {
+    const p = await auth(req);
+    requirePermission(p, 'guardians.verify');
+    const input = parse(S.VerifyGuardianLinkInput, req.body);
+    return tenant(p, (db) => students.verifyGuardian(db, p, S.uuid.parse((req.params as { id: string }).id), input, clock.now()));
+  });
+
+  app.post('/v1/guardian-links/:id/revoke', async (req) => {
+    const p = await auth(req);
+    requirePermission(p, 'guardians.verify');
+    return tenant(p, (db) => students.revokeGuardian(db, p, S.uuid.parse((req.params as { id: string }).id), clock.now()));
+  });
+
+  app.post('/v1/students/:id/enrollments', async (req, reply) => {
+    const p = await auth(req);
+    requirePermission(p, 'enrollments.write');
+    const input = parse(S.EnrollInput, req.body);
+    const r = await tenant(p, (db) => students.enrollStudent(db, p, S.uuid.parse((req.params as { id: string }).id), input, today()));
+    return reply.status(201).send(r);
+  });
+
+  app.get('/v1/students/:id/timeline', async (req) => {
+    const p = await auth(req);
+    const id = S.uuid.parse((req.params as { id: string }).id);
+    return tenant(p, async (db) => {
+      await students.assertCanReadStudent(db, p, id, hasPermission(p, 'students.read'));
+      return notifications.studentTimeline(db, id);
+    });
+  });
+
+  app.get('/v1/guardian/children', async (req) => {
+    const p = await auth(req);
+    requirePermission(p, 'timeline.read_linked');
+    return tenant(p, (db) => students.listMyChildren(db, p));
+  });
+
+  // ------------------------------------------------------------ schedule
+  app.post('/v1/schedule/series/preview', async (req) => {
+    const p = await auth(req);
+    requirePermission(p, 'schedule.write');
+    const input = parse(S.CreateScheduleSeriesInput, req.body);
+    return tenant(p, (db) => schedule.previewSeries(db, input));
+  });
+
+  app.post('/v1/schedule/series', async (req, reply) => {
+    const p = await auth(req);
+    requirePermission(p, 'schedule.write');
+    const input = parse(S.CreateScheduleSeriesInput, req.body);
+    const s = await tenant(p, (db) => schedule.createSeries(db, p, input));
+    return reply.status(201).send(s);
+  });
+
+  app.get('/v1/schedule/series', async (req) => {
+    const p = await auth(req);
+    requirePermission(p, 'schedule.read');
+    return tenant(p, (db) => schedule.listSeries(db));
+  });
+
+  app.get('/v1/occurrences', async (req) => {
+    const p = await auth(req);
+    requirePermission(p, 'schedule.read');
+    const q = req.query as { from?: string; to?: string; groupId?: string };
+    const from = q.from ?? today();
+    const to = q.to ?? from;
+    // Teachers without the read-all permission only ever see their own classes.
+    const teacherId = hasPermission(p, 'sessions.read_all') || hasPermission(p, 'schedule.write') ? null : p.teacherId;
+    if (!teacherId && !hasPermission(p, 'sessions.read_all') && !hasPermission(p, 'schedule.write')) throw forbidden();
+    return tenant(p, (db) => schedule.listOccurrences(db, { from, to, teacherId, groupId: q.groupId ?? null }));
+  });
+
+  app.get('/v1/teacher/today', async (req) => {
+    const p = await auth(req);
+    requirePermission(p, 'sessions.operate_own');
+    if (!p.teacherId) throw forbidden('No teacher profile');
+    const date = (req.query as { date?: string }).date ?? today();
+    return tenant(p, (db) => schedule.listOccurrences(db, { from: date, to: date, teacherId: p.teacherId }));
+  });
+
+  app.get('/v1/occurrences/:id', async (req) => {
+    const p = await auth(req);
+    const id = S.uuid.parse((req.params as { id: string }).id);
+    return tenant(p, async (db) => {
+      const o = await schedule.getOccurrence(db, id);
+      if (o.teacherId !== p.teacherId && !hasPermission(p, 'sessions.read_all') && !hasPermission(p, 'schedule.write')) throw forbidden();
+      return o;
+    });
+  });
+
+  // ------------------------------------------------------------ teaching sessions
+  app.post('/v1/occurrences/:id/session-actions', async (req) => {
+    const p = await auth(req);
+    requirePermission(p, 'sessions.operate_own');
+    const input = parse(S.SessionActionInput, req.body);
+    return tenant(p, (db) => teaching.sessionAction(db, p, S.uuid.parse((req.params as { id: string }).id), input, clock.now()));
+  });
+
+  app.get('/v1/occurrences/:id/roster', async (req) => {
+    const p = await auth(req);
+    return tenant(p, (db) => teaching.roster(db, p, S.uuid.parse((req.params as { id: string }).id)));
+  });
+
+  app.post('/v1/occurrences/:id/attendance', async (req) => {
+    const p = await auth(req);
+    requirePermission(p, 'attendance.confirm_own');
+    const input = parse(S.ConfirmAttendanceInput, req.body);
+    return tenant(p, (db) => teaching.confirmAttendance(db, p, S.uuid.parse((req.params as { id: string }).id), input, clock.now()));
+  });
+
+  app.get('/v1/approvals/teaching', async (req) => {
+    const p = await auth(req);
+    requirePermission(p, 'teaching.approve');
+    const status = (req.query as { status?: string }).status;
+    return tenant(p, (db) => teaching.listApprovals(db, status));
+  });
+
+  app.post('/v1/approvals/teaching/:id/approve', async (req) => {
+    const p = await auth(req);
+    requirePermission(p, 'teaching.approve');
+    const input = parse(S.ApproveSessionInput, req.body);
+    return tenant(p, (db) => teaching.approveSession(db, p, S.uuid.parse((req.params as { id: string }).id), input.note || undefined, clock.now()));
+  });
+
+  app.post('/v1/approvals/teaching/:id/reject', async (req) => {
+    const p = await auth(req);
+    requirePermission(p, 'teaching.approve');
+    const input = parse(S.RejectSessionInput, req.body);
+    await tenant(p, (db) => teaching.rejectSession(db, p, S.uuid.parse((req.params as { id: string }).id), input.note));
+    return { ok: true };
+  });
+
+  // ------------------------------------------------------------ compensation
+  app.post('/v1/compensation/rates', async (req, reply) => {
+    const p = await auth(req);
+    requirePermission(p, 'compensation.rates.write');
+    const input = parse(S.CreateRateVersionInput, req.body);
+    return reply.status(201).send(await tenant(p, (db) => compensation.createRateVersion(db, p, input)));
+  });
+
+  app.get('/v1/teachers/:id/compensation', async (req) => {
+    const p = await auth(req);
+    const id = S.uuid.parse((req.params as { id: string }).id);
+    return tenant(p, (db) => compensation.teacherCompensation(db, p, id));
+  });
+
+  app.get('/v1/teachers/:id/rates', async (req) => {
+    const p = await auth(req);
+    const id = S.uuid.parse((req.params as { id: string }).id);
+    if (!(p.teacherId === id || hasPermission(p, 'compensation.read_all'))) throw forbidden("You cannot view another teacher's rates");
+    return tenant(p, (db) => compensation.listRateVersions(db, id));
+  });
+
+  // ------------------------------------------------------------ finance
+  app.get('/v1/finance/overview', async (req) => {
+    const p = await auth(req);
+    requirePermission(p, 'finance.read');
+    return tenant(p, (db) => finance.financeOverview(db));
+  });
+
+  app.get('/v1/invoices', async (req) => {
+    const p = await auth(req);
+    requirePermission(p, 'finance.read');
+    const studentId = (req.query as { studentId?: string }).studentId;
+    return tenant(p, (db) => finance.listInvoices(db, studentId ? S.uuid.parse(studentId) : undefined));
+  });
+
+  app.get('/v1/invoices/:id', async (req) => {
+    const p = await auth(req);
+    requirePermission(p, 'finance.read');
+    return tenant(p, (db) => finance.getInvoice(db, S.uuid.parse((req.params as { id: string }).id)));
+  });
+
+  app.post('/v1/payments', async (req, reply) => {
+    const p = await auth(req);
+    requirePermission(p, 'finance.write');
+    const input = parse(S.RecordPaymentInput, req.body);
+    const r = await tenant(p, (db) => finance.recordPayment(db, p, input));
+    return reply.status(r.replayed ? 200 : 201).send(r);
+  });
+
+  app.post('/v1/payments/:id/reverse', async (req, reply) => {
+    const p = await auth(req);
+    requirePermission(p, 'finance.write');
+    const input = parse(S.ReversePaymentInput, req.body);
+    const r = await tenant(p, (db) => finance.reversePayment(db, p, S.uuid.parse((req.params as { id: string }).id), input, today()));
+    return reply.status(r.replayed ? 200 : 201).send(r);
+  });
+
+  /** Sandbox card provider webhook: HMAC-SHA256 of the raw body in x-sandbox-signature. */
+  app.post('/v1/webhooks/sandbox-payments', async (req) => {
+    const raw = (req as FastifyRequest & { rawBody?: string }).rawBody ?? '';
+    const sig = String(req.headers['x-sandbox-signature'] ?? '');
+    const expected = createHmac('sha256', opts.sandboxWebhookSecret).update(raw).digest('hex');
+    if (sig.length !== expected.length || !timingSafeEqual(Buffer.from(sig), Buffer.from(expected))) {
+      throw new ApiError(401, 'invalid_signature', 'Webhook signature verification failed');
+    }
+    const evt = parse(S.SandboxPaymentWebhook, req.body);
+    const orgId = await database.withUser(null, async (db) => (await maybeOne(db, `SELECT resolve_org_id($1) AS id`, [evt.orgSlug]))?.id);
+    if (!orgId) throw new ApiError(404, 'unknown_org', 'Unknown organization');
+    return database.withTenant({ orgId, userId: null }, (db) => finance.applySandboxCardPayment(db, orgId, evt));
+  });
+
+  // ------------------------------------------------------------ notifications inbox
+  app.get('/v1/notifications', async (req) => {
+    const p = await auth(req);
+    const all = hasPermission(p, 'notifications.read_all') && (req.query as { scope?: string }).scope === 'all';
+    return tenant(p, (db) => notifications.listNotifications(db, all ? null : p.userId));
+  });
+
+  app.get('/v1/audit', async (req) => {
+    const p = await auth(req);
+    requirePermission(p, 'audit.read');
+    return tenant(p, (db) =>
+      many(db, `SELECT a.id, a.action, a.entity_type AS "entityType", a.entity_id AS "entityId", a.data, a.at, u.full_name AS "actorName"
+                FROM audit_events a LEFT JOIN users u ON u.id = a.actor_user_id ORDER BY a.id DESC LIMIT 200`),
+    );
+  });
+
+  return app;
+}
+
+async function loadMe(db: import('./db').Db, userId: string): Promise<S.Me> {
+  const u = await maybeOne(db, `SELECT id, email, full_name, locale FROM users WHERE id = $1`, [userId]);
+  const ms = await many(
+    db,
+    `SELECT o.id AS "orgId", o.name AS "orgName", o.slug AS "orgSlug", array_agg(m.role ORDER BY m.role) AS roles
+     FROM memberships m JOIN organizations o ON o.id = m.org_id
+     WHERE m.user_id = $1 AND m.status = 'active' GROUP BY o.id ORDER BY o.name`,
+    [userId],
+  );
+  return { userId: u.id, email: u.email, fullName: u.full_name, locale: u.locale, memberships: ms };
+}
