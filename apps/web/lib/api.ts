@@ -55,3 +55,20 @@ export async function api<T>(path: string, init: { method?: string; body?: unkno
 
 /** A fresh idempotency key per user action; retries of the same action reuse it. */
 export const newKey = () => (crypto.randomUUID ? crypto.randomUUID() : `${Date.now()}-${Math.random()}`);
+
+/** Fetches a protected file (PDF, Excel, CSV) with the session and saves it. */
+export async function download(path: string, filename: string): Promise<void> {
+  const token = storage.token;
+  const org = storage.orgId;
+  const res = await fetch(`${API_URL}${path}`, {
+    headers: { ...(token ? { authorization: `Bearer ${token}` } : {}), ...(org ? { "x-org-id": org } : {}) },
+  });
+  if (!res.ok) {
+    const body = await res.json().catch(() => null) as ApiErrorBody | null;
+    throw new ApiRequestError(res.status, body?.error?.code ?? "http_error", body?.error?.message ?? res.statusText);
+  }
+  const url = URL.createObjectURL(await res.blob());
+  const link = document.createElement("a");
+  link.href = url; link.download = filename; link.click();
+  setTimeout(() => URL.revokeObjectURL(url), 1000);
+}

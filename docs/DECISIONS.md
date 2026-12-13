@@ -157,3 +157,17 @@ but no student names, and if it is unreachable the offline planner answers and s
 figures to Anthropic and is the school's decision (to record in its processing register); it stays off in the
 pilot until approved. Answers are exported as CSV for spreadsheets; PDF reports, schedule drafts (which will need
 explicit human confirmation before anything is saved) and tutoring for students are later work.
+
+**D-027 Pay periods, statements and payments.** Each approved earning belongs to exactly one statement month
+(`teaching_earnings.pay_month`). Finance locks a month only after it has ended; locking writes one snapshot
+statement per teacher (`pay_statements`, append-only) and sends an in-app notice. A locked month never changes:
+a record approved later is paid in the next open month at the rate in effect on the class date (and the approval
+needs a note), and any other change is a documented adjustment posted to an open month with the month it relates
+to. Approval and payment stay apart: payments (`pay_disbursements`) are recorded only for locked months, are
+idempotent, cannot exceed the outstanding gross, and are reversed by a new negative row. The platform does not
+calculate tax or contributions (no reviewed local rules yet); finance enters the amount withheld on each payment so
+gross and take-home are both visible. Locking, approval and postings for one month are serialised with a
+transaction-scoped advisory lock. PDF statements and the Excel export are generated in-process by small writers
+(standard PDF fonts with WinAnsi encoding, uncompressed XLSX) to avoid new dependencies. `pnpm db:reset` now also
+seeds last month's delivered classes for the two pilot teachers (`seed-history.ts`) so the pay screens have data;
+the automated tests do not use that history.

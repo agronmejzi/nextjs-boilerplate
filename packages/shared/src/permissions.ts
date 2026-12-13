@@ -50,6 +50,8 @@ export const PERMISSIONS = [
   'learning.submit',
   /** Read-only assistant (requirement 11). Each question is also checked against the permission of the data it reads. */
   'assistant.use',
+  /** Lock pay months, record adjustments and disbursements, resolve correction requests, export statements (requirement 22). */
+  'payroll.manage',
 ] as const;
 export type Permission = (typeof PERMISSIONS)[number];
 
@@ -73,7 +75,7 @@ export const ROLE_PERMISSIONS: Record<Role, readonly Permission[]> = {
     'assistant.use',
   ],
   teacher: ['groups.read', 'schedule.read', 'sessions.operate_own', 'attendance.confirm_own', 'compensation.read_own', 'learning.teach'],
-  finance: ['students.read', 'groups.read', 'finance.read', 'finance.write', 'compensation.read_all', 'compensation.rates.write', 'assistant.use'],
+  finance: ['students.read', 'groups.read', 'finance.read', 'finance.write', 'compensation.read_all', 'compensation.rates.write', 'assistant.use', 'payroll.manage'],
   guardian: ['timeline.read_linked'],
   student: ['timeline.read_linked', 'learning.submit'],
   /**

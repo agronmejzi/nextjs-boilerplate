@@ -129,9 +129,9 @@ describe('first delivery workflow', () => {
     expect(pending).toHaveLength(1);
     expect(pending[0]).toMatchObject({ payableMinutes: 165, pausedMinutes: 15, amountCents: 4125 });
     const approve = await manager.post(`/v1/approvals/teaching/${pending[0].teachingSessionId}/approve`, {});
-    expect(approve.body).toEqual({ replayed: false, amountCents: 4125 });
+    expect(approve.body).toEqual({ replayed: false, amountCents: 4125, payMonth: '2027-01' });
     const again = await manager.post(`/v1/approvals/teaching/${pending[0].teachingSessionId}/approve`, {});
-    expect(again.body).toEqual({ replayed: true, amountCents: 4125 });
+    expect(again.body).toEqual({ replayed: true, amountCents: 4125, payMonth: '2027-01' });
 
     // 10. Finance: record one installment; student balance and teacher compensation stay separate.
     const finance = await ctx.as('finance@scantech.test');

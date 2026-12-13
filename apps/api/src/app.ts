@@ -27,6 +27,7 @@ import * as notifications from './services/notifications';
 import { registerPlatformRoutes } from './routes/platform';
 import { registerLearningRoutes } from './routes/learning';
 import { registerAssistantRoutes } from './routes/assistant';
+import { registerPayrollRoutes } from './routes/payroll';
 import { redeemInvitation } from './services/invitations';
 import { decryptSecret, encryptSecret, newTotpSecret, otpauthUrl, verifyTotp } from './mfa';
 import * as calendar from './services/calendar';
@@ -601,8 +602,14 @@ export async function buildApp(opts: AppOptions): Promise<FastifyInstance> {
   app.get('/v1/approvals/teaching', async (req) => {
     const p = await auth(req);
     requirePermission(p, 'teaching.approve');
-    const status = (req.query as { status?: string }).status;
-    return tenant(p, (db) => teaching.listApprovals(db, status));
+    const q = req.query as { status?: string; teacherId?: string; groupId?: string; month?: string };
+    const range = q.month ? S.monthBounds(S.monthString.parse(q.month)) : null;
+    return tenant(p, (db) => teaching.listApprovals(db, {
+      status: q.status || undefined,
+      teacherId: q.teacherId ? S.uuid.parse(q.teacherId) : undefined,
+      groupId: q.groupId ? S.uuid.parse(q.groupId) : undefined,
+      from: range?.from, to: range?.to,
+    }));
   });
 
   app.post('/v1/approvals/teaching/:id/approve', async (req) => {
@@ -869,6 +876,7 @@ export async function buildApp(opts: AppOptions): Promise<FastifyInstance> {
   registerPlatformRoutes(app, { database, clock });
   registerLearningRoutes(app, { database, clock, storage, fileLinkSecret });
   registerAssistantRoutes(app, { database, clock, today });
+  registerPayrollRoutes(app, { database, clock });
 
   return app;
 }

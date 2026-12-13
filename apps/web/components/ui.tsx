@@ -117,6 +117,7 @@ export function PageTitle({ children, sub }: { children: ReactNode; sub?: ReactN
  * "sq" dates are formatted here instead of relying on Intl in the browser.
  */
 const SQ_MONTHS = ["jan", "shk", "mar", "pri", "maj", "qer", "korr", "gush", "sht", "tet", "nën", "dhj"];
+const SQ_MONTHS_LONG = ["janar", "shkurt", "mars", "prill", "maj", "qershor", "korrik", "gusht", "shtator", "tetor", "nëntor", "dhjetor"];
 
 function zonedParts(iso: string, tz: string) {
   const p = Object.fromEntries(
@@ -144,5 +145,13 @@ export function useFormat() {
       return new Intl.DateTimeFormat(loc, { dateStyle: "medium", timeZone: "UTC" }).format(new Date(`${isoDate}T00:00:00Z`));
     },
     minutes: (m: number) => `${Math.floor(m / 60)}h ${String(m % 60).padStart(2, "0")}m`,
+    /** Minutes as decimal hours with the locale's separator: 165 -> "2,75" (sq) / "2.75" (en). */
+    hours: (m: number) => { const v = (m / 60).toFixed(2); return locale === "en" ? v : v.replace(".", ","); },
+    /** "2027-01" -> "janar 2027" / "January 2027". */
+    month: (ym: string) => {
+      const [y, m] = ym.split("-");
+      if (locale === "sq") return `${SQ_MONTHS_LONG[Number(m) - 1]} ${y}`;
+      return new Intl.DateTimeFormat(loc, { month: "long", year: "numeric", timeZone: "UTC" }).format(new Date(`${ym}-01T00:00:00Z`));
+    },
   };
 }

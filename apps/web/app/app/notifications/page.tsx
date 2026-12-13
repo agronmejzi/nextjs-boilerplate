@@ -105,7 +105,7 @@ function Rules() {
                 <input
                   type="checkbox"
                   aria-label={`${r.eventType} ${c}`}
-                  disabled={!canEdit || c === "in_app" || (c === "sms" && r.audience === "managers")}
+                  disabled={!canEdit || c === "in_app" || (c === "sms" && r.audience !== "guardians")}
                   checked={r.channels.includes(c)}
                   onChange={(e) => void save(r, { channels: e.target.checked ? [...r.channels, c] : r.channels.filter((x) => x !== c) })}
                 />

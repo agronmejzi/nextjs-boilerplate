@@ -8,20 +8,25 @@ alerts (req 09, 12, 18), campus presence with device adapters, manual entry, cor
 not confirmed in class" alert (req 13), institutional dashboard (06), student and teacher information centers
 with announcements, read confirmation and RSVP (14, 15), daily guardian report (17), learning and assessment with
 lessons, assignments, quizzes, rubrics, draft/published/corrected grades and a student portal (07), read-only
-assistant with scoped queries, sources, method and CSV export (11). `pnpm test`: 90 passing (15 shared + 75 API). `pnpm typecheck`: clean (shared, api, web, mobile).
-`next build` passes. Browser walkthrough passes (11 steps) `node scripts/e2e-records.mjs` passes (import, contacts, upload, signed link), `node scripts/e2e-notifications.mjs` passes after the walkthrough, `node scripts/e2e-campus.mjs` passes on a fresh reset, `node scripts/e2e-infocenters.mjs`, `node scripts/e2e-learning.mjs` and `node scripts/e2e-assistant.mjs` pass after the walkthrough (the login rate limit is 10 per minute, so wait a minute between scripts); platform MFA login and closure UI checked in a browser.
+assistant with scoped queries, sources, method and CSV export (11). Phase 3 started: pay periods with month
+locking and snapshot statements, bulk approval, documented adjustments, payments with withheld amounts and
+reversals, teacher pay dashboard, correction requests, PDF statements and Excel export (20, 21, 22; scenario B
+lock). `pnpm test`: 95 passing (15 shared + 80 API). `pnpm typecheck`: clean (shared, api, web, mobile).
+`next build` passes. Browser walkthrough passes (11 steps) `node scripts/e2e-records.mjs` passes (import, contacts, upload, signed link), `node scripts/e2e-notifications.mjs` passes after the walkthrough, `node scripts/e2e-campus.mjs` passes on a fresh reset, `node scripts/e2e-infocenters.mjs`, `node scripts/e2e-learning.mjs` and `node scripts/e2e-assistant.mjs` pass after the walkthrough; `node scripts/e2e-payroll.mjs` passes after `pnpm db:reset` (it uses the seeded history of last month) (the login rate limit is 10 per minute, so wait a minute between scripts); platform MFA login and closure UI checked in a browser.
 Mobile: type-checked; last Android bundle check was in phase 1.
 
 **Branch:** `phase-1-foundation` (not pushed: the Claude GitHub App must be installed on the repository).
 Backup: `/mnt/project-files/code/edu-platform-phase1.bundle` (`git clone <bundle> edu-platform`).
 
-**Next runnable tasks (phase 2, in order):**
-1. Phase 3 (HR, payroll, operations): teacher qualifications/availability/leave, substitutions, pay runs and
-   statement locking (scenario B), expenses; then the 01/07/11 leftovers below.
+**Next runnable tasks (in order):**
+1. Phase 3 next: HR records (25), leave requests and balances ledger (26, 27, scenario C), substitution (28,
+   scenario D); then staff attendance (29), HR dashboard/automation/self-service/assistant (30-33), time clock
+   verification (19 QR/location), exceptions workflow (23), course profitability screens (24), more pay bases (20).
+   Then the 01/07/11 leftovers below.
 2. Requirement 01 leftovers: siblings view, document deletion/retention, an S3-compatible storage driver.
 3. Requirement 07 leftovers: edit an assessment after creation, certificate issuing, timed exams.
 4. Requirement 11 leftovers: PDF reports, schedule drafts with confirmation, tutoring.
 Demo accounts now include the student portal: student@scantech.test (Elira Berisha).
 
-Known gaps: statement period locking (scenario B lock, phase 3), Expo Router + deep links (D-013),
-seed has no historical approved classes so finance starts at zero.
+Known gaps: Expo Router + deep links (D-013),
+`pnpm db:reset` seeds last month's classes for Arben and Vesa (approved except Vesa's last one).

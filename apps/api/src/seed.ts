@@ -35,6 +35,7 @@ export interface SeedIds {
 }
 
 const TABLES = [
+  'pay_correction_requests', 'pay_disbursements', 'pay_adjustments', 'pay_statements', 'pay_periods',
   'audit_events', 'notifications', 'outbox', 'payment_allocations', 'payments', 'invoice_installments', 'invoices',
   'teaching_earnings', 'rate_versions', 'timeline_events', 'attendance_records', 'teaching_session_events',
   'teaching_sessions', 'occurrences', 'schedule_series', 'enrollments', 'groups', 'programs', 'rooms', 'teachers',

@@ -111,7 +111,7 @@ await shot('guardian-inbox-simulated');
 await login('manager@scantech.test');
 await page.goto(`${WEB}/app/approvals`);
 await page.getByLabel('Shënim shqyrtimi').first().fill('Demo: orë e shkurtër, e kontrolluar');
-await page.getByRole('button', { name: 'Mirato' }).first().click();
+await page.getByRole('button', { name: 'Mirato', exact: true }).first().click();
 await page.locator('td span', { hasText: 'Miratuar' }).first().waitFor();
 await shot('manager-approved');
 

@@ -16,6 +16,10 @@ const APPEND_ONLY = [
   'occurrence_changes',
   'campus_presence_events',
   'grade_versions',
+  'pay_periods',
+  'pay_statements',
+  'pay_adjustments',
+  'pay_disbursements',
 ];
 
 /** Reachable only through SECURITY DEFINER functions that re-check the caller. */

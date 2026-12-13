@@ -15,6 +15,7 @@ import { many, maybeOne, one, type Db } from '../db';
 import { ApiError, badRequest, conflict, forbidden, notFound } from '../errors';
 import { hasPermission, type Principal } from '../auth';
 import { audit, enqueue } from './audit';
+import { firstOpenMonth, isLocked, lockMonthRow } from './payroll';
 
 const TIMELINE_TYPE: Record<SessionEventType, string> = {
   start: 'class_started',
@@ -245,7 +246,7 @@ export async function flagForgottenStop(db: Db, sessionId: string, now: Date): P
 
 // ------------------------------------------------------------------ approvals
 
-async function findRate(db: Db, teacherId: string, groupId: string, localDate: string) {
+export async function findRate(db: Db, teacherId: string, groupId: string, localDate: string) {
   return maybeOne<{ id: string; basis: RateBasis; rate_cents: number }>(
     db,
     `SELECT id, basis, rate_cents FROM rate_versions
@@ -255,7 +256,9 @@ async function findRate(db: Db, teacherId: string, groupId: string, localDate: s
   );
 }
 
-export async function listApprovals(db: Db, status?: string): Promise<ApprovalRow[]> {
+export async function listApprovals(
+  db: Db, filter: { status?: string; teacherId?: string; groupId?: string; from?: string; to?: string } = {},
+): Promise<ApprovalRow[]> {
   const rows = await many(
     db,
     `SELECT ts.id, ts.occurrence_id, ts.teacher_id, t.display_name, g.name AS group_name, o.group_id,
@@ -263,9 +266,10 @@ export async function listApprovals(db: Db, status?: string): Promise<ApprovalRo
             ts.payable_minutes, ts.paused_seconds, ts.approval_status, ts.exceptions, te.amount_cents
      FROM teaching_sessions ts JOIN occurrences o ON o.id = ts.occurrence_id JOIN teachers t ON t.id = ts.teacher_id
      JOIN groups g ON g.id = o.group_id LEFT JOIN teaching_earnings te ON te.teaching_session_id = ts.id
-     WHERE ($1::text IS NULL OR ts.approval_status = $1)
+     WHERE ($1::text IS NULL OR ts.approval_status = $1) AND ($2::uuid IS NULL OR ts.teacher_id = $2)
+       AND ($3::uuid IS NULL OR o.group_id = $3) AND ($4::date IS NULL OR o.local_date >= $4) AND ($5::date IS NULL OR o.local_date <= $5)
      ORDER BY o.starts_at DESC`,
-    [status ?? null],
+    [filter.status ?? null, filter.teacherId ?? null, filter.groupId ?? null, filter.from ?? null, filter.to ?? null],
   );
   const out: ApprovalRow[] = [];
   for (const r of rows) {
@@ -309,8 +313,8 @@ export async function approveSession(db: Db, p: Principal, sessionId: string, no
   if (!s) throw notFound('Teaching record');
   if (p.teacherId && s.teacher_id === p.teacherId) throw forbidden('You cannot approve your own teaching record');
   if (s.approval_status === 'approved') {
-    const e = await one(db, `SELECT amount_cents FROM teaching_earnings WHERE teaching_session_id = $1`, [sessionId]);
-    return { replayed: true, amountCents: Number(e.amount_cents) };
+    const e = await one(db, `SELECT amount_cents, to_char(pay_month, 'YYYY-MM') AS pay_month FROM teaching_earnings WHERE teaching_session_id = $1`, [sessionId]);
+    return { replayed: true, amountCents: Number(e.amount_cents), payMonth: e.pay_month as string };
   }
   if (s.state !== 'ended') throw conflict('not_ended', 'The class has not been ended. An unfinished record cannot be approved.');
   if (s.approval_status === 'rejected') throw conflict('rejected', 'This record was rejected');
@@ -320,19 +324,29 @@ export async function approveSession(db: Db, p: Principal, sessionId: string, no
   const rate = await findRate(db, s.teacher_id, s.group_id, s.local_date);
   if (!rate) throw conflict('no_rate', 'No compensation rate is in effect for this teacher on the class date');
   const amount = grossEarningCents(s.payable_minutes, { basis: rate.basis, rateCents: Number(rate.rate_cents) });
+  // A locked month never changes (scenario B): a late approval is posted to the next open month, with a note.
+  const classMonth = (s.local_date as string).slice(0, 7);
+  await lockMonthRow(db, p.orgId, classMonth);
+  let payMonth = classMonth;
+  if (await isLocked(db, classMonth)) {
+    if (!note) {
+      throw conflict('period_locked', 'The pay month of this class is locked. Add a note: the amount will be paid in the next open month.', { classMonth });
+    }
+    payMonth = await firstOpenMonth(db, classMonth);
+  }
   await db.query(
-    `INSERT INTO teaching_earnings (org_id, teaching_session_id, teacher_id, rate_version_id, payable_minutes, basis, rate_cents, amount_cents, approved_at)
-     VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9) ON CONFLICT (teaching_session_id) DO NOTHING`,
-    [p.orgId, sessionId, s.teacher_id, rate.id, s.payable_minutes, rate.basis, rate.rate_cents, amount, now],
+    `INSERT INTO teaching_earnings (org_id, teaching_session_id, teacher_id, rate_version_id, payable_minutes, basis, rate_cents, amount_cents, approved_at, pay_month)
+     VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10) ON CONFLICT (teaching_session_id) DO NOTHING`,
+    [p.orgId, sessionId, s.teacher_id, rate.id, s.payable_minutes, rate.basis, rate.rate_cents, amount, now, `${payMonth}-01`],
   );
   await db.query(
     `UPDATE teaching_sessions SET approval_status = 'approved', approved_by = $2, approved_at = $3, approval_note = $4 WHERE id = $1`,
     [sessionId, p.userId, now, note ?? null],
   );
   await audit(db, p.orgId, p.userId, 'teaching_session.approved', 'teaching_session', sessionId, {
-    amountCents: amount, payableMinutes: s.payable_minutes, rateVersionId: rate.id, note: note ?? null,
+    amountCents: amount, payableMinutes: s.payable_minutes, rateVersionId: rate.id, note: note ?? null, payMonth,
   });
-  return { replayed: false, amountCents: amount };
+  return { replayed: false, amountCents: amount, payMonth };
 }
 
 export async function rejectSession(db: Db, p: Principal, sessionId: string, note: string) {

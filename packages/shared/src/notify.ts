@@ -8,7 +8,8 @@ import { z } from 'zod';
 export const CHANNELS = ['in_app', 'email', 'whatsapp', 'sms'] as const;
 export type Channel = (typeof CHANNELS)[number];
 
-export const AUDIENCES = ['guardians', 'managers'] as const;
+/** staff: one named staff member (the payload names them), e.g. a teacher's own pay statement. */
+export const AUDIENCES = ['guardians', 'managers', 'staff'] as const;
 export type Audience = (typeof AUDIENCES)[number];
 
 export const URGENCIES = ['normal', 'high', 'emergency'] as const;
@@ -57,6 +58,9 @@ export const NOTIFICATION_EVENTS: EventDefinition[] = [
   // Managers (spec 09: missed teaching sessions, new enrollments, payment reversals).
   { type: 'session_missed', audience: 'managers', channels: STAFF, urgency: 'high', escalateAfterMinutes: null, emitted: true, placeholders: ['group', 'room', 'time', 'teacher'] },
   { type: 'enrollment_created', audience: 'managers', channels: ['in_app'], urgency: 'normal', escalateAfterMinutes: null, emitted: true, placeholders: ['child', 'group'] },
+  // One staff member about their own pay (requirements 21, 22). In-app only by default: pay is personal.
+  { type: 'pay_statement_ready', audience: 'staff', channels: ['in_app'], urgency: 'normal', escalateAfterMinutes: null, emitted: true, placeholders: ['title'] },
+  { type: 'pay_correction_answered', audience: 'staff', channels: ['in_app'], urgency: 'normal', escalateAfterMinutes: null, emitted: true, placeholders: ['title', 'reason'] },
   { type: 'payment_reversed', audience: 'managers', channels: STAFF, urgency: 'high', escalateAfterMinutes: null, emitted: true, placeholders: ['child', 'amount'] },
   { type: 'campus_unconfirmed_staff', audience: 'managers', channels: STAFF, urgency: 'high', escalateAfterMinutes: null, emitted: true, placeholders: ['child', 'group', 'time', 'campus', 'entered'] },
   { type: 'escalation', audience: 'managers', channels: STAFF, urgency: 'high', escalateAfterMinutes: null, emitted: true, placeholders: ['child', 'event', 'minutes'] },

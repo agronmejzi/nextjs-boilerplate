@@ -330,7 +330,7 @@ export interface DeliveryLogRow extends NotificationView {
 
 export interface NotificationRuleView {
   eventType: string;
-  audience: 'guardians' | 'managers';
+  audience: 'guardians' | 'managers' | 'staff';
   channels: ('in_app' | 'email' | 'whatsapp' | 'sms')[];
   urgency: 'normal' | 'high' | 'emergency';
   enabled: boolean;

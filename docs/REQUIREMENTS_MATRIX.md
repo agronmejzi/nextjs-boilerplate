@@ -1,6 +1,6 @@
 # Requirements matrix
 
-Updated: 2026-12-13. Phase 1 complete; phase 2 in progress (10 core, 16, 02 single-class changes, MFA done).
+Updated: 2026-12-13. Phases 1 and 2 complete (leftovers listed per row); phase 3 in progress (20, 21, 22 pay periods done).
 
 Status values: **Tested** (implemented with automated tests passing), **Implemented** (code exists, not yet
 covered by automated tests), **Simulated** (works against a sandbox or local stand-in), **Partial** (some
@@ -10,14 +10,14 @@ A feature is never marked done based on UI alone.
 Test files: `S` = `packages/shared/test/domain.test.ts`, `W` = `apps/api/test/first-workflow.test.ts`,
 `AB` = `apps/api/test/scenarios-ab.test.ts`, `EFGH` = `apps/api/test/scenarios-efgh.test.ts`,
 `H` = `apps/api/test/scenario-h.test.ts`, `P` = `apps/api/test/platform.test.ts`, `M` = `apps/api/test/mfa.test.ts`,
-`E2E` = `scripts/e2e-walkthrough.mjs` (browser).
+`E2E` = `scripts/e2e-walkthrough.mjs` (browser), `PAY` = `apps/api/test/payroll.test.ts`, `E2E-PAY` = `scripts/e2e-payroll.mjs` (browser).
 
 ## Acceptance scenarios
 
 | Scenario | Status | Evidence |
 |---|---|---|
 | A. 165 min = EUR 41.25; 4 + 1 classes = 15 h / EUR 225; retry unchanged | Tested | AB, S |
-| B. 90 min at EUR 12/45 = EUR 24; later rate does not alter it; forgotten stop to review | Tested (statement locking itself is phase 3) | AB, S |
+| B. 90 min at EUR 12/45 = EUR 24; later rate does not alter it; locked statement unchanged; forgotten stop to review | Tested | AB, PAY, S, E2E-PAY |
 | C. Leave balances | Pending (phase 3) | |
 | D. Leave substitution | Pending (phase 3) | |
 | E. Schedule creates no attendance; start before attendance; separate verified event; retries no duplicates | Tested (campus exit evidence: phase 2, req 13) | W, EFGH |
@@ -48,9 +48,9 @@ Test files: `S` = `packages/shared/test/domain.test.ts`, `W` = `apps/api/test/fi
 | 17 | Daily guardian report | Partial: per child and day: verified campus entry/exit or "unconfirmed", lessons with teacher-confirmed attendance or "unconfirmed", counts, tomorrow's classes and closures; delivered once per child at the school's local report time (default 19:00) as a notification that links to the signed-in view (no details in the message); individual alerts are still sent. published grades and homework set today or due tomorrow (07). Pending: report-time setting UI | /app/guardian (Raporti ditor) | GET /v1/students/:id/daily-report, worker | verified guardian or students.read | info-centers.test.ts |
 | 18 | Notification control center | Partial: localized templates per school (sq/en, placeholder validation, versions, WhatsApp template name, reset), preferences, provider adapter (sandbox only), delivery log with queued/sent/delivered/read/failed/suppressed, retries with backoff (1/5/15 min, 4 attempts), failed-delivery queue with retry, correction notices linked to the original, signed provider status callbacks (forward-only, deduplicated), monthly counts and sandbox cost estimates. Pending: real provider accounts, credits/billing per school, platform-wide cost view | /app/notifications | GET /v1/notification-templates, POST /v1/notification-templates[/reset], GET /v1/notifications/log, /summary, POST /v1/notifications/:id/retry, /correction, POST /v1/webhooks/sandbox-messaging | notifications.read_all / manage | notification-center.test.ts, scripts/e2e-notifications.mjs |
 | 19 | Teaching time clock | Partial: start/pause/resume/end with server timestamps, actor, planned vs actual, unpaid breaks, attendance, invalid transitions and overlapping sessions blocked, idempotent actions, manual exception route. Pending: QR/location/network verification | /app/teacher, mobile Today | POST /v1/occurrences/:id/session-actions, GET /v1/teacher/today | sessions.operate_own | W, AB |
-| 20 | Teacher compensation | Partial: per 60 min, per 45 min, per session; versioned by teacher (+ optional group) and effective date; gross only. Pending: other bases, overtime, cancellation/substitution rules, tax/deductions | /app/my-pay | POST /v1/compensation/rates, GET /v1/teachers/:id/rates | compensation.rates.write | AB, S |
-| 21 | Teacher financial dashboard | Partial: approved minutes/amount, lines, pending count. Pending: disputed, payments, PDF, correction requests | /app/my-pay | GET /v1/teachers/:id/compensation | compensation.read_own/all | AB, EFGH |
-| 22 | Director and finance approvals | Partial: per-record approve/reject, idempotent, review note required for exceptions, self-approval blocked. Pending: bulk, period lock, exports, disbursements | /app/approvals | GET /v1/approvals/teaching, POST .../approve, .../reject | teaching.approve | W, AB |
+| 20 | Teacher compensation | Partial: per 60 min, per 45 min, per session; versioned by teacher (+ optional group) and effective date; gross kept apart from tax/deductions (finance enters the amount withheld per payment; nothing is calculated); late approvals after a month is locked post to the next open month at the class-date rate. Pending: per day/month, base + overtime, eligible student, revenue share, completed course, break/rounding/cancellation/substitution policy settings | /app/my-pay, /app/payroll | POST /v1/compensation/rates, GET /v1/teachers/:id/rates | compensation.rates.write | AB, PAY, S |
+| 21 | Teacher financial dashboard | Tested: by month and year: planned, delivered, approved, pending, disputed and overtime hours; expected (pending valued at the class-date rate, labelled estimate), approved, adjustments, paid gross/withheld/net, outstanding; statement detail; PDF download; correction requests with answers in-app | /app/my-pay | GET /v1/teachers/:id/pay-dashboard, GET /v1/teachers/:id/statements/:month(/pdf), GET/POST /v1/pay-corrections | compensation.read_own (own only) / read_all | PAY, E2E-PAY |
+| 22 | Director and finance approvals | Tested: review by teacher, group, month and status; bulk approval of eligible rows (rows with exceptions skipped, need a note); idempotent; self-approval blocked; month lock after month end with snapshot statements (unreviewed records need acknowledgement + note); documented adjustments only into open months; payments recorded separately from approval, only for locked months, idempotent, cannot exceed outstanding, reversals as new rows; Excel export (summary, lines, adjustments, payments) and per-teacher PDF; in-app statement notice per teacher. Pending: sending statements by email (in-app only in pilot) | /app/approvals, /app/payroll | POST /v1/approvals/teaching/bulk-approve, GET /v1/pay-periods/:month, POST .../lock, GET .../export.xlsx, POST /v1/pay-adjustments, POST /v1/pay-disbursements(/:id/reverse), POST /v1/pay-corrections/:id/answer | teaching.approve, payroll.manage (finance, org_admin) | W, AB, PAY, E2E-PAY |
 | 23 | Exceptions | Partial: late start, early finish, overtime, outside window, forgotten stop, attendance missing, empty class; configurable thresholds per org; no auto deduction; no invented end. Pending: location discrepancy, reminders, explanations workflow | approvals | worker | | AB |
 | 24 | Course profitability | Partial: pure calculation with accrual basis and undefined margin at zero revenue. Pending: data sources, screens | | | | S |
 | 25 to 33 | HR, leave, substitution, staff attendance, HR dashboard/automation/self-service/assistant | Pending (phase 3) | | | | |

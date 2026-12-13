@@ -130,3 +130,22 @@ published grades on their scales, in basis points.
 
 Queries: `monthly_collections`, `overdue_debts`, `enrollment_trend`, `cancellations`, `room_availability`, `repeated_absences`.
 A query the person may not run returns `unavailable: "no_permission"` and no rows. There are no tools that change data.
+
+## Teacher pay periods, statements and payments (requirements 20, 21, 22)
+
+| Method | Path | Purpose | Access |
+|---|---|---|---|
+| GET | /v1/approvals/teaching?status&teacherId&groupId&month=YYYY-MM | Teaching records to review, filtered | teaching.approve |
+| POST | /v1/approvals/teaching/bulk-approve | `{sessionIds[]}` → `{approved, skipped, results[{teachingSessionId, ok, amountCents?, replayed?, code?}]}`; rows with exceptions are skipped (`note_required`) | teaching.approve |
+| POST | /v1/approvals/teaching/:id/approve | Now also returns `payMonth`. If the class month is locked: 409 `period_locked` without a note; with a note the amount goes to the next open month | teaching.approve |
+| GET | /v1/pay-periods/:month | Lock status, unreviewed records, open corrections, per-teacher totals | compensation.read_all |
+| POST | /v1/pay-periods/:month/lock | `{acknowledgeUnreviewed?, note?}`; only after the month ends (409 `month_not_over`); 409 `unreviewed_records` unless acknowledged with a note; repeat → `replayed` | payroll.manage |
+| GET | /v1/pay-periods/:month/export.xlsx | Excel: summary, approved classes, adjustments, payments | payroll.manage |
+| POST | /v1/pay-adjustments | `{teacherId, payMonth, relatesToMonth?, teachingSessionId?, amountCents (±), minutes, reason}`; payMonth must be open | payroll.manage |
+| POST | /v1/pay-disbursements | `{teacherId, month, grossCents, withheldCents, paidOn, method, reference?, idempotencyKey}`; month must be locked; cannot exceed outstanding | payroll.manage |
+| POST | /v1/pay-disbursements/:id/reverse | `{reason}`; adds a negative row; repeat → `replayed` | payroll.manage |
+| GET | /v1/teachers/:id/pay-dashboard?year= | Monthly planned/delivered/approved/pending/disputed/overtime minutes and money figures, with year totals | own (compensation.read_own) or compensation.read_all |
+| GET | /v1/teachers/:id/statements/:month | Statement (snapshot when locked, live draft otherwise) with lines, adjustments, payments, balance | same |
+| GET | /v1/teachers/:id/statements/:month/pdf | PDF statement (Albanian or English by the reader's language) | same |
+| GET/POST | /v1/pay-corrections | List (own, or all with read_all; `?status&month&teacherId`) / create `{month, teachingSessionId?, message}` | compensation.read_own to create |
+| POST | /v1/pay-corrections/:id/answer | `{status: resolved/declined, resolution}`; the teacher gets an in-app notice | payroll.manage |

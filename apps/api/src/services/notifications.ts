@@ -126,6 +126,14 @@ const BUILT_IN: Record<string, Record<Locale, { subject: string; body: string }>
     sq: { subject: 'Pagesë e kthyer', body: 'U kthye një pagesë prej {amount} për {child}.' },
     en: { subject: 'Payment reversed', body: 'A payment of {amount} for {child} was reversed.' },
   },
+  pay_statement_ready: {
+    sq: { subject: 'Pasqyra e pagës: {title}', body: 'Muaji {title} u mbyll dhe pasqyra juaj e pagës është gati. Hyni në aplikacion për ta parë ose shkarkuar.' },
+    en: { subject: 'Pay statement: {title}', body: 'The month {title} was closed and your pay statement is ready. Sign in to view or download it.' },
+  },
+  pay_correction_answered: {
+    sq: { subject: 'Përgjigje për kërkesën e korrigjimit ({title})', body: 'Kërkesa juaj për korrigjim për {title} mori përgjigje: {reason}' },
+    en: { subject: 'Answer to your correction request ({title})', body: 'Your correction request for {title} was answered: {reason}' },
+  },
   escalation: {
     sq: { subject: 'Pa përgjigje: {child}', body: 'Njoftimi "{event}" për {child} nuk është lexuar nga asnjë kujdestar pas {minutes} minutash.' },
     en: { subject: 'No response: {child}', body: 'No guardian has read the "{event}" alert for {child} after {minutes} minutes.' },
@@ -142,6 +150,7 @@ const EVENT_MAP: Record<string, string> = {
   campus_unconfirmed: 'campus_unconfirmed', campus_unconfirmed_staff: 'campus_unconfirmed_staff',
   school_event: 'school_event', emergency: 'emergency', daily_report: 'daily_report',
   grade_published: 'grade_published', grade_corrected: 'grade_corrected', homework_assigned: 'homework_assigned', test_scheduled: 'test_scheduled',
+  pay_statement_ready: 'pay_statement_ready', pay_correction_answered: 'pay_correction_answered',
 };
 
 // ------------------------------------------------------------------ rules, templates, preferences
@@ -169,7 +178,7 @@ export async function saveRule(db: Db, p: Principal, input: NotificationRuleInpu
   const def = EVENT_BY_TYPE.get(input.eventType)!;
   // In-app delivery is the authenticated record; a rule can turn the event off, but not remove the inbox copy.
   const channels = [...new Set<Channel>(['in_app', ...input.channels])];
-  if (def.audience === 'managers' && channels.includes('sms')) throw badRequest('sms_staff', 'SMS is for guardians only');
+  if (def.audience !== 'guardians' && channels.includes('sms')) throw badRequest('sms_staff', 'SMS is for guardians only');
   await db.query(
     `INSERT INTO notification_rules (org_id, event_type, channels, urgency, enabled, escalate_after_minutes, updated_by, updated_at)
      VALUES ($1, $2, $3, $4, $5, $6, $7, now())
@@ -311,6 +320,18 @@ async function managerRecipients(db: Db, campusId: string | null): Promise<Recip
   return rows.map((r) => ({ userId: r.id, locale: r.locale === 'en' ? 'en' : 'sq', email: r.email, phone: r.phone, blocked: null, prefs: { email: true, whatsapp: true, sms: false } }));
 }
 
+/** One active member of this school (the payload names them). */
+async function staffRecipient(db: Db, userId: string | null): Promise<Recipient[]> {
+  if (!userId) return [];
+  const rows = await many(
+    db,
+    `SELECT DISTINCT u.id, u.locale, u.email, u.phone FROM memberships m JOIN users u ON u.id = m.user_id
+     WHERE m.status = 'active' AND u.id = $1`,
+    [userId],
+  );
+  return rows.map((r) => ({ userId: r.id, locale: r.locale === 'en' ? 'en' : 'sq', email: r.email, phone: r.phone, blocked: null, prefs: { email: true, whatsapp: false, sms: false } }));
+}
+
 async function templateFor(db: Db, eventType: string, locale: Locale) {
   const c = await maybeOne(db, `SELECT subject, body, whatsapp_template FROM notification_templates WHERE event_type = $1 AND locale = $2`, [eventType, locale]);
   const b = BUILT_IN[eventType]![locale];
@@ -377,7 +398,9 @@ async function fanOut(db: Db, orgId: string, eventType: string, key: string, pay
   const recipients = rule.audience === 'guardians'
     ? (payload.audienceAll ? await broadcastGuardianRecipients(db, (payload.campusId as string | null) ?? null)
       : studentId ? await guardianRecipients(db, studentId, eventType) : [])
-    : await managerRecipients(db, ctx?.campus_id ?? null);
+    : rule.audience === 'staff'
+      ? await staffRecipient(db, (payload.recipientUserId as string | undefined) ?? null)
+      : await managerRecipients(db, ctx?.campus_id ?? null);
   const tz = ctx?.timezone ?? 'Europe/Belgrade';
   const at = (payload.at as string | undefined) ?? (eventType === 'session_missed' ? ctx?.starts_at?.toISOString() : undefined) ?? now.toISOString();
   for (const r of recipients) {
