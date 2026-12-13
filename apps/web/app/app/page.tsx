@@ -17,6 +17,7 @@ export default function AppHome() {
       : can("students.write") ? "/app/students"
       : can("learning.submit") ? "/app/student"
       : can("timeline.read_linked") ? "/app/guardian"
+      : can("careers.employer") ? "/app/employer"
       : "/app/inbox";
     router.replace(target);
   }, [can, me, router]);

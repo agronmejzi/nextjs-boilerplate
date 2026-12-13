@@ -3,7 +3,7 @@
  * hide actions. Record-level scoping (own sessions, linked children, own pay)
  * is enforced additionally in services and by row-level security.
  */
-export const ROLES = ['org_admin', 'manager', 'teacher', 'finance', 'guardian', 'student', 'support'] as const;
+export const ROLES = ['org_admin', 'manager', 'teacher', 'finance', 'guardian', 'student', 'support', 'employer'] as const;
 export type Role = (typeof ROLES)[number];
 
 export const PERMISSIONS = [
@@ -88,14 +88,21 @@ export const PERMISSIONS = [
   'transport.manage',
   /** Wallet point of sale, refunds, limits, mode and reconciliation (requirement 41). */
   'wallet.manage',
+  /** Verify employers, oversee vacancies and applications, placement reporting (requirement 45). */
+  'careers.manage',
+  /** Employer accounts: own profile, vacancies and the applications sent to them, nothing else (requirement 45). */
+  'careers.employer',
+  /** Students: career profile, vacancies, applications and voluntary credential sharing (requirement 45). */
+  'careers.apply',
 ] as const;
 export type Permission = (typeof PERMISSIONS)[number];
 
 const ALL = [...PERMISSIONS];
 
 export const ROLE_PERMISSIONS: Record<Role, readonly Permission[]> = {
-  org_admin: ALL.filter((p) => !['sessions.operate_own', 'attendance.confirm_own', 'timeline.read_linked', 'compensation.read_own', 'learning.teach', 'learning.submit'].includes(p)),
+  org_admin: ALL.filter((p) => !['sessions.operate_own', 'attendance.confirm_own', 'timeline.read_linked', 'compensation.read_own', 'learning.teach', 'learning.submit', 'careers.employer', 'careers.apply'].includes(p)),
   manager: [
+    'careers.manage',
     'transport.manage',
     'admissions.manage',
     'support.manage',
@@ -125,7 +132,9 @@ export const ROLE_PERMISSIONS: Record<Role, readonly Permission[]> = {
   teacher: ['groups.read', 'schedule.read', 'sessions.operate_own', 'attendance.confirm_own', 'compensation.read_own', 'learning.teach', 'leave.request', 'tasks.use', 'quality.participate'],
   finance: ['wallet.manage', 'students.read', 'groups.read', 'finance.read', 'finance.write', 'compensation.read_all', 'compensation.rates.write', 'assistant.use', 'payroll.manage', 'leave.request', 'tasks.use', 'quality.participate'],
   guardian: ['timeline.read_linked', 'quality.participate'],
-  student: ['timeline.read_linked', 'learning.submit', 'quality.participate'],
+  student: ['timeline.read_linked', 'learning.submit', 'quality.participate', 'careers.apply'],
+  /** External employer contacts invited by the school (requirement 45). Limited to /v1/careers/employer in authenticate(). */
+  employer: ['careers.employer'],
   /**
    * Platform support staff inside a school, only through an approved,
    * time-limited grant (requirement 10). Read-only and audited per request.

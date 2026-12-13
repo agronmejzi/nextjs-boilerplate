@@ -498,3 +498,31 @@ Events `transport_boarded`, `transport_dropped`, `transport_approaching`, `trans
 | POST | /v1/wallets/:studentId/topups | Guardian only: `{ amountCents, idempotencyKey }` -> `{ simulated: true, balanceCents }` |
 
 Events `wallet_activity`, `wallet_low_balance` (guardians).
+
+### Career center (45)
+
+| Method | Path | Notes |
+|---|---|---|
+| GET, POST | /v1/careers/employers | careers.manage. POST `{ name, registrationNo, sector, website?, description, contactName, contactEmail }` (pending); 409 `employer_exists|contact_is_member|contact_in_use` |
+| POST | /v1/careers/employers/:id/verify | `{ note }`: activates and invites the contact |
+| POST | /v1/careers/employers/:id/suspend | `{ reason }`: closes vacancies, revokes employer memberships |
+| GET | /v1/careers/admin/vacancies, /admin/applications | Oversight |
+| GET | /v1/careers/admin/vacancies/:id/matches | Staff-only skills suggestions |
+| POST | /v1/careers/admin/vacancies/:id/close | `{ reason }` |
+| GET | /v1/careers/admin/placements?from=&to= | Totals and per-program placement report |
+| GET | /v1/careers/employer | Employer: own profile and vacancies (the only area an employer account can reach) |
+| POST | /v1/careers/employer/vacancies | `{ kind, title, description, location, skills[], minAge, closesOn, paid, hoursPerWeek? }`; 409 `employer_not_verified` |
+| POST | /v1/careers/employer/vacancies/:id/close | |
+| GET | /v1/careers/employer/vacancies/:id/applications | Snapshots only |
+| POST | /v1/careers/employer/applications/:id/status | `{ status: reviewing|interview|offered|hired|rejected, note?, startDate? }`; 409 `invalid_transition` |
+| GET, PUT | /v1/careers/profile | Student CV |
+| GET | /v1/careers/vacancies | Student: open vacancies with `match`, `eligible`, `needsGuardian`, `myStatus` |
+| GET | /v1/careers/credentials | Student's valid certificates with verification links |
+| POST | /v1/careers/vacancies/:id/apply | `{ coverNote, credentialIds[] }` -> `{ status: submitted|awaiting_guardian }`; 409 `below_min_age|already_applied` |
+| GET | /v1/careers/applications | Student's applications |
+| POST | /v1/careers/applications/:id/withdraw | |
+| GET | /v1/careers/consents | Guardian: pending consents for own children |
+| POST | /v1/careers/consents/:id | `{ decision: approve|decline, note? }` |
+
+Employer-only accounts get 403 `employer_scope` on every other path. Events `career_consent_needed` (guardians), `career_application` (employer contacts), `career_status` (the student).
+

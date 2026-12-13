@@ -52,6 +52,10 @@ const NAV: { href: string; label: MessageKey; perm: Permission; module?: string 
   { href: "/app/my-transport", label: "nav.myTransport", perm: "timeline.read_linked", module: "transport" },
   { href: "/app/wallet", label: "nav.wallet", perm: "wallet.manage" },
   { href: "/app/my-wallet", label: "nav.myWallet", perm: "timeline.read_linked" },
+  { href: "/app/careers", label: "nav.careers", perm: "careers.manage", module: "careers" },
+  { href: "/app/employer", label: "nav.employer", perm: "careers.employer", module: "careers" },
+  { href: "/app/my-career", label: "nav.myCareer", perm: "careers.apply", module: "careers" },
+  { href: "/app/career-consents", label: "nav.careerConsents", perm: "timeline.read_linked", module: "careers" },
   { href: "/app/notifications", label: "nav.notifyCenter", perm: "notifications.read_all" },
   { href: "/app/announcements", label: "nav.announcements", perm: "announcements.write" },
 ];
@@ -81,7 +85,7 @@ export function AppShell({ children }: { children: ReactNode }) {
   const items = [
     ...NAV.filter((n, i) => can(n.perm) && (!n.module || hasModule(n.module)) && NAV.findIndex((x) => x.href === n.href && can(x.perm)) === i)
       // Students share the linked-timeline permission but have no children of their own.
-      .filter((n) => (n.href !== "/app/guardian" && n.href !== "/app/my-transport" && n.href !== "/app/my-wallet") || roles.includes("guardian")),
+      .filter((n) => (n.href !== "/app/guardian" && n.href !== "/app/my-transport" && n.href !== "/app/my-wallet" && n.href !== "/app/career-consents") || roles.includes("guardian")),
     ...(me.memberships.length ? [{ href: "/app/inbox", label: "nav.inbox" as MessageKey }] : []),
     ...(me.isPlatformAdmin ? [{ href: "/app/platform", label: "nav.platform" as MessageKey }, { href: "/app/platform/billing", label: "nav.platformBilling" as MessageKey }] : []),
     { href: "/app/security", label: "nav.security" as MessageKey },

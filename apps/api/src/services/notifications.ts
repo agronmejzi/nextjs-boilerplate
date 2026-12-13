@@ -236,6 +236,18 @@ const BUILT_IN: Record<string, Record<Locale, { subject: string; body: string }>
     sq: { subject: 'Kontroll: nxënës pa zbritje të regjistruar', body: 'Udhëtimi {title} përfundoi me {reason} nxënës që hipën por pa zbritje të regjistruar. Kontrolloni autobusin menjëherë.' },
     en: { subject: 'Check: riders without a drop-off', body: 'The {title} trip ended with {reason} riders who boarded but have no recorded drop-off. Check the bus now.' },
   },
+  career_consent_needed: {
+    sq: { subject: 'Pëlqimi juaj: {child} dëshiron të aplikojë', body: '{child} dëshiron të aplikojë për {title}. Punëdhënësi nuk sheh asgjë pa pëlqimin tuaj. Hapeni te Karriera për ta lejuar ose refuzuar.' },
+    en: { subject: 'Your consent: {child} wants to apply', body: '{child} wants to apply for {title}. The employer sees nothing without your consent. Open Careers to allow or decline.' },
+  },
+  career_application: {
+    sq: { subject: 'Aplikim i ri: {title}', body: 'Keni një aplikim të ri për {title}. Hapeni te Qendra e karrierës.' },
+    en: { subject: 'New application: {title}', body: 'You have a new application for {title}. Open it in the career center.' },
+  },
+  career_status: {
+    sq: { subject: 'Aplikimi juaj: {title}', body: 'Gjendja e aplikimit tuaj për {title} ndryshoi: {reason}. Hapeni te Karriera.' },
+    en: { subject: 'Your application: {title}', body: 'The status of your application for {title} changed: {reason}. Open Careers.' },
+  },
   wallet_activity: {
     sq: { subject: 'Portofoli i {child}: {amount}', body: 'Lëvizje në portofolin e {child} (SIMULIM, pa para reale): {amount}, {title}, {reason}.' },
     en: { subject: '{child} wallet: {amount}', body: 'Activity in {child}\'s wallet (SIMULATED, no real money): {amount}, {title}, {reason}.' },
@@ -276,7 +288,7 @@ const EVENT_MAP: Record<string, string> = {
   hr_reminder: 'hr_reminder', hr_case_update: 'hr_case_update', teaching_reminder: 'teaching_reminder',
   lead_assigned: 'lead_assigned', lead_task_due: 'lead_task_due', enrollment_confirmed: 'enrollment_confirmed', application_review: 'application_review', certificate_expiring: 'certificate_expiring', inventory_alerts: 'inventory_alerts',
   task_assigned: 'task_assigned', task_comment: 'task_comment', task_overdue: 'task_overdue', tasks_weekly_report: 'tasks_weekly_report',
-  morning_report: 'morning_report', subscription_invoice: 'subscription_invoice', transport_boarded: 'transport_boarded', transport_dropped: 'transport_dropped', transport_approaching: 'transport_approaching', transport_cancelled: 'transport_cancelled', transport_not_alighted: 'transport_not_alighted', wallet_activity: 'wallet_activity', wallet_low_balance: 'wallet_low_balance', subscription_status: 'subscription_status', survey_open: 'survey_open', feedback_update: 'feedback_update', feedback_received: 'feedback_received',
+  morning_report: 'morning_report', subscription_invoice: 'subscription_invoice', transport_boarded: 'transport_boarded', transport_dropped: 'transport_dropped', transport_approaching: 'transport_approaching', transport_cancelled: 'transport_cancelled', transport_not_alighted: 'transport_not_alighted', career_consent_needed: 'career_consent_needed', career_application: 'career_application', career_status: 'career_status', wallet_activity: 'wallet_activity', wallet_low_balance: 'wallet_low_balance', subscription_status: 'subscription_status', survey_open: 'survey_open', feedback_update: 'feedback_update', feedback_received: 'feedback_received',
   leave_requested: 'leave_requested', leave_decided: 'leave_decided', substitution_offer: 'substitution_offer', substitute_assigned: 'substitute_assigned',
 };
 

@@ -10,7 +10,8 @@
  */
 import pg from 'pg';
 import { END_OF_COURSE_QUESTIONS, enabledModules, grossEarningCents, periodEnd } from '@edu/shared';
-import type { SeedIds } from './seed';
+import { DEMO_PASSWORD, type SeedIds } from './seed';
+import { hashPassword } from './auth';
 import type { Db } from './db';
 import { ensureLeaveTypes } from './services/hr';
 import { ensureScales } from './services/learning';
@@ -381,6 +382,25 @@ export async function seedHistory(adminUrl: string, ids: SeedIds, today = new Da
       await client.query(
         `INSERT INTO wallet_settings (org_id, student_id, daily_limit_cents, category_limits, blocked_categories, low_balance_cents, updated_by, updated_at)
          VALUES ($1, $2, 500, '{}'::jsonb, '{excursion}', 500, $3, now())`, [ids.orgA, ids.studentElira, ids.users.guardian]);
+    }
+    // Career center (45), DEMO: one verified employer with a login (employer@scantech.test), one awaiting verification,
+    // an internship open from 15 and a job from 18. Elira has a short CV so the match shows.
+    {
+      const mkEmp = async (name: string, reg: string, sector: string, verified: boolean) => (await client.query(
+        `INSERT INTO career_employers (org_id, name, registration_no, sector, description, status, verification_note, verified_by, verified_at, created_by, created_at)
+         VALUES ($1, $2, $3, $4, 'Biznes DEMO për pilotin', $5, $6, $7, $8, $7, now() - interval '20 days') RETURNING id`,
+        [ids.orgA, name, reg, sector, verified ? 'verified' : 'pending', verified ? 'ARBK: biznes aktiv (DEMO)' : null, ids.users.manager, verified ? new Date(Date.now() - 15 * 86_400_000) : null])).rows[0].id as string;
+      const kodi = await mkEmp('Kodi Labs (DEMO)', '810000001', 'Software', true);
+      await mkEmp('Dizajn Studio (DEMO)', '810000002', 'Dizajn', false);
+      const u = (await client.query(`INSERT INTO users (email, full_name, password_hash) VALUES ('employer@scantech.test', 'Besa Kodra', $1) RETURNING id`, [await hashPassword(DEMO_PASSWORD)])).rows[0].id;
+      await client.query(`INSERT INTO memberships (org_id, user_id, role) VALUES ($1, $2, 'employer')`, [ids.orgA, u]);
+      await client.query(`INSERT INTO career_employer_users (org_id, employer_id, user_id) VALUES ($1, $2, $3)`, [ids.orgA, kodi, u]);
+      const vac = `INSERT INTO career_vacancies (org_id, employer_id, kind, title, description, location, skills, min_age, paid, hours_per_week, closes_on, created_by, created_at)
+                   VALUES ($1, $2, $3, $4, $5, 'Prishtinë', $6, $7, $8, $9, (now() + interval '45 days')::date, $10, now() - interval '10 days')`;
+      await client.query(vac, [ids.orgA, kodi, 'internship', 'Praktikë verore në Python (DEMO)', 'Katër javë me mentor në ekipin e automatizimit. Përshtatet për nxënës që kanë përfunduar Python Fillestar.', ['Python', 'Git', 'HTML'], 15, true, 20, u]);
+      await client.query(vac, [ids.orgA, kodi, 'job', 'Zhvillues/e junior web (DEMO)', 'Punë me orar të plotë në ekipin web.', ['JavaScript', 'HTML', 'CSS'], 18, true, 40, u]);
+      await client.query(`INSERT INTO career_profiles (org_id, student_id, headline, summary, skills, languages, experience, updated_at)
+        VALUES ($1, $2, 'Nxënëse e programimit', 'Më pëlqen të ndërtoj faqe të vogla dhe skripta.', '{Python,HTML}', '{Shqip,Anglisht}', '[]', now())`, [ids.orgA, ids.studentElira]);
     }
     await client.query('COMMIT');
   } catch (err) {

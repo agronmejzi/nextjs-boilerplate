@@ -407,3 +407,14 @@ without changing the ledger. Balances are sums of an append-only ledger; refunds
 Purchases take a per-student advisory lock before reading the balance and limits, so concurrent tills cannot overspend.
 Only guardians fund wallets (no staff top-ups, to avoid cash handling outside finance), and limits are the guardian's
 decision; finance can also edit them for support cases, with an audit entry.
+
+**D-051 Career center: employers are confined, students decide what is shared, guardians decide for minors.** Employers
+are external people, so they get their own role whose only permission is `careers.employer`, and `authenticate()` also
+refuses every path outside `/v1/careers/employer` (and account basics) for an employer-only account. That second gate
+means a future route that forgets a permission check still cannot leak school data to an employer. An application
+stores a frozen snapshot of what the student chose to send (CV, cover note, chosen certificates with public
+verification links); employers read only that snapshot and there is no endpoint to list or search students. For students
+under 18 the snapshot is created only when a verified guardian consents, so nothing reaches the employer before. Staff
+register and verify employers (verification note required); contacts get an account invitation only after verification,
+and school members cannot double as employer contacts. Skills matching is a simple share of the vacancy's skills,
+shown to the student and, as a suggestion list, to staff only.

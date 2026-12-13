@@ -96,6 +96,8 @@ declare module 'fastify' {
  * header is only a selector: it is honoured only when the user holds an active
  * membership in that organization (never trusted on its own).
  */
+const EMPLOYER_PATHS = ['/v1/careers/employer', '/v1/me', '/v1/auth', '/v1/notifications'];
+
 export async function authenticate(req: FastifyRequest, database: Database, clock: Clock): Promise<Principal> {
   const requestedOrg = (req.headers['x-org-id'] as string | undefined) ?? null;
 
@@ -138,6 +140,12 @@ export async function authenticate(req: FastifyRequest, database: Database, cloc
     if (module) {
       const on = await db.query(`SELECT 1 FROM subscriptions WHERE $1 = ANY(enabled_modules)`, [module]);
       if (!on.rowCount) throw new ApiError(403, 'module_not_enabled', 'This module is not part of the school\'s subscription', { module });
+    }
+    // Employer accounts (requirement 45) are external: whatever permissions a route checks, they reach only their own
+    // career area and account basics, so a forgotten check elsewhere cannot expose school records to them.
+    if (chosen.roles.every((r) => r === 'employer')) {
+      const path = req.url.split('?')[0]!;
+      if (!EMPLOYER_PATHS.some((x) => path === x || path.startsWith(`${x}/`))) throw new ApiError(403, 'employer_scope', 'Employer accounts can use only the career center');
     }
     if (supportGrantId) {
       // Every request made under a support grant is recorded in the school's own audit log.
