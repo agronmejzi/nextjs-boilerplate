@@ -113,6 +113,25 @@ export const CreateRateVersionInput = z.object({
   effectiveFrom: isoDate,
 });
 
+export const ClosureInput = z
+  .object({
+    title: z.string().trim().min(2).max(200),
+    startsOn: isoDate,
+    endsOn: isoDate,
+    campusId: uuid.optional(),
+  })
+  .refine((v) => v.startsOn <= v.endsOn, { message: 'endsOn must not be before startsOn', path: ['endsOn'] });
+
+export const MoveOccurrenceInput = z
+  .object({
+    localDate: isoDate,
+    startTime: localTime,
+    endTime: localTime,
+    roomId: uuid.optional(),
+    reason: z.string().trim().min(3).max(500),
+  })
+  .refine((v) => v.startTime < v.endTime, { message: 'endTime must be after startTime', path: ['endTime'] });
+
 export const OnboardOrganizationInput = z.object({
   slug: z.string().regex(/^[a-z0-9-]{2,40}$/),
   name: z.string().trim().min(2).max(200),

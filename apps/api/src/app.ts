@@ -24,6 +24,7 @@ import * as finance from './services/finance';
 import * as compensation from './services/compensation';
 import * as notifications from './services/notifications';
 import { registerPlatformRoutes } from './routes/platform';
+import * as calendar from './services/calendar';
 
 export interface AppOptions {
   database: Database;
@@ -287,6 +288,53 @@ export async function buildApp(opts: AppOptions): Promise<FastifyInstance> {
       if (o.teacherId !== p.teacherId && !hasPermission(p, 'sessions.read_all') && !hasPermission(p, 'schedule.write')) throw forbidden();
       return o;
     });
+  });
+
+  // ------------------------------------------------------------ calendar, closures, single-class changes
+  app.get('/v1/calendar/closures', async (req) => {
+    const p = await auth(req);
+    requirePermission(p, 'schedule.read');
+    return tenant(p, (db) => calendar.listClosures(db));
+  });
+
+  app.post('/v1/calendar/closures/preview', async (req) => {
+    const p = await auth(req);
+    requirePermission(p, 'schedule.write');
+    const input = parse(S.ClosureInput, req.body);
+    return tenant(p, (db) => calendar.previewClosure(db, input));
+  });
+
+  app.post('/v1/calendar/closures', async (req, reply) => {
+    const p = await auth(req);
+    requirePermission(p, 'schedule.write');
+    const input = parse(S.ClosureInput, req.body);
+    return reply.status(201).send(await tenant(p, (db) => calendar.applyClosure(db, p, input)));
+  });
+
+  app.post('/v1/occurrences/:id/reschedule', async (req) => {
+    const p = await auth(req);
+    requirePermission(p, 'schedule.write');
+    const input = parse(S.MoveOccurrenceInput, req.body);
+    return tenant(p, (db) => calendar.rescheduleOccurrence(db, p, S.uuid.parse((req.params as { id: string }).id), input));
+  });
+
+  app.get('/v1/occurrences/:id/makeup-options', async (req) => {
+    const p = await auth(req);
+    requirePermission(p, 'schedule.write');
+    return tenant(p, (db) => calendar.proposeMakeup(db, S.uuid.parse((req.params as { id: string }).id)));
+  });
+
+  app.post('/v1/occurrences/:id/makeup', async (req, reply) => {
+    const p = await auth(req);
+    requirePermission(p, 'schedule.write');
+    const input = parse(S.MoveOccurrenceInput, req.body);
+    return reply.status(201).send(await tenant(p, (db) => calendar.createMakeup(db, p, S.uuid.parse((req.params as { id: string }).id), input)));
+  });
+
+  app.get('/v1/occurrences/:id/history', async (req) => {
+    const p = await auth(req);
+    requirePermission(p, 'schedule.read');
+    return tenant(p, (db) => calendar.occurrenceHistory(db, S.uuid.parse((req.params as { id: string }).id)));
   });
 
   // ------------------------------------------------------------ teaching sessions

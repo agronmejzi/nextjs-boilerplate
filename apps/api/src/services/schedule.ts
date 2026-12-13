@@ -21,9 +21,21 @@ export async function detectConflicts(
   db: Db,
   input: CreateScheduleSeriesInput,
   timezone: string,
-): Promise<{ candidates: { local_date: string; starts_at: Date; ends_at: Date }[]; conflicts: ScheduleConflict[] }> {
+): Promise<{ candidates: { local_date: string; starts_at: Date; ends_at: Date }[]; conflicts: ScheduleConflict[]; skippedForClosure: string[] }> {
   const params = [input.effectiveFrom, input.effectiveTo, input.weekday, input.startTime, input.endTime, timezone];
-  const candidates = await many(db, CANDIDATES_SQL, params);
+  const all = await many(db, CANDIDATES_SQL, params);
+  // Dates inside a closure for this group's campus are not created (requirement 16).
+  const closed = new Set(
+    (await many<{ d: string }>(
+      db,
+      `SELECT to_char(c.local_date, 'YYYY-MM-DD') AS d FROM (${CANDIDATES_SQL}) c
+       JOIN groups g ON g.id = $7
+       WHERE EXISTS (SELECT 1 FROM calendar_events e WHERE e.kind = 'closure' AND c.local_date BETWEEN e.starts_on AND e.ends_on
+                     AND (e.campus_id IS NULL OR e.campus_id = g.campus_id))`,
+      [...params, input.groupId],
+    )).map((r) => r.d),
+  );
+  const candidates = all.filter((c) => !closed.has(c.local_date));
   const rows = await many(
     db,
     `WITH c AS (${CANDIDATES_SQL})
@@ -42,7 +54,7 @@ export async function detectConflicts(
     if (r.teacher_clash) conflicts.push({ ...base, kind: 'teacher', description: `${r.teacher_name} already teaches ${r.group_name}` });
     if (r.group_clash) conflicts.push({ ...base, kind: 'group', description: `Group ${r.group_name} already has a class` });
   }
-  return { candidates, conflicts };
+  return { candidates, conflicts, skippedForClosure: [...closed] };
 }
 
 async function loadRefs(db: Db, input: CreateScheduleSeriesInput) {
@@ -62,9 +74,10 @@ async function loadRefs(db: Db, input: CreateScheduleSeriesInput) {
 /** Preview before publication: the dates that would be created and any overlaps (requirement 02). */
 export async function previewSeries(db: Db, input: CreateScheduleSeriesInput) {
   const { timezone } = await loadRefs(db, input);
-  const { candidates, conflicts } = await detectConflicts(db, input, timezone);
+  const { candidates, conflicts, skippedForClosure } = await detectConflicts(db, input, timezone);
   return {
     timezone,
+    skippedForClosure,
     occurrences: candidates.map((c) => ({ localDate: c.local_date, startsAt: c.starts_at.toISOString(), endsAt: c.ends_at.toISOString() })),
     conflicts,
   };

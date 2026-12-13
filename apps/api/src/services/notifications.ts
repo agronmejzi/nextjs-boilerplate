@@ -31,6 +31,10 @@ const TEXT: Record<string, Record<Locale, (v: Record<string, string>) => { subje
     sq: (v) => ({ subject: `${v.child} mungon`, body: `Mësuesi shënoi ${v.child} si mungues në ${v.group} (${v.time}).` }),
     en: (v) => ({ subject: `${v.child} is absent`, body: `The teacher marked ${v.child} absent from ${v.group} (${v.time}).` }),
   },
+  class_cancelled: {
+    sq: (v) => ({ subject: `Ora u anulua: ${v.group}`, body: `Ora e grupit ${v.group} më ${v.time} u anulua (${v.reason}). Nuk do të shënohet mungesë.` }),
+    en: (v) => ({ subject: `Class cancelled: ${v.group}`, body: `The ${v.group} class on ${v.time} is cancelled (${v.reason}). No absence will be recorded.` }),
+  },
   payment_recorded: {
     sq: (v) => ({ subject: `Pagesa u regjistrua`, body: `U regjistrua një pagesë prej ${v.amount} për ${v.child}. Hyni në aplikacion për detaje.` }),
     en: (v) => ({ subject: `Payment recorded`, body: `A payment of ${v.amount} was recorded for ${v.child}. Sign in for details.` }),
@@ -73,7 +77,7 @@ async function processItem(db: Db, outboxId: number): Promise<void> {
         ? new Intl.NumberFormat(locale === 'sq' ? 'sq-AL' : 'en-GB', { style: 'currency', currency: 'EUR' }).format(Number(payload.amountCents) / 100)
         : '';
       const at = (payload.at as string | undefined) ?? item.created_at.toISOString();
-      const text = template[locale]({ child: ctx?.child ?? '', group: ctx?.group ?? '', room: ctx?.room ?? '', time: fmtTime(at, ctx?.timezone ?? 'Europe/Belgrade', locale), amount });
+      const text = template[locale]({ child: ctx?.child ?? '', group: ctx?.group ?? '', room: ctx?.room ?? '', time: fmtTime(at, ctx?.timezone ?? 'Europe/Belgrade', locale), amount, reason: String(payload.reason ?? '') });
       const suppressed = r.status !== 'verified' ? 'guardian_link_revoked' : !r.receives_alerts ? 'alerts_disabled' : null;
       for (const channel of CHANNELS) {
         await db.query(

@@ -13,6 +13,7 @@ const APPEND_ONLY = [
   'teaching_earnings',
   'teaching_session_events',
   'timeline_events',
+  'occurrence_changes',
 ];
 
 /** Reachable only through SECURITY DEFINER functions that re-check the caller. */

@@ -223,6 +223,16 @@ const sq = {
   'support.status.pending': 'Në pritje',
   'support.status.active': 'Aktive',
   'support.status.revoked': 'E revokuar',
+  'closure.title': 'Mbyllja e shkollës',
+  'closure.name': 'Arsyeja (p.sh. festë zyrtare)',
+  'closure.preview': 'Shiko orët e prekura',
+  'closure.apply': 'Anulo orët dhe njofto',
+  'closure.affected': 'orë do të anulohen',
+  'closure.students': 'studentë të prekur',
+  'closure.noAbsence': 'Orët e anuluara nuk krijojnë mungesa. Historia ruhet.',
+  'makeup.propose': 'Propozo orë zëvendësuese',
+  'makeup.create': 'Krijo orën zëvendësuese',
+  'state.cancelled': 'Anuluar',
 };
 
 export type MessageKey = keyof typeof sq;
@@ -444,6 +454,16 @@ const en: Record<MessageKey, string> = {
   'support.status.pending': 'Pending',
   'support.status.active': 'Active',
   'support.status.revoked': 'Revoked',
+  'closure.title': 'School closure',
+  'closure.name': 'Reason (e.g. public holiday)',
+  'closure.preview': 'Preview affected classes',
+  'closure.apply': 'Cancel classes and notify',
+  'closure.affected': 'classes will be cancelled',
+  'closure.students': 'students affected',
+  'closure.noAbsence': 'Cancelled classes never create absences. History is kept.',
+  'makeup.propose': 'Propose makeup class',
+  'makeup.create': 'Create makeup class',
+  'state.cancelled': 'Cancelled',
 };
 
 /** German: prepared, partially translated. Untranslated keys fall back to English. */

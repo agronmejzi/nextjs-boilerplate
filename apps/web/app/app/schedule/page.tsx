@@ -4,7 +4,9 @@ import { useState, type FormEvent } from "react";
 import type { Group, MessageKey, Occurrence, Room, ScheduleConflict, Teacher } from "@edu/shared";
 import { api, ApiRequestError } from "@/lib/api";
 import { useApi, useSession } from "@/lib/session";
+import type { Campus } from "@edu/shared";
 import { Badge, Button, Card, Empty, ErrorBox, Field, Input, Loading, PageTitle, Select, Table, useFormat } from "@/components/ui";
+import { ClosureCard, MakeupButton } from "@/components/closures";
 
 interface Preview { timezone: string; occurrences: { localDate: string; startsAt: string; endsAt: string }[]; conflicts: ScheduleConflict[] }
 
@@ -14,7 +16,7 @@ function isoWeekday(d: string) { const w = new Date(`${d}T00:00:00Z`).getUTCDay(
 
 export default function SchedulePage() {
   const { t } = useSession();
-  const catalog = useApi<{ groups: Group[]; rooms: Room[]; teachers: Teacher[] }>("/v1/catalog");
+  const catalog = useApi<{ groups: Group[]; rooms: Room[]; teachers: Teacher[]; campuses: Campus[] }>("/v1/catalog");
   const today = isoToday();
   const [weekStart, setWeekStart] = useState(today);
   const occ = useApi<Occurrence[]>(`/v1/occurrences?from=${weekStart}&to=${plusDays(weekStart, 6)}`);
@@ -26,6 +28,7 @@ export default function SchedulePage() {
         {catalog.loading && <Loading />}
         {catalog.error && <ErrorBox message={catalog.error} onRetry={catalog.reload} />}
         {catalog.data && <SeriesForm {...catalog.data} onPublished={occ.reload} />}
+        <div className="mt-4">{catalog.data && <ClosureCard campuses={catalog.data.campuses} onApplied={occ.reload} />}</div>
       </div>
       <div>
         <PageTitle>{t("schedule.title")}</PageTitle>
@@ -47,7 +50,13 @@ export default function SchedulePage() {
                   <td className="px-2 py-2">{o.groupName}</td>
                   <td className="px-2 py-2">{o.teacherName}</td>
                   <td className="px-2 py-2">{o.roomName}</td>
-                  <td className="px-2 py-2"><Badge tone={o.teaching?.state === "ended" ? "green" : o.teaching ? "blue" : "slate"}>{t(`state.${o.teaching?.state ?? "not_started"}` as MessageKey)}</Badge></td>
+                  <td className="px-2 py-2">
+                    {o.status === "cancelled" ? (
+                      <><Badge tone="red">{t("state.cancelled")}</Badge><MakeupButton occurrence={o} onDone={occ.reload} /></>
+                    ) : (
+                      <Badge tone={o.teaching?.state === "ended" ? "green" : o.teaching ? "blue" : "slate"}>{t(`state.${o.teaching?.state ?? "not_started"}` as MessageKey)}</Badge>
+                    )}
+                  </td>
                 </tr>
               ))}
             </Table>
