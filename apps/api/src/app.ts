@@ -29,6 +29,7 @@ import { registerLearningRoutes } from './routes/learning';
 import { registerAssistantRoutes } from './routes/assistant';
 import { registerPayrollRoutes } from './routes/payroll';
 import { registerHrRoutes } from './routes/hr';
+import { registerStaffAttendanceRoutes } from './routes/staff-attendance';
 import { redeemInvitation } from './services/invitations';
 import { decryptSecret, encryptSecret, newTotpSecret, otpauthUrl, verifyTotp } from './mfa';
 import * as calendar from './services/calendar';
@@ -879,6 +880,7 @@ export async function buildApp(opts: AppOptions): Promise<FastifyInstance> {
   registerAssistantRoutes(app, { database, clock, today });
   registerPayrollRoutes(app, { database, clock });
   registerHrRoutes(app, { database, clock, storage, today });
+  registerStaffAttendanceRoutes(app, { database, clock, today });
 
   return app;
 }

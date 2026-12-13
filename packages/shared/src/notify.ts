@@ -66,6 +66,10 @@ export const NOTIFICATION_EVENTS: EventDefinition[] = [
   // One staff member about their own pay (requirements 21, 22). In-app only by default: pay is personal.
   { type: 'pay_statement_ready', audience: 'staff', channels: ['in_app'], urgency: 'normal', escalateAfterMinutes: null, emitted: true, placeholders: ['title'] },
   { type: 'pay_correction_answered', audience: 'staff', channels: ['in_app'], urgency: 'normal', escalateAfterMinutes: null, emitted: true, placeholders: ['title', 'reason'] },
+  // HR reminders (requirement 31): names and dates only, never leave types or medical details.
+  { type: 'hr_reminder', audience: 'staff', channels: ['in_app'], urgency: 'normal', escalateAfterMinutes: null, emitted: true, placeholders: ['title', 'reason'] },
+  // Self-service cases (requirement 32): status changes reach the requester and the owner in-app.
+  { type: 'hr_case_update', audience: 'staff', channels: ['in_app'], urgency: 'normal', escalateAfterMinutes: null, emitted: true, placeholders: ['title'] },
   { type: 'payment_reversed', audience: 'managers', channels: STAFF, urgency: 'high', escalateAfterMinutes: null, emitted: true, placeholders: ['child', 'amount'] },
   { type: 'campus_unconfirmed_staff', audience: 'managers', channels: STAFF, urgency: 'high', escalateAfterMinutes: null, emitted: true, placeholders: ['child', 'group', 'time', 'campus', 'entered'] },
   { type: 'escalation', audience: 'managers', channels: STAFF, urgency: 'high', escalateAfterMinutes: null, emitted: true, placeholders: ['child', 'event', 'minutes'] },

@@ -11,3 +11,4 @@ export * from './learning';
 export * from './assistant';
 export * from './payroll';
 export * from './hr';
+export * from './staff-attendance';
