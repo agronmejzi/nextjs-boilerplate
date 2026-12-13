@@ -35,3 +35,14 @@ Errors: `{ "error": { "code", "message", "details?" } }` with 400 validation, 40
 | POST | /v1/webhooks/sandbox-payments | Sandbox card provider, HMAC-SHA256 in `x-sandbox-signature` | signature |
 | GET | /v1/notifications[?scope=all] | Local inbox (own; staff can see all incl. suppressed) | signed in / notifications.read_all |
 | GET | /v1/audit | Latest audit events | audit.read |
+| POST | /v1/auth/mfa/verify | Second sign-in step (`code`) | pending session |
+| POST | /v1/auth/mfa/enroll, /v1/auth/mfa/activate | Start TOTP enrollment / confirm with a code | signed in |
+| GET | /v1/auth/sessions; POST /v1/auth/sessions/:id/revoke | Own sessions | signed in |
+| GET | /v1/calendar/closures | Closures | schedule.read |
+| POST | /v1/calendar/closures/preview, /v1/calendar/closures | Impact preview / apply closure | schedule.write |
+| POST | /v1/occurrences/:id/reschedule | Move one class (409 with explanation on conflict) | schedule.write |
+| GET/POST | /v1/occurrences/:id/makeup-options, /v1/occurrences/:id/makeup | Makeup proposals / create | schedule.write |
+| GET | /v1/occurrences/:id/history | Change history | schedule.read |
+| GET/POST | /v1/platform/organizations; POST .../:id/suspend, .../reactivate | Institutions (aggregate) | platform admin + MFA |
+| POST | /v1/platform/support-requests; GET /v1/platform/audit | Request support access / platform audit | platform admin + MFA |
+| GET | /v1/support-requests; POST .../:id/approve, .../revoke | School controls support access | support.approve |

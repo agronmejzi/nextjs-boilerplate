@@ -62,3 +62,22 @@ a physical device or simulator in this environment.
 **D-014 Guardian accounts.** Adding a guardian creates (or reuses) a global user with no password and a
 `pending` link. Verification creates the guardian membership. Invitations and password setup are phase 2.
 Demo seeds set passwords.
+
+**D-015 Platform owner access model (phase 2).** Platform staff are global users in `platform_admins`
+(not reachable by the app role). Cross-tenant reads happen only through `SECURITY DEFINER` functions that
+re-check the caller and return aggregate counts. Reading a school's records needs a support grant that the
+school's administrator approves; it is read-only (`support` role), expires, can be revoked, and every request
+is written to the school's own audit log.
+
+**D-016 Suspension.** A suspended institution keeps its data; its memberships are ignored at sign-in and
+its webhooks are refused. Reactivation restores access. No data is deleted.
+
+**D-017 Closures and history.** Closures cancel occurrences (never delete). Moves update one occurrence and
+write an `occurrence_changes` row with before/after. Makeup classes are new occurrences linked by
+`makeup_for`. Cancelled classes cannot be started, so absences cannot be recorded for them.
+
+**D-018 MFA.** TOTP (RFC 6238, SHA-1, 30 s, 6 digits, ±1 step), implemented without dependencies and checked
+against the RFC test vector. Secrets are encrypted with AES-256-GCM using `MFA_ENCRYPTION_KEY`. Each code is
+accepted once. A password-only session for an MFA user is "pending" and can only call the verify endpoint.
+Activating MFA revokes the user's other sessions. Institutions can require MFA for administrators and finance
+(default on); the two demo institutions turn it off so the walkthrough stays short.

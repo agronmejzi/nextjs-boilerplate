@@ -1,6 +1,6 @@
 # Requirements matrix
 
-Updated: 2026-12-13, end of phase 1 session 1.
+Updated: 2026-12-13. Phase 1 complete; phase 2 in progress (10 core, 16, 02 single-class changes, MFA done).
 
 Status values: **Tested** (implemented with automated tests passing), **Implemented** (code exists, not yet
 covered by automated tests), **Simulated** (works against a sandbox or local stand-in), **Partial** (some
@@ -9,6 +9,7 @@ A feature is never marked done based on UI alone.
 
 Test files: `S` = `packages/shared/test/domain.test.ts`, `W` = `apps/api/test/first-workflow.test.ts`,
 `AB` = `apps/api/test/scenarios-ab.test.ts`, `EFGH` = `apps/api/test/scenarios-efgh.test.ts`,
+`H` = `apps/api/test/scenario-h.test.ts`, `P` = `apps/api/test/platform.test.ts`, `M` = `apps/api/test/mfa.test.ts`,
 `E2E` = `scripts/e2e-walkthrough.mjs` (browser).
 
 ## Acceptance scenarios
@@ -22,14 +23,14 @@ Test files: `S` = `packages/shared/test/domain.test.ts`, `W` = `apps/api/test/fi
 | E. Schedule creates no attendance; start before attendance; separate verified event; retries no duplicates | Tested (campus exit evidence: phase 2, req 13) | W, EFGH |
 | F. 300 - 100 - 80 = 120; repeated webhook no change; 20 reversal = 140; group profitability 200 / 1,050 / 52.5% | Tested (profitability as pure function; course view phase 4) | EFGH, S |
 | G. Sibling access only; revoke removes access and suppresses queued alerts; teacher salary privacy; cross-tenant ID/header | Tested (file downloads and AI not built yet) | EFGH |
-| H. Closures | Partial: occupied-room rescheduling fails with explanation (tested). Closures pending (phase 2, req 16) | EFGH |
+| H. Closing on a Friday cancels only affected occurrences, prevents false absences, preserves next Friday; rescheduling into an occupied room fails with explanation | Tested | H, EFGH |
 
 ## Requirements
 
 | # | Requirement | Status | Screens (web / mobile) | API operations | Permissions | Tests |
 |---|---|---|---|---|---|---|
 | 01 | Student records | Partial: unique IDs, create, duplicate detection, guardians (pending/verified/revoked, payer flag), states, enrollment history. Pending: photos, documents, contracts, emergency contacts, siblings view, adults/payers UX, spreadsheet import | /app/students, /app/students/[id] | GET/POST /v1/students, GET /v1/students/:id, POST /v1/students/:id/guardians, POST /v1/guardian-links/:id/verify, /revoke | students.read/write, guardians.verify | W, EFGH |
-| 02 | Timetable | Partial: weekly recurring series with effective dates, room/teacher/group overlap detection before publication, preview. Pending: day/month/year views, drag and drop, single-occurrence exceptions, campuses filter, affected-user preview | /app/schedule | POST /v1/schedule/series/preview, POST /v1/schedule/series, GET /v1/schedule/series, GET /v1/occurrences | schedule.read/write | W, EFGH |
+| 02 | Timetable | Partial: weekly recurring series with effective dates, room/teacher/group overlap detection before publication, preview, single-occurrence moves with conflict explanation and change history, closure dates skipped. Pending: day/month/year views, drag and drop, campus filter, affected-user preview before alerts | /app/schedule | POST /v1/schedule/series/preview, POST /v1/schedule/series, GET /v1/schedule/series, GET /v1/occurrences, POST /v1/occurrences/:id/reschedule, GET /v1/occurrences/:id/history | schedule.read/write | W, EFGH, H |
 | 03 | Fees and payments | Partial: invoice on enrollment, equal installments, cash/bank payments allocated to invoice, idempotency keys, reversals, sandbox card webhook (HMAC + dedupe), overpayment guard. Pending: receipts, scholarships, discounts, reminders, refunds, period reports, approval of sensitive adjustments | /app/finance, student page | GET /v1/invoices, GET /v1/invoices/:id, POST /v1/payments, POST /v1/payments/:id/reverse, POST /v1/webhooks/sandbox-payments | finance.read/write | W, EFGH |
 | 04 | Teacher management | Partial: teacher records, delivered hours from sessions. Pending: qualifications, subjects, availability, absences, substitutes | via schedule/approvals | GET /v1/catalog | | AB |
 | 05 | Classes, groups, programs | Partial: programs, groups, campus, capacity limit, fee; multiple courses per student. Pending: levels, modules, cohorts UI, waitlists, equipment, transfers | enrollment form | GET /v1/catalog, POST /v1/students/:id/enrollments | enrollments.write | W |
@@ -37,13 +38,13 @@ Test files: `S` = `packages/shared/test/domain.test.ts`, `W` = `apps/api/test/fi
 | 07 | Learning and assessment | Pending | | | | |
 | 08 | Mobile app by role | Partial: one Expo app, explicit school + role switching, teacher Today (start/pause/resume/end, attendance), guardian child switcher + timeline, offline/error states, secure token storage. Type-checked and Android-bundled; not yet run on a device. Pending: everything else in 08, deep links | apps/mobile | same API | per role | typecheck + bundle |
 | 09 | Notification rules | Partial: class start/end, attendance present/late/absent, payment recorded. Pending: configurable matrix, other events, escalation, manager alerts | /app/inbox | outbox worker | | W, EFGH |
-| 10 | Platform owner console | Pending (phase 2) | | | | |
+| 10 | Platform owner console | Partial: onboard, suspend, reactivate institutions (suspension blocks sign-in context and webhooks), aggregate metrics (counts only), platform audit log, support access only via school-approved, time-limited, read-only grants with per-request audit in the school's log, MFA mandatory for platform accounts. Pending: subscriptions, entitlements, usage, invoices, quotas, regions, currencies, languages, branding, custom domains | /app/platform, /app/support | GET/POST /v1/platform/organizations, POST .../:id/suspend, .../reactivate, POST /v1/platform/support-requests, GET /v1/platform/audit, GET /v1/support-requests, POST .../:id/approve, .../revoke | platform admin; support.approve (org admin) | P |
 | 11 | AI assistant | Pending (phase 2: read-only, after access-control tests) | | | | |
 | 12 | Real-time parent communication | Simulated: in-app + email + WhatsApp per enabled event, verified links only, dedupe, suppression on revoke. Pending: real providers, privacy settings UI, SMS | /app/inbox | GET /v1/notifications | | W, EFGH |
 | 13 | Campus attendance (RFID/NFC/QR) | Pending | | | | |
 | 14 | Student information center | Pending | | | | |
 | 15 | Teacher information center | Pending | | | | |
-| 16 | Shared calendar and closures | Pending | | | | |
+| 16 | Shared calendar and closures | Partial: closures by date range and campus with impact preview (classes, students, teachers, already-started), cancel only affected occurrences, no absences possible on cancelled classes, one guardian alert per child, makeup proposals and makeup classes linked to the original, history preserved. Pending: publishing events to departments/classes/roles, holidays/events UI, personal calendar sync | /app/schedule (closure card, makeup) | GET /v1/calendar/closures, POST /v1/calendar/closures/preview, POST /v1/calendar/closures, GET /v1/occurrences/:id/makeup-options, POST /v1/occurrences/:id/makeup | schedule.write | H |
 | 17 | Daily guardian report | Pending | | | | |
 | 18 | Notification control center | Partial: delivery log with simulated/suppressed status. Pending: templates admin, preferences, providers, costs, retries queue | /app/inbox (staff: all) | GET /v1/notifications?scope=all | notifications.read_all | EFGH |
 | 19 | Teaching time clock | Partial: start/pause/resume/end with server timestamps, actor, planned vs actual, unpaid breaks, attendance, invalid transitions and overlapping sessions blocked, idempotent actions, manual exception route. Pending: QR/location/network verification | /app/teacher, mobile Today | POST /v1/occurrences/:id/session-actions, GET /v1/teacher/today | sessions.operate_own | W, AB |
@@ -67,6 +68,7 @@ Test files: `S` = `packages/shared/test/domain.test.ts`, `W` = `apps/api/test/fi
 | Transactional outbox | Implemented, tested through notifications |
 | Webhook signatures + dedupe | Tested (sandbox) |
 | Audit trail for sensitive actions | Tested (W) |
-| Login rate limit, hashed tokens, session revocation (logout) | Implemented. MFA for privileged accounts: pending (phase 2) |
+| Login rate limit, hashed tokens, session list and revocation | Tested (M) |
+| MFA (TOTP) for privileged accounts | Tested (M): required for org_admin and finance when the institution requires it (default on for new institutions; off in demo seeds), always for platform accounts; secrets AES-256-GCM encrypted; codes single-use |
 | Albanian UI with English switch, German prepared | Implemented (web + mobile) |
 | Accessibility (labels, keyboard, contrast, states) | Implemented basics; formal audit pending (phase 5) |

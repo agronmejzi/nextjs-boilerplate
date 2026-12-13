@@ -3,7 +3,7 @@
 Multi-tenant education SaaS. Pilot institution: Scantech Academy, Kosovo.
 Product brief: the master specification (50 numbered requirements, 5 delivery phases).
 
-**Status: Phase 1 (foundation and first end-to-end workflow).** See
+**Status: Phase 1 complete; phase 2 in progress** (platform owner core, closures, MFA done). See
 [docs/REQUIREMENTS_MATRIX.md](docs/REQUIREMENTS_MATRIX.md) for what is implemented,
 tested, simulated and pending, and [docs/HANDOFF.md](docs/HANDOFF.md) for the next task.
 
@@ -55,6 +55,7 @@ Demo accounts (all synthetic, password `Demo1234!`):
 | Guardian (two siblings) | guardian@scantech.test |
 | Guardian (other family) | guardian2@scantech.test |
 | Second institution admin | admin@demo-two.test |
+| Platform owner (MFA on) | owner@platform.test, TOTP secret `JBSWY3DPEHPK3PXPJBSWY3DPEHPK3PXP` (synthetic, add to any authenticator app) |
 
 Step-by-step demo: [docs/DEMO.md](docs/DEMO.md).
 
@@ -66,7 +67,7 @@ pnpm typecheck
 pnpm e2e:walkthrough                  # drives the real web UI in headless Chrome (API + web must be running)
 ```
 
-The API tests cover the full first workflow and acceptance scenarios A, B, E, F, G and part of H.
+The API tests cover the full first workflow and acceptance scenarios A, B, E, F, G and H, plus platform owner access, MFA and sessions.
 
 ## What is simulated
 
