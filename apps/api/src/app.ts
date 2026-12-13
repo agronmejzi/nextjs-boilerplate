@@ -30,6 +30,7 @@ import { decryptSecret, encryptSecret, newTotpSecret, otpauthUrl, verifyTotp } f
 import * as calendar from './services/calendar';
 import * as records from './services/records';
 import { audit } from './services/audit';
+import { type MessagingProvider } from './messaging';
 import { LocalStorage, signFileLink, verifyFileLink, type ObjectStorage } from './storage';
 
 export interface AppOptions {
@@ -43,6 +44,8 @@ export interface AppOptions {
   storage?: ObjectStorage;
   /** HMAC secret for short-lived file links. */
   fileLinkSecret?: string;
+  /** Message provider (sandbox by default; nothing is really sent). */
+  messaging?: MessagingProvider;
 }
 
 function parse<T extends ZodTypeAny>(schema: T, data: unknown): z.infer<T> {
@@ -97,7 +100,10 @@ export async function buildApp(opts: AppOptions): Promise<FastifyInstance> {
 
   if (opts.inlineOutbox) {
     app.addHook('onResponse', async (req) => {
-      if (req.method !== 'GET') await notifications.drainOutbox(database).catch((e) => req.log.error(e));
+      if (req.method !== 'GET') {
+        await notifications.drainOutbox(database, clock.now()).catch((e) => req.log.error(e));
+        await notifications.deliverQueued(database, clock.now(), messaging).catch((e) => req.log.error(e));
+      }
     });
   }
 
@@ -107,6 +113,7 @@ export async function buildApp(opts: AppOptions): Promise<FastifyInstance> {
   };
   const tenant = <T>(p: Principal, fn: (db: import('./db').Db) => Promise<T>) => database.withTenant(tenantOf(p), fn);
   const today = () => localDate(clock.now());
+  const messaging = opts.messaging ?? notifications.defaultProvider;
   const storage = opts.storage ?? new LocalStorage(process.env.STORAGE_DIR ?? '.local-storage');
   const fileLinkSecret = opts.fileLinkSecret ?? process.env.FILE_LINK_SECRET ?? `dev-file-links:${opts.sandboxWebhookSecret}`;
 
@@ -591,13 +598,17 @@ export async function buildApp(opts: AppOptions): Promise<FastifyInstance> {
   });
 
   /** Sandbox card provider webhook: HMAC-SHA256 of the raw body in x-sandbox-signature. */
-  app.post('/v1/webhooks/sandbox-payments', async (req) => {
+  const verifySandboxSignature = (req: FastifyRequest) => {
     const raw = (req as FastifyRequest & { rawBody?: string }).rawBody ?? '';
     const sig = String(req.headers['x-sandbox-signature'] ?? '');
     const expected = createHmac('sha256', opts.sandboxWebhookSecret).update(raw).digest('hex');
     if (sig.length !== expected.length || !timingSafeEqual(Buffer.from(sig), Buffer.from(expected))) {
       throw new ApiError(401, 'invalid_signature', 'Webhook signature verification failed');
     }
+  };
+
+  app.post('/v1/webhooks/sandbox-payments', async (req) => {
+    verifySandboxSignature(req);
     const evt = parse(S.SandboxPaymentWebhook, req.body);
     const orgId = await database.withUser(null, async (db) => (await maybeOne(db, `SELECT resolve_org_id($1) AS id`, [evt.orgSlug]))?.id);
     if (!orgId) throw new ApiError(404, 'unknown_org', 'Unknown organization');
@@ -609,6 +620,93 @@ export async function buildApp(opts: AppOptions): Promise<FastifyInstance> {
     const p = await auth(req);
     const all = hasPermission(p, 'notifications.read_all') && (req.query as { scope?: string }).scope === 'all';
     return tenant(p, (db) => notifications.listNotifications(db, all ? null : p.userId, p.userId));
+  });
+
+  app.post('/v1/notifications/:id/read', async (req) => {
+    const p = await auth(req);
+    return tenant(p, (db) => notifications.markRead(db, p.userId, S.uuid.parse((req.params as { id: string }).id), clock.now()));
+  });
+
+  app.get('/v1/me/notification-preferences', async (req) => {
+    const p = await auth(req);
+    return tenant(p, (db) => notifications.getPreferences(db, p.userId));
+  });
+
+  app.post('/v1/me/notification-preferences', async (req) => {
+    const p = await auth(req);
+    const input = parse(S.NotificationPreferencesInput, req.body);
+    return tenant(p, (db) => notifications.savePreferences(db, p, input));
+  });
+
+  // ------------------------------------------------------------ notification control center (09, 18)
+  app.get('/v1/notification-rules', async (req) => {
+    const p = await auth(req);
+    requirePermission(p, 'notifications.read_all');
+    return tenant(p, (db) => notifications.effectiveRules(db));
+  });
+
+  app.post('/v1/notification-rules', async (req) => {
+    const p = await auth(req);
+    requirePermission(p, 'notifications.manage');
+    const input = parse(S.NotificationRuleInput, req.body);
+    return tenant(p, (db) => notifications.saveRule(db, p, input));
+  });
+
+  app.get('/v1/notification-templates', async (req) => {
+    const p = await auth(req);
+    requirePermission(p, 'notifications.read_all');
+    return tenant(p, (db) => notifications.effectiveTemplates(db));
+  });
+
+  app.post('/v1/notification-templates', async (req) => {
+    const p = await auth(req);
+    requirePermission(p, 'notifications.manage');
+    const input = parse(S.NotificationTemplateInput, req.body);
+    return tenant(p, (db) => notifications.saveTemplate(db, p, input));
+  });
+
+  app.post('/v1/notification-templates/reset', async (req) => {
+    const p = await auth(req);
+    requirePermission(p, 'notifications.manage');
+    const input = parse(S.NotificationTemplateInput.pick({ eventType: true, locale: true }), req.body);
+    await tenant(p, (db) => notifications.resetTemplate(db, p, input.eventType, input.locale));
+    return { ok: true };
+  });
+
+  app.get('/v1/notifications/log', async (req) => {
+    const p = await auth(req);
+    requirePermission(p, 'notifications.read_all');
+    const q = req.query as { status?: string; channel?: string };
+    return tenant(p, (db) => notifications.deliveryLog(db, p.userId, { status: q.status || undefined, channel: q.channel || undefined }));
+  });
+
+  app.get('/v1/notifications/summary', async (req) => {
+    const p = await auth(req);
+    requirePermission(p, 'notifications.read_all');
+    const q = req.query as { from?: string; to?: string };
+    const to = q.to ? S.isoDate.parse(q.to) : today();
+    const from = q.from ? S.isoDate.parse(q.from) : `${to.slice(0, 8)}01`;
+    return tenant(p, (db) => notifications.deliverySummary(db, from, to));
+  });
+
+  app.post('/v1/notifications/:id/retry', async (req) => {
+    const p = await auth(req);
+    requirePermission(p, 'notifications.manage');
+    return tenant(p, (db) => notifications.retry(db, p, S.uuid.parse((req.params as { id: string }).id)));
+  });
+
+  app.post('/v1/notifications/:id/correction', async (req, reply) => {
+    const p = await auth(req);
+    requirePermission(p, 'notifications.manage');
+    const input = parse(S.CorrectionInput, req.body);
+    return reply.status(201).send(await tenant(p, (db) => notifications.sendCorrection(db, p, S.uuid.parse((req.params as { id: string }).id), input.body, clock.now())));
+  });
+
+  /** Sandbox provider status callbacks (delivered / read / failed), signed like the payment webhook. */
+  app.post('/v1/webhooks/sandbox-messaging', async (req) => {
+    verifySandboxSignature(req);
+    const evt = parse(S.MessagingStatusWebhook, req.body);
+    return notifications.applyProviderStatus(database, evt);
   });
 
   app.get('/v1/audit', async (req) => {

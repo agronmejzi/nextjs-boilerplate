@@ -305,14 +305,58 @@ export interface NotificationView {
   id: string;
   recipientName: string;
   recipientUserId: string;
-  channel: 'in_app' | 'email' | 'whatsapp';
+  channel: 'in_app' | 'email' | 'whatsapp' | 'sms';
   eventType: string;
   subject: string;
   body: string;
-  status: 'simulated_sent' | 'suppressed';
+  status: 'queued' | 'sent' | 'delivered' | 'read' | 'failed' | 'suppressed';
   simulated: boolean;
   suppressedReason: string | null;
+  urgency: 'normal' | 'high' | 'emergency';
+  correctionOf: string | null;
   createdAt: string;
+}
+
+export interface DeliveryLogRow extends NotificationView {
+  address: string | null;
+  attempts: number;
+  lastError: string | null;
+  costCents: number;
+  sentAt: string | null;
+  deliveredAt: string | null;
+  readAt: string | null;
+  failedAt: string | null;
+}
+
+export interface NotificationRuleView {
+  eventType: string;
+  audience: 'guardians' | 'managers';
+  channels: ('in_app' | 'email' | 'whatsapp' | 'sms')[];
+  urgency: 'normal' | 'high' | 'emergency';
+  enabled: boolean;
+  escalateAfterMinutes: number | null;
+  emitted: boolean;
+  customized: boolean;
+}
+
+export interface NotificationTemplateView {
+  eventType: string;
+  locale: 'sq' | 'en';
+  subject: string;
+  body: string;
+  whatsappTemplate: string | null;
+  placeholders: string[];
+  customized: boolean;
+  version: number;
+}
+
+export interface DeliverySummary {
+  from: string;
+  to: string;
+  byChannel: { channel: string; status: string; count: number; costCents: number }[];
+  /** Sandbox estimates, not provider invoices. */
+  totalCostCents: number;
+  failedOpen: number;
 }
 
 export interface ApiErrorBody {

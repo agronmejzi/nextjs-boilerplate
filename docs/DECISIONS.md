@@ -94,3 +94,15 @@ match the file's signature (JPEG, PNG, PDF only). Files are never public: staff 
 row-level security and is served with `nosniff`, `no-store` and a sandbox CSP. Medical documents are hidden
 (not even listed) without `students.documents.sensitive`, which only administrators have by default.
 CSV import always previews first; error rows are never imported, possible duplicates only when confirmed.
+
+**D-021 Notification pipeline.** Outbox items fan out into one `notifications` row per recipient and channel
+(`queued` or `suppressed` with a reason), then a delivery step sends queued rows through a `MessagingProvider`.
+Only the sandbox provider exists: email/WhatsApp/SMS rows are `simulated`, in-app rows are really delivered.
+Transient errors retry after 1, 5 and 15 minutes, then the row is `failed` and appears in the failed-delivery
+queue; staff can retry or send a correction (a new row linked by `correction_of`; the original is never edited).
+Provider callbacks only move status forward (sent < delivered < read), are deduplicated per message and status,
+and resolve the tenant from the provider message id. Rules and templates are per school with code defaults, so
+new events work without data migrations. In-app is always on for every enabled event. WhatsApp/SMS need a phone
+on the user; without one they are suppressed with `no_phone`. Escalation: guardian alerts with an escalation time
+that nobody has read in time go to managers once. Costs are sandbox estimates (email 0, WhatsApp 2, SMS 5 cents),
+shown as estimates, not invoices. Notification rows take their creation time from the worker's clock.

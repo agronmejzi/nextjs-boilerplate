@@ -115,11 +115,12 @@ describe('first delivery workflow', () => {
     timeline = (await guardian.get(`/v1/students/${studentId}/timeline`)).body;
     expect(timeline.map((t: any) => t.type)).toEqual(['class_ended', 'class_resumed', 'class_paused', 'attendance_present', 'class_started']);
 
-    // Local inbox: simulated email + WhatsApp + in-app for start, attendance and end, clearly labelled.
+    // Inbox: in-app is really delivered; email and WhatsApp go through the sandbox and are labelled simulated.
     const inbox = (await guardian.get('/v1/notifications')).body.filter((n: any) => n.body.includes('Python Fillestar A') && n.subject.length);
     const forArta = inbox.filter((n: any) => n.subject.includes('Arta') || n.body.includes('Arta'));
     expect(forArta.length).toBeGreaterThan(0);
-    expect(inbox.every((n: any) => n.simulated === true && n.status === 'simulated_sent')).toBe(true);
+    expect(inbox.filter((n: any) => n.channel === 'in_app').every((n: any) => n.simulated === false && n.status === 'delivered')).toBe(true);
+    expect(inbox.filter((n: any) => n.channel !== 'in_app').every((n: any) => n.simulated === true && n.status === 'sent')).toBe(true);
     expect(new Set(inbox.map((n: any) => n.channel))).toEqual(new Set(['in_app', 'email', 'whatsapp']));
 
     // 9. Manager approves; the amount comes from the rate, not manual counting.

@@ -38,7 +38,7 @@ const TABLES = [
   'audit_events', 'notifications', 'outbox', 'payment_allocations', 'payments', 'invoice_installments', 'invoices',
   'teaching_earnings', 'rate_versions', 'timeline_events', 'attendance_records', 'teaching_session_events',
   'teaching_sessions', 'occurrences', 'schedule_series', 'enrollments', 'groups', 'programs', 'rooms', 'teachers',
-  'student_documents', 'student_contacts', 'password_setup_tokens', 'support_access_grants', 'platform_audit_events', 'platform_admins', 'guardian_links', 'students', 'org_counters', 'memberships', 'auth_sessions', 'users', 'campuses', 'organizations',
+  'messaging_status_events', 'notification_rules', 'notification_templates', 'notification_preferences', 'student_documents', 'student_contacts', 'password_setup_tokens', 'support_access_grants', 'platform_audit_events', 'platform_admins', 'guardian_links', 'students', 'org_counters', 'memberships', 'auth_sessions', 'users', 'campuses', 'organizations',
 ];
 
 export async function seed(adminUrl: string, opts: { truncate?: boolean } = {}): Promise<SeedIds> {
@@ -73,6 +73,9 @@ export async function seed(adminUrl: string, opts: { truncate?: boolean } = {}):
     await member(orgA, await mkUser('teacher2', 'teacher2@scantech.test', 'Vesa Bytyqi'), 'teacher');
     await member(orgA, await mkUser('guardian', 'guardian@scantech.test', 'Merita Berisha'), 'guardian');
     await member(orgA, await mkUser('guardian2', 'guardian2@scantech.test', 'Ilir Gashi', 'en'), 'guardian');
+    // Synthetic phone numbers (not real subscribers) so the sandbox WhatsApp channel has an address.
+    await client.query(`UPDATE users SET phone = '+383 44 000 101' WHERE id = $1`, [users.guardian]);
+    await client.query(`UPDATE users SET phone = '+383 44 000 102' WHERE id = $1`, [users.guardian2]);
     await member(orgB, await mkUser('adminB', 'admin@demo-two.test', 'Gentiana Rexhepi'), 'org_admin');
     await member(orgB, await mkUser('teacherB', 'teacher@demo-two.test', 'Besnik Hasani'), 'teacher');
 

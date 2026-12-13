@@ -26,6 +26,8 @@ export const PERMISSIONS = [
   'compensation.rates.write',
   'timeline.read_linked',
   'notifications.read_all',
+  /** Rules, templates, failed-delivery queue, retries and corrections. */
+  'notifications.manage',
   'audit.read',
   'support.approve',
   /** Medical and other sensitive student documents. Separate from general student access. */

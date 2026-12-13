@@ -1,0 +1,109 @@
+/**
+ * Notification rule catalog (requirements 09, 12, 18). Each school can change
+ * channels, urgency, escalation and on/off per event and audience; anything it
+ * has not changed falls back to these defaults.
+ */
+import { z } from 'zod';
+
+export const CHANNELS = ['in_app', 'email', 'whatsapp', 'sms'] as const;
+export type Channel = (typeof CHANNELS)[number];
+
+export const AUDIENCES = ['guardians', 'managers'] as const;
+export type Audience = (typeof AUDIENCES)[number];
+
+export const URGENCIES = ['normal', 'high', 'emergency'] as const;
+export type Urgency = (typeof URGENCIES)[number];
+
+export interface EventDefinition {
+  type: string;
+  audience: Audience;
+  channels: Channel[];
+  urgency: Urgency;
+  /** Minutes without a "read" before managers are alerted; null = no escalation. */
+  escalateAfterMinutes: number | null;
+  /** false: the event is in the matrix but nothing emits it yet (later phase). */
+  emitted: boolean;
+  /** Placeholders a template for this event may use. */
+  placeholders: string[];
+}
+
+// Spec 12: by default WhatsApp AND email plus in-app for every enabled child activity. SMS is optional.
+const PARENT: Channel[] = ['in_app', 'email', 'whatsapp'];
+const STAFF: Channel[] = ['in_app', 'email'];
+const CLASS = ['child', 'group', 'room', 'time'];
+
+export const NOTIFICATION_EVENTS: EventDefinition[] = [
+  { type: 'class_started', audience: 'guardians', channels: PARENT, urgency: 'normal', escalateAfterMinutes: null, emitted: true, placeholders: CLASS },
+  { type: 'class_ended', audience: 'guardians', channels: PARENT, urgency: 'normal', escalateAfterMinutes: null, emitted: true, placeholders: CLASS },
+  { type: 'attendance_present', audience: 'guardians', channels: PARENT, urgency: 'normal', escalateAfterMinutes: null, emitted: true, placeholders: CLASS },
+  { type: 'attendance_late', audience: 'guardians', channels: PARENT, urgency: 'normal', escalateAfterMinutes: null, emitted: true, placeholders: CLASS },
+  { type: 'attendance_absent', audience: 'guardians', channels: PARENT, urgency: 'high', escalateAfterMinutes: 60, emitted: true, placeholders: CLASS },
+  { type: 'class_cancelled', audience: 'guardians', channels: PARENT, urgency: 'high', escalateAfterMinutes: null, emitted: true, placeholders: [...CLASS, 'reason'] },
+  { type: 'payment_recorded', audience: 'guardians', channels: ['in_app', 'email'], urgency: 'normal', escalateAfterMinutes: null, emitted: true, placeholders: ['child', 'amount'] },
+  { type: 'campus_entry', audience: 'guardians', channels: PARENT, urgency: 'normal', escalateAfterMinutes: null, emitted: false, placeholders: ['child', 'time', 'campus'] },
+  { type: 'campus_exit', audience: 'guardians', channels: PARENT, urgency: 'normal', escalateAfterMinutes: null, emitted: false, placeholders: ['child', 'time', 'campus'] },
+  { type: 'grade_published', audience: 'guardians', channels: ['in_app', 'email'], urgency: 'normal', escalateAfterMinutes: null, emitted: false, placeholders: ['child', 'group'] },
+  { type: 'homework_assigned', audience: 'guardians', channels: ['in_app'], urgency: 'normal', escalateAfterMinutes: null, emitted: false, placeholders: ['child', 'group'] },
+  { type: 'test_scheduled', audience: 'guardians', channels: ['in_app', 'email'], urgency: 'normal', escalateAfterMinutes: null, emitted: false, placeholders: ['child', 'group', 'time'] },
+  { type: 'schedule_changed', audience: 'guardians', channels: PARENT, urgency: 'high', escalateAfterMinutes: null, emitted: false, placeholders: CLASS },
+  { type: 'school_event', audience: 'guardians', channels: ['in_app', 'email'], urgency: 'normal', escalateAfterMinutes: null, emitted: false, placeholders: ['title', 'time'] },
+  { type: 'holiday', audience: 'guardians', channels: ['in_app', 'email'], urgency: 'normal', escalateAfterMinutes: null, emitted: false, placeholders: ['title', 'time'] },
+  { type: 'discipline_note', audience: 'guardians', channels: ['in_app', 'email'], urgency: 'high', escalateAfterMinutes: null, emitted: false, placeholders: ['child'] },
+  { type: 'meeting_invite', audience: 'guardians', channels: ['in_app', 'email'], urgency: 'normal', escalateAfterMinutes: null, emitted: false, placeholders: ['child', 'time'] },
+  { type: 'emergency', audience: 'guardians', channels: ['in_app', 'email', 'whatsapp', 'sms'], urgency: 'emergency', escalateAfterMinutes: 15, emitted: false, placeholders: ['title'] },
+  // Managers (spec 09: missed teaching sessions, new enrollments, payment reversals).
+  { type: 'session_missed', audience: 'managers', channels: STAFF, urgency: 'high', escalateAfterMinutes: null, emitted: true, placeholders: ['group', 'room', 'time', 'teacher'] },
+  { type: 'enrollment_created', audience: 'managers', channels: ['in_app'], urgency: 'normal', escalateAfterMinutes: null, emitted: true, placeholders: ['child', 'group'] },
+  { type: 'payment_reversed', audience: 'managers', channels: STAFF, urgency: 'high', escalateAfterMinutes: null, emitted: true, placeholders: ['child', 'amount'] },
+  { type: 'escalation', audience: 'managers', channels: STAFF, urgency: 'high', escalateAfterMinutes: null, emitted: true, placeholders: ['child', 'event', 'minutes'] },
+];
+
+export const EVENT_BY_TYPE = new Map(NOTIFICATION_EVENTS.map((e) => [e.type, e]));
+
+export const NotificationRuleInput = z.object({
+  eventType: z.string().refine((t) => EVENT_BY_TYPE.has(t), 'Unknown event'),
+  channels: z.array(z.enum(CHANNELS)).max(4),
+  urgency: z.enum(URGENCIES),
+  enabled: z.boolean(),
+  escalateAfterMinutes: z.number().int().min(5).max(24 * 60).nullable(),
+});
+export type NotificationRuleInput = z.infer<typeof NotificationRuleInput>;
+
+export const NotificationTemplateInput = z.object({
+  eventType: z.string().refine((t) => EVENT_BY_TYPE.has(t), 'Unknown event'),
+  locale: z.enum(['sq', 'en']),
+  subject: z.string().trim().min(1).max(200),
+  body: z.string().trim().min(1).max(2000),
+  /** Name of the pre-approved WhatsApp template at the provider (business-initiated messages need one). */
+  whatsappTemplate: z.string().trim().max(100).regex(/^[a-z0-9_]*$/, 'Lowercase letters, digits and _').optional(),
+});
+export type NotificationTemplateInput = z.infer<typeof NotificationTemplateInput>;
+
+export const NotificationPreferencesInput = z.object({
+  email: z.boolean(),
+  whatsapp: z.boolean(),
+  sms: z.boolean(),
+});
+export type NotificationPreferencesInput = z.infer<typeof NotificationPreferencesInput>;
+
+export const CorrectionInput = z.object({ body: z.string().trim().min(5).max(2000) });
+
+export const MessagingStatusWebhook = z.object({
+  providerMessageId: z.string().min(1).max(200),
+  status: z.enum(['delivered', 'read', 'failed']),
+  occurredAt: z.string().datetime(),
+  error: z.string().max(500).optional(),
+});
+
+/** Replaces {name} placeholders; unknown placeholders are left visible so a reviewer notices them. */
+export function renderTemplate(text: string, values: Record<string, string>): string {
+  return text.replace(/\{([a-z_]+)\}/g, (m, k: string) => (k in values ? values[k]! : m));
+}
+
+/** Placeholders used in a template that the event does not provide. */
+export function unknownPlaceholders(text: string, allowed: string[]): string[] {
+  return [...text.matchAll(/\{([a-z_]+)\}/g)].map((m) => m[1]!).filter((k) => !allowed.includes(k));
+}
+
+/** Statuses only move forward (a late "delivered" never overwrites "read"). */
+export const STATUS_ORDER: Record<string, number> = { queued: 0, sent: 1, delivered: 2, read: 3 };

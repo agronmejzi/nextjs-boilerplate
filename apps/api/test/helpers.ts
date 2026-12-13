@@ -4,7 +4,9 @@ import { buildApp } from '../src/app';
 import { MemoryStorage } from '../src/storage';
 import { FakeClock } from '../src/clock';
 import { Database } from '../src/db';
-import { drainOutbox } from '../src/services/notifications';
+import { deliverQueued, drainOutbox } from '../src/services/notifications';
+import { SandboxProvider } from '../src/messaging';
+import { workerTick } from '../src/worker';
 import { seed, DEMO_OWNER_TOTP_SECRET, DEMO_PASSWORD, type SeedIds } from '../src/seed';
 import { stepOf, totpAt } from '../src/mfa';
 import { TEST_ADMIN_URL, TEST_APP_URL } from './global-setup';
@@ -18,6 +20,9 @@ export interface Ctx {
   ids: SeedIds;
   as: (email: string) => Promise<Client>;
   drain: () => Promise<number>;
+  /** Full worker tick at the fake clock's time (scans, outbox, delivery). */
+  tick: () => ReturnType<typeof workerTick>;
+  messaging: SandboxProvider;
   close: () => Promise<void>;
 }
 
@@ -34,7 +39,8 @@ export async function setup(now = '2027-01-08T08:00:00Z'): Promise<Ctx> {
   const ids = await seed(TEST_ADMIN_URL, { truncate: true });
   const database = new Database(TEST_APP_URL);
   const clock = new FakeClock(new Date(now));
-  const app = await buildApp({ database, clock, sandboxWebhookSecret: WEBHOOK_SECRET, storage: new MemoryStorage(), fileLinkSecret: 'test-file-links' });
+  const messaging = new SandboxProvider();
+  const app = await buildApp({ database, clock, messaging, sandboxWebhookSecret: WEBHOOK_SECRET, storage: new MemoryStorage(), fileLinkSecret: 'test-file-links' });
   const call = async (token: string | null, method: 'GET' | 'POST', url: string, payload?: unknown, headers: Record<string, string> = {}) => {
     const res = await app.inject({
       method,
@@ -75,7 +81,13 @@ export async function setup(now = '2027-01-08T08:00:00Z'): Promise<Ctx> {
   };
   return {
     app, database, clock, ids, as,
-    drain: () => drainOutbox(database),
+    messaging,
+    drain: async () => {
+      const n = await drainOutbox(database, clock.now());
+      await deliverQueued(database, clock.now(), messaging);
+      return n;
+    },
+    tick: () => workerTick(database, clock.now(), messaging),
     close: async () => { await app.close(); await database.close(); },
   };
 }

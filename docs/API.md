@@ -39,7 +39,17 @@ Errors: `{ "error": { "code", "message", "details?" } }` with 400 validation, 40
 | POST | /v1/payments | Cash/bank payment (`idempotencyKey`) | finance.write |
 | POST | /v1/payments/:id/reverse | Reversal (`idempotencyKey`, reason) | finance.write |
 | POST | /v1/webhooks/sandbox-payments | Sandbox card provider, HMAC-SHA256 in `x-sandbox-signature` | signature |
-| GET | /v1/notifications[?scope=all] | Local inbox (own; staff can see all incl. suppressed) | signed in / notifications.read_all |
+| GET | /v1/notifications[?scope=all] | Inbox (own; staff can see all incl. suppressed) | signed in / notifications.read_all |
+| POST | /v1/notifications/:id/read | Mark own notification read (stops escalation) | recipient |
+| GET/POST | /v1/me/notification-preferences | Own channel preferences (email, WhatsApp on; SMS off by default) | signed in |
+| GET/POST | /v1/notification-rules | Rule matrix (defaults merged with school changes) / change one event | notifications.read_all / manage |
+| GET/POST | /v1/notification-templates | Effective templates / save a school template (placeholders checked) | notifications.read_all / manage |
+| POST | /v1/notification-templates/reset | Back to the built-in template | notifications.manage |
+| GET | /v1/notifications/log[?status&channel] | Delivery log with attempts, errors, cost | notifications.read_all |
+| GET | /v1/notifications/summary[?from&to] | Counts and sandbox cost by channel and status | notifications.read_all |
+| POST | /v1/notifications/:id/retry | Requeue a failed delivery | notifications.manage |
+| POST | /v1/notifications/:id/correction | Correction notice to the same person and channel | notifications.manage |
+| POST | /v1/webhooks/sandbox-messaging | Signed provider status callback (delivered/read/failed) | HMAC signature |
 | GET | /v1/audit | Latest audit events | audit.read |
 | POST | /v1/auth/mfa/verify | Second sign-in step (`code`) | pending session |
 | POST | /v1/auth/mfa/enroll, /v1/auth/mfa/activate | Start TOTP enrollment / confirm with a code | signed in |
