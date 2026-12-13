@@ -70,6 +70,8 @@ export const PERMISSIONS = [
   'support.manage',
   /** Certificate templates, issuing, revocation and renewal (requirement 39). */
   'certificates.manage',
+  /** Assets, loans, maintenance and consumable stock (requirement 42). */
+  'assets.manage',
 ] as const;
 export type Permission = (typeof PERMISSIONS)[number];
 
@@ -81,6 +83,7 @@ export const ROLE_PERMISSIONS: Record<Role, readonly Permission[]> = {
     'admissions.manage',
     'support.manage',
     'certificates.manage',
+    'assets.manage',
     'students.read',
     'groups.read',
     'schedule.read',

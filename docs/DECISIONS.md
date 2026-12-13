@@ -324,3 +324,10 @@ that returns the minimum fields; the holder's name is masked (first name and ini
 the full name. Serials are global-unique and carry a mod-36 check character to catch typing errors. Signatures are
 printed names with a statement that authenticity is confirmed by the QR code; this is not a qualified electronic
 signature, and diplomas with legal standing may need the school's official process.
+
+**D-042 Inventory history is append-only; quantities are derived.** Asset changes that matter for accountability
+(moves, custodian, status, loans, returns, service) are written to `asset_events`, which the app role cannot update
+or delete, so the history can be trusted in an audit. Consumable quantity is never stored: it is the sum of
+`stock_movements`, and a stock count records the difference to the counted quantity, so every correction is
+visible. QR labels encode a staff-app URL with the tag, not data about the asset: scanning without a session shows
+nothing. Service due dates are computed from the last maintenance/inspection (or registration) plus the interval.

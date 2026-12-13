@@ -8,6 +8,7 @@ import { runHrReminders } from './services/hr-automation';
 import { runLeadReminders } from './services/admissions';
 import { runSupportScans } from './services/support';
 import { runCertificateReminders } from './services/certificates';
+import { runInventoryDigests } from './services/assets';
 
 /** Flags forgotten stops across tenants; each session is updated inside its own tenant context. */
 export async function runExceptionScan(database: Database, now: Date): Promise<number> {
@@ -30,7 +31,8 @@ export async function workerTick(database: Database, now: Date, provider?: Messa
   const leadReminders = await runLeadReminders(database, now);
   const supportScans = await runSupportScans(database, now);
   const certificateReminders = await runCertificateReminders(database, now);
+  const inventoryDigests = await runInventoryDigests(database, now);
   const processed = await drainOutbox(database, now);
   const delivered = await deliverQueued(database, now, provider);
-  return { flagged, ...scans, unconfirmed, dailyReports, hrReminders, leadReminders, supportScans, certificateReminders, processed, delivered };
+  return { flagged, ...scans, unconfirmed, dailyReports, hrReminders, leadReminders, supportScans, certificateReminders, inventoryDigests, processed, delivered };
 }

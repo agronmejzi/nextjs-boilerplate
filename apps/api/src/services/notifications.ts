@@ -183,6 +183,10 @@ const BUILT_IN: Record<string, Record<Locale, { subject: string; body: string }>
     sq: { subject: 'Certifikata skadon: {title}', body: 'Certifikata {title} skadon më {date}. Rinovojeni te Certifikatat nëse duhet.' },
     en: { subject: 'Certificate expiring: {title}', body: 'Certificate {title} expires on {date}. Renew it in Certificates if needed.' },
   },
+  inventory_alerts: {
+    sq: { subject: 'Inventari: {title} sinjalizime', body: 'Huazime me vonesë / garanci që mbarojnë / mirëmbajtje e radhës / stok i ulët: {reason}. Hapeni te Asetet.' },
+    en: { subject: 'Inventory: {title} alerts', body: 'Overdue loans / warranties ending / maintenance due / low stock: {reason}. Open Assets.' },
+  },
   escalation: {
     sq: { subject: 'Pa përgjigje: {child}', body: 'Njoftimi "{event}" për {child} nuk është lexuar nga asnjë kujdestar pas {minutes} minutash.' },
     en: { subject: 'No response: {child}', body: 'No guardian has read the "{event}" alert for {child} after {minutes} minutes.' },
@@ -201,7 +205,7 @@ const EVENT_MAP: Record<string, string> = {
   grade_published: 'grade_published', grade_corrected: 'grade_corrected', homework_assigned: 'homework_assigned', test_scheduled: 'test_scheduled',
   pay_statement_ready: 'pay_statement_ready', pay_correction_answered: 'pay_correction_answered',
   hr_reminder: 'hr_reminder', hr_case_update: 'hr_case_update', teaching_reminder: 'teaching_reminder',
-  lead_assigned: 'lead_assigned', lead_task_due: 'lead_task_due', enrollment_confirmed: 'enrollment_confirmed', application_review: 'application_review', certificate_expiring: 'certificate_expiring',
+  lead_assigned: 'lead_assigned', lead_task_due: 'lead_task_due', enrollment_confirmed: 'enrollment_confirmed', application_review: 'application_review', certificate_expiring: 'certificate_expiring', inventory_alerts: 'inventory_alerts',
   leave_requested: 'leave_requested', leave_decided: 'leave_decided', substitution_offer: 'substitution_offer', substitute_assigned: 'substitute_assigned',
 };
 

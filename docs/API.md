@@ -352,6 +352,25 @@ Staff need `certificates.manage`.
 
 Notification event `certificate_expiring` (managers, in-app) 30 days before expiry.
 
+## Assets and inventory (requirement 42)
+
+All need `assets.manage`.
+
+| Method | Path | Purpose |
+|---|---|---|
+| GET / POST | /v1/assets | List `?q&campusId&status&category&tag` / create `{ name, category, serialNumber?, campusId, roomId?, location?, custodianUserId?, purchaseDate?, purchasePriceCents?, warrantyUntil?, maintenanceEveryMonths?, notes? }` -> `{ id, tag }` |
+| GET / PUT | /v1/assets/:id | Detail with history, loans and QR URL / update (moves and custodian changes are logged) |
+| POST | /v1/assets/:id/status | `{ status: in_service/in_repair/retired/lost, note }`; `409 on_loan` |
+| POST | /v1/assets/:id/events | `{ kind: maintenance/repair/inspection/note, on, note, costCents?, vendor? }` |
+| POST | /v1/assets/:id/loan | `{ borrowerUserId? / borrowerStudentId? / borrowerName?, dueOn, conditionOut }`; `409 not_available` |
+| POST | /v1/assets/:id/return | `{ conditionIn, damaged }` (damaged -> in_repair) |
+| GET | /v1/assets/alerts | Overdue loans, warranties ending in 30 days, service due in 7 days, low stock |
+| GET | /v1/assets/labels.pdf?ids=a,b | QR label sheet |
+| GET / POST | /v1/stock-items | List with quantity / create `{ name, sku?, unit, campusId, reorderLevel }` |
+| GET / POST | /v1/stock-items/:id/movements | History with running balance / `{ kind: in/out/adjust, quantity, reason, unitCostCents? }`; `409 insufficient_stock` |
+
+Notification event `inventory_alerts` (managers, in-app), at most once a day.
+
 ## Pay bases (requirement 20)
 
 `POST /v1/compensation/rates` takes `{ teacherId, groupId?, basis, rateCents, effectiveFrom, breakPaid, rounding,

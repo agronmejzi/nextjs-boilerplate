@@ -187,6 +187,39 @@ export async function seedHistory(adminUrl: string, ids: SeedIds, today = new Da
         [ids.orgA, web, scale.id, `${title} (DEMO)`, dayAgo(ago), dayAgo(ago + 7), ids.users.admin]);
     }
 
+    // Assets (42), DEMO: equipment in Prishtinë, one laptop on an overdue loan, markers below the reorder level.
+    const roomLab = (await client.query(`SELECT id FROM rooms WHERE org_id = $1 AND name LIKE 'Salla 1%'`, [ids.orgA])).rows[0]?.id ?? null;
+    const demoAssets: [string, string, string | null, number, string | null, number | null][] = [
+      ['Laptop Dell Latitude 5440', 'computer', 'DL-5440-0091', 89900, iso(dayAgo(-20)), 12],
+      ['Laptop Dell Latitude 5440', 'computer', 'DL-5440-0092', 89900, iso(dayAgo(-400)), 12],
+      ['Projektor Epson EB-W51', 'projector', 'EPS-W51-3321', 52900, iso(dayAgo(-200)), 6],
+      ['Printer 3D Prusa MK4', 'lab_equipment', 'PRU-MK4-118', 109900, null, 3],
+      ['Libër: Python Crash Course', 'book', null, 3500, null, null],
+    ];
+    for (const [i, [name, category, serial, price, warranty, every]] of demoAssets.entries()) {
+      const a = (await client.query(
+        `INSERT INTO assets (org_id, tag, name, category, serial_number, campus_id, room_id, custodian_user_id, purchase_date, purchase_price_cents,
+           warranty_until, maintenance_every_months, notes, created_at, updated_at)
+         VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, 'DEMO', now(), now()) RETURNING id`,
+        [ids.orgA, `A-${String(i + 1).padStart(6, '0')}`, name, category, serial, ids.campusPristina, roomLab, ids.users.admin,
+          iso(dayAgo(300)), price, warranty, every])).rows[0].id as string;
+      await client.query(`INSERT INTO asset_events (org_id, asset_id, kind, on_date, note, data, created_by, created_at) VALUES ($1, $2, 'created', $3, '', '{}', $4, now())`,
+        [ids.orgA, a, iso(dayAgo(300)), ids.users.admin]);
+      if (i === 1) {
+        await client.query(
+          `INSERT INTO asset_loans (org_id, asset_id, borrower_student_id, out_at, due_on, condition_out, created_by) VALUES ($1, $2, $3, $4, $5, 'Në rregull, me karikues', $6)`,
+          [ids.orgA, a, ids.studentElira, dayAgo(10), iso(dayAgo(3)), ids.users.admin]);
+        await client.query(`UPDATE assets SET status = 'on_loan' WHERE id = $1`, [a]);
+      }
+    }
+    await client.query(`INSERT INTO org_counters (org_id, key, value) VALUES ($1, 'asset', $2) ON CONFLICT (org_id, key) DO UPDATE SET value = $2`, [ids.orgA, demoAssets.length]);
+    for (const [name, unit, level, qty] of [['Markera për tabelë', 'copë', 10, 6], ['Letër A4', 'pako', 5, 18]] as const) {
+      const it = (await client.query(`INSERT INTO stock_items (org_id, name, unit, campus_id, reorder_level, created_at) VALUES ($1, $2, $3, $4, $5, now()) RETURNING id`,
+        [ids.orgA, name, unit, ids.campusPristina, level])).rows[0].id;
+      await client.query(`INSERT INTO stock_movements (org_id, item_id, kind, delta, reason, created_by, created_at) VALUES ($1, $2, 'in', $3, 'Gjendja fillestare (DEMO)', $4, now())`,
+        [ids.orgA, it, qty, ids.users.admin]);
+    }
+
     // Leave: 20 annual days for this year and next for every staff member with a profile, plus 3 carried days for the teachers.
     await ensureLeaveTypes(client as unknown as Db, ids.orgA);
     const annual = (await client.query(`SELECT id FROM leave_types WHERE org_id = $1 AND code = 'annual'`, [ids.orgA])).rows[0].id as string;
