@@ -99,12 +99,14 @@ interface Report {
   lessons: (Occ & { attendance: string })[];
   counts: Record<string, number>;
   tomorrow: { date: string; lessons: Occ[]; calendar: { kind: string; title: string }[] };
+  grades: { items: { title: string; kind: string; groupName: string; score: number | null; excused: boolean; corrected: boolean; maxValue: number }[] };
+  homework: { items: { id: string; title: string; kind: string; groupName: string; dueAt: string | null; scheduledAt: string | null; assignedToday: boolean; submitted: boolean }[] };
 }
 
 const ATT_TONE: Record<string, "green" | "amber" | "red" | "slate"> = { present: "green", late: "amber", absent: "red", unconfirmed: "amber", cancelled: "slate", upcoming: "slate" };
 
 export function DailyReport({ studentId, date }: { studentId: string; date: string }) {
-  const { t } = useSession();
+  const { t, locale } = useSession();
   const fmt = useFormat();
   const r = useApi<Report>(`/v1/students/${studentId}/daily-report?date=${date}`);
   if (r.loading && !r.data) return <Loading />;
@@ -136,7 +138,27 @@ export function DailyReport({ studentId, date }: { studentId: string; date: stri
           </ul>
         )}
       </section>
-      <p className="text-sm text-slate-700">{t("report.grades")}: {t("report.notYet")} · {t("report.homework")}: {t("report.notYet")}</p>
+      <section>
+        <h3 className="mb-1 text-sm font-semibold text-slate-700">{t("report.grades")}</h3>
+        {d.grades.items.length === 0 ? <p className="text-sm text-slate-600">{t("report.gradesNone")}</p> : (
+          <ul className="text-sm">{d.grades.items.map((g, i) => (
+            <li key={i}>{g.groupName} · {g.title}: <strong>{g.excused ? t("learn.excused") : String(g.score).replace(".", locale === "en" ? "." : ",")}</strong>{g.corrected ? ` (${t("my.corrected")})` : ""}</li>
+          ))}</ul>
+        )}
+      </section>
+      <section>
+        <h3 className="mb-1 text-sm font-semibold text-slate-700">{t("report.homework")}</h3>
+        {d.homework.items.length === 0 ? <p className="text-sm text-slate-600">{t("report.homeworkNone")}</p> : (
+          <ul className="text-sm">{d.homework.items.map((h) => (
+            <li key={h.id} className="flex flex-wrap items-center gap-2">
+              <span>{h.groupName} · {h.title}</span>
+              {h.assignedToday && <Badge tone="blue">{t("report.newToday")}</Badge>}
+              {!h.assignedToday && <Badge tone="amber">{t("report.dueTomorrow")}</Badge>}
+              {h.submitted && <Badge tone="green">{t("my.status.submitted")}</Badge>}
+            </li>
+          ))}</ul>
+        )}
+      </section>
       <section>
         <h3 className="mb-1 text-sm font-semibold text-slate-700">{t("report.tomorrow")} ({fmt.date(d.tomorrow.date)})</h3>
         {d.tomorrow.calendar.map((c) => <p key={c.title} className="text-sm font-medium text-amber-900">{c.title}</p>)}

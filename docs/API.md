@@ -87,3 +87,35 @@ Errors: `{ "error": { "code", "message", "details?" } }` with 400 validation, 40
 | POST | /v1/announcements/:id/respond | `{acknowledge?, rsvp?}` | audience member |
 | GET | /v1/announcements/:id/responses | Who confirmed / RSVP | announcements.write |
 | GET | /v1/dashboard?from&to&campusId&programId | Metrics with links and newest record time | dashboard.read |
+
+## Learning and assessment (requirement 07)
+
+Teachers act only on groups they teach (a schedule series or class in the group); school admins on every group
+(`learning.manage_all`); managers read everything (`learning.read_all`). Students and verified guardians see
+published lessons and assessments and **published** grades only; quiz answers never reach them.
+
+| Method | Path | Purpose | Access |
+|---|---|---|---|
+| GET/POST | /v1/grading-scales | List (built-in 1–5, 0–100, pass/fail created on first use) / add a scale | learning staff / learning.manage_all |
+| GET | /v1/learning/groups | Groups I can teach (or all, for admins/managers) with draft-grade counts | learning staff |
+| GET | /v1/groups/:id/learning | Lessons and assessments with submission and marking counts | teaches group or learning.read_all |
+| POST | /v1/groups/:id/lessons | `{title, body, occurrenceId?, publish}` | teaches group |
+| POST | /v1/lessons/:id/publish | Make a lesson visible | teaches group |
+| POST | /v1/lessons/:id/files, /v1/assessments/:id/files | Attach PDF/JPEG/PNG (signature checked, 5 MB) | teaches group |
+| POST | /v1/groups/:id/assessments | `{kind, title, instructions, scaleId?, weight, scheduledAt?, dueAt?, acceptsSubmissions, allowLate, rubric?, questions?, publish}` | teaches group |
+| POST | /v1/assessments/:id/publish, /cancel | Publish (notifies guardians: homework_assigned / test_scheduled) / cancel (not after grades are published) | teaches group |
+| GET | /v1/assessments/:id/gradebook | Roster, submissions, answers, current grades, version history | teaches group or learning.read_all |
+| POST | /v1/assessments/:id/grades | Draft grades `{grades: [{studentId, score? \| rubricScores?, excused, feedback}]}`; 409 if already published | teaches group |
+| POST | /v1/assessments/:id/grades/publish | Publish drafts (all or `studentIds`); notifies grade_published (no score in the message) | teaches group |
+| POST | /v1/grades/:id/correction | New version of a published grade with `reason`; notifies grade_corrected | teaches group |
+| GET/POST | /v1/question-bank[?programId] | Questions per program with correct answers / add | learning.teach or manage_all |
+| POST | /v1/question-bank/:id/archive | Retire a question | learning.teach or manage_all |
+| GET | /v1/me/student | The signed-in student's record id | signed in |
+| GET | /v1/students/:id/learning | Subjects with weighted averages, progress, attendance, certificate eligibility; assessments with own status and published grades; materials | the student, verified guardian, teacher of the student's group, learning.read_all |
+| GET | /v1/assessments/:id/quiz | Quiz questions without answers | learning.submit (own enrolled student) |
+| POST | /v1/assessments/:id/submissions | `{body, answers?, files[]}`; late flag; quizzes are auto-marked into a draft grade | learning.submit |
+| POST | /v1/learning-files/:id/link | 5-minute signed link after the access check | per owner record |
+
+The daily report (`/v1/students/:id/daily-report`) now includes `grades` (published or corrected that day) and
+`homework` (set that day or due the next day); the dashboard's `academic_performance` is the average position of
+published grades on their scales, in basis points.

@@ -25,6 +25,7 @@ import * as finance from './services/finance';
 import * as compensation from './services/compensation';
 import * as notifications from './services/notifications';
 import { registerPlatformRoutes } from './routes/platform';
+import { registerLearningRoutes } from './routes/learning';
 import { redeemInvitation } from './services/invitations';
 import { decryptSecret, encryptSecret, newTotpSecret, otpauthUrl, verifyTotp } from './mfa';
 import * as calendar from './services/calendar';
@@ -350,7 +351,13 @@ export async function buildApp(opts: AppOptions): Promise<FastifyInstance> {
     const v = verifyFileLink(fileLinkSecret, (req.params as { token: string }).token, clock.now());
     if (!v) throw new ApiError(404, 'not_found', 'This link is invalid or has expired');
     // The tenant comes from the signed link, and the row must belong to it (RLS), so a link cannot cross tenants.
-    const doc = await database.withTenant({ orgId: v.orgId, userId: null }, (db) => records.loadDocumentForRead(db, null, v.docId));
+    const doc = await database.withTenant({ orgId: v.orgId, userId: null }, async (db) => {
+      if (!v.docId.startsWith('lf:')) return records.loadDocumentForRead(db, null, v.docId);
+      // Learning files (lessons, assessments, submissions); access was checked when the link was issued.
+      const f = await maybeOne(db, `SELECT id, org_id, filename, content_type, storage_key FROM learning_files WHERE id = $1`, [S.uuid.parse(v.docId.slice(3))]);
+      if (!f) throw new ApiError(404, 'not_found', 'This link is invalid or has expired');
+      return f as { id: string; org_id: string; filename: string; content_type: string; storage_key: string };
+    });
     if (!doc.storage_key.startsWith(`${v.orgId}/`)) throw new ApiError(404, 'not_found', 'This link is invalid or has expired');
     const data = await storage.get(doc.storage_key);
     const inline = doc.content_type.startsWith('image/');
@@ -859,6 +866,7 @@ export async function buildApp(opts: AppOptions): Promise<FastifyInstance> {
   });
 
   registerPlatformRoutes(app, { database, clock });
+  registerLearningRoutes(app, { database, clock, storage, fileLinkSecret });
 
   return app;
 }

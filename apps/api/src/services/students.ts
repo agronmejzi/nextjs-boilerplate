@@ -243,8 +243,10 @@ export async function assertCanReadStudent(db: Db, p: Principal, studentId: stri
     `SELECT 1 FROM guardian_links WHERE student_id = $1 AND guardian_user_id = $2 AND status = 'verified'`,
     [studentId, p.userId],
   );
+  // A signed-in student may read their own record.
+  const self = link ? null : await maybeOne(db, `SELECT 1 FROM students WHERE id = $1 AND user_id = $2`, [studentId, p.userId]);
   // Same response whether the child exists or not, so IDs cannot be probed.
-  if (!link) throw forbidden('You are not authorized to view this student');
+  if (!link && !self) throw forbidden('You are not authorized to view this student');
 }
 
 export async function listMyChildren(db: Db, p: Principal) {

@@ -6,6 +6,7 @@
 import type { DashboardQuery } from '@edu/shared';
 import { one, type Db } from '../db';
 import { hasPermission, type Principal } from '../auth';
+import { academicPerformance } from './learning';
 
 export interface Metric {
   key: string;
@@ -102,8 +103,14 @@ export async function dashboard(db: Db, p: Principal, q: DashboardQuery, now: Da
     metrics.push({ key: 'teaching_pay_approved', value: null, link: null, lastRecordAt: null, unavailable: 'no_permission' });
   }
 
-  // Grades arrive with requirement 07; the dashboard says so instead of showing a made-up number.
-  metrics.push({ key: 'academic_performance', value: null, link: null, lastRecordAt: null, unavailable: 'not_available_yet' });
+  // Published grades only (drafts are not results yet), as the average position on each grade's scale.
+  if (hasPermission(p, 'learning.read_all')) {
+    const ap = await academicPerformance(db, q.from, q.to, q.campusId ?? null, q.programId ?? null);
+    const detail: Record<string, number> = { grades: ap.detail.grades, passed: ap.detail.passed };
+    metrics.push({ key: 'academic_performance', value: ap.value, detail, link: '/app/learning', lastRecordAt: ap.lastRecordAt });
+  } else {
+    metrics.push({ key: 'academic_performance', value: null, link: null, lastRecordAt: null, unavailable: 'no_permission' });
+  }
 
   return { from: q.from, to: q.to, campusId: q.campusId ?? null, programId: q.programId ?? null, computedAt: now.toISOString(), metrics };
 }

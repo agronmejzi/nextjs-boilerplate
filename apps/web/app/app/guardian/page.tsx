@@ -6,6 +6,7 @@ import { useApi, useSession } from "@/lib/session";
 import { Badge, Card, Empty, ErrorBox, Input, Loading, PageTitle, useFormat } from "@/components/ui";
 import { AnnouncementList } from "@/components/announcements";
 import { DailyReport, StudentInfoCenter } from "@/components/infocenter";
+import { LearningRecord } from "@/components/learning";
 
 export default function GuardianPage() {
   const { t } = useSession();
@@ -45,7 +46,10 @@ export default function GuardianPage() {
             </Card>
             <AnnouncementList />
           </div>
-          <Timeline studentId={child.id} name={`${child.firstName} ${child.lastName}`} />
+          <div className="flex flex-col gap-4">
+            <Timeline studentId={child.id} name={`${child.firstName} ${child.lastName}`} />
+            <LearningRecord key={child.id} studentId={child.id} canSubmit={false} />
+          </div>
         </div>
       )}
     </div>

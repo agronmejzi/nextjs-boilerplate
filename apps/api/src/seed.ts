@@ -38,6 +38,7 @@ const TABLES = [
   'audit_events', 'notifications', 'outbox', 'payment_allocations', 'payments', 'invoice_installments', 'invoices',
   'teaching_earnings', 'rate_versions', 'timeline_events', 'attendance_records', 'teaching_session_events',
   'teaching_sessions', 'occurrences', 'schedule_series', 'enrollments', 'groups', 'programs', 'rooms', 'teachers',
+  'grade_versions', 'grades', 'submissions', 'learning_files', 'assessment_questions', 'assessments', 'question_bank', 'lessons', 'grading_scales',
   'daily_reports', 'announcement_responses', 'announcements', 'campus_unconfirmed_alerts', 'campus_presence_events', 'student_credentials', 'access_devices', 'messaging_status_events', 'notification_rules', 'notification_templates', 'notification_preferences', 'student_documents', 'student_contacts', 'password_setup_tokens', 'support_access_grants', 'platform_audit_events', 'platform_admins', 'guardian_links', 'students', 'org_counters', 'memberships', 'auth_sessions', 'users', 'campuses', 'organizations',
 ];
 
@@ -111,6 +112,9 @@ export async function seed(adminUrl: string, opts: { truncate?: boolean } = {}):
     const studentElira = await mkStudent(orgA, campusPristina, 'SCA-00001', 'Elira', 'Berisha', '2011-04-12');
     const studentDren = await mkStudent(orgA, campusPristina, 'SCA-00002', 'Dren', 'Berisha', '2013-09-03');
     const studentLuan = await mkStudent(orgA, campusPristina, 'SCA-00003', 'Luan', 'Gashi', '2012-01-25');
+    // Elira signs in to the student portal with her own account.
+    await member(orgA, await mkUser('student', 'student@scantech.test', 'Elira Berisha'), 'student');
+    await client.query(`UPDATE students SET user_id = $2 WHERE id = $1`, [studentElira, users.student]);
     const studentOrgB = await mkStudent(orgB, campusB, 'ADD-00001', 'Rina', 'Hasani', '2012-06-30');
     await client.query(`INSERT INTO org_counters (org_id, key, value) VALUES ($1, 'student', 3), ($2, 'student', 1)`, [orgA, orgB]);
 

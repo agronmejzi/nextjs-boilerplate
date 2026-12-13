@@ -42,7 +42,7 @@ describe('institutional dashboard', () => {
     expect(metric(d, 'attendance_rate')).toMatchObject({ value: 10000, detail: { present: 1, late: 1, absent: 0 } });
     expect(metric(d, 'collections')).toMatchObject({ value: 9000, currency: 'EUR', detail: { reversals: 1 } });
     expect(metric(d, 'teaching_pay_approved').value).toBeGreaterThan(0);
-    expect(metric(d, 'academic_performance')).toMatchObject({ value: null, unavailable: 'not_available_yet' });
+    expect(metric(d, 'academic_performance')).toMatchObject({ value: null, detail: { grades: 0 }, link: '/app/learning' });
     expect(Date.parse(metric(d, 'classes_delivered').lastRecordAt)).toBe(Date.parse(occurrences[0].endsAt));
 
     // Managers have no finance permission: those figures are withheld, not zero.
@@ -70,7 +70,7 @@ describe('student and teacher information centers', () => {
     expect(info.current).toBeNull();
     expect(info.next).toMatchObject({ groupName: 'Python Fillestar A', roomName: expect.any(String), teacherName: 'Arben Krasniqi', plannedBreakMinutes: 15, startsInSeconds: 1800 });
     expect(info.calendar.map((c: any) => c.title)).toContain('Dita e Pavarësisë');
-    expect(info.notYetAvailable).toContain('grades');
+    expect(info.notYetAvailable).toEqual(['certificates']);
 
     // 17:05, the teacher has not started: shown as not started yet, not as a lesson in progress.
     ctx.clock.set('2027-01-08T16:05:00Z');
@@ -162,7 +162,7 @@ describe('daily guardian report', () => {
     expect(r.campus).toMatchObject({ entryStatus: 'verified', exitStatus: 'unconfirmed', entry: { at: '2027-01-08T15:44:00.000Z', source: 'qr' }, exit: null });
     expect(r.lessons[0]).toMatchObject({ groupName: 'Python Fillestar A', attendance: 'present' });
     expect(r.counts).toEqual({ attended: 1, late: 0, absent: 0, unconfirmed: 0, cancelled: 0 });
-    expect(r.grades).toEqual({ available: false, items: [] });
+    expect(r.grades).toEqual({ available: true, items: [] });
     expect(r.tomorrow.date).toBe('2027-01-09');
 
     // Dren was not marked by the teacher and has no gate event: both shown as unconfirmed, not as absent.

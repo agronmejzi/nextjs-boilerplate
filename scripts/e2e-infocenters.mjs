@@ -37,7 +37,7 @@ await login('admin@scantech.test');
 await page.getByRole('link', { name: 'Paneli' }).click();
 await page.getByText('Orë të mbajtura').waitFor();
 await page.getByText('Arkëtime (neto)').waitFor();
-await page.getByText('Ende jo në dispozicion').waitFor();
+await page.getByText('Suksesi akademik').waitFor();
 await shot('dashboard');
 
 await page.getByRole('link', { name: 'Njoftimet e shkollës' }).click();

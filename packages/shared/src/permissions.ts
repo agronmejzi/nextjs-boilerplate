@@ -40,13 +40,21 @@ export const PERMISSIONS = [
   'dashboard.read',
   /** Publish announcements, events and emergencies (requirements 14, 15). */
   'announcements.write',
+  /** Lessons, materials, assessments and grades for the groups the teacher teaches (requirement 07). */
+  'learning.teach',
+  /** Same, for every group of the school, plus grading scales. */
+  'learning.manage_all',
+  /** Read lessons, assessments and grades of every group (no editing). */
+  'learning.read_all',
+  /** A student hands in their own work and takes quizzes. */
+  'learning.submit',
 ] as const;
 export type Permission = (typeof PERMISSIONS)[number];
 
 const ALL = [...PERMISSIONS];
 
 export const ROLE_PERMISSIONS: Record<Role, readonly Permission[]> = {
-  org_admin: ALL.filter((p) => !['sessions.operate_own', 'attendance.confirm_own', 'timeline.read_linked', 'compensation.read_own'].includes(p)),
+  org_admin: ALL.filter((p) => !['sessions.operate_own', 'attendance.confirm_own', 'timeline.read_linked', 'compensation.read_own', 'learning.teach', 'learning.submit'].includes(p)),
   manager: [
     'students.read',
     'groups.read',
@@ -59,11 +67,12 @@ export const ROLE_PERMISSIONS: Record<Role, readonly Permission[]> = {
     'campus.attendance',
     'dashboard.read',
     'announcements.write',
+    'learning.read_all',
   ],
-  teacher: ['groups.read', 'schedule.read', 'sessions.operate_own', 'attendance.confirm_own', 'compensation.read_own'],
+  teacher: ['groups.read', 'schedule.read', 'sessions.operate_own', 'attendance.confirm_own', 'compensation.read_own', 'learning.teach'],
   finance: ['students.read', 'groups.read', 'finance.read', 'finance.write', 'compensation.read_all', 'compensation.rates.write'],
   guardian: ['timeline.read_linked'],
-  student: ['timeline.read_linked'],
+  student: ['timeline.read_linked', 'learning.submit'],
   /**
    * Platform support staff inside a school, only through an approved,
    * time-limited grant (requirement 10). Read-only and audited per request.

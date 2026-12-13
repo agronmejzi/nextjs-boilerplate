@@ -59,7 +59,7 @@ export default function DashboardPage() {
                   <div className="text-3xl font-semibold tabular-nums">
                     {m.value === null ? "–"
                       : MONEY.has(m.key) ? <Money cents={m.value} currency={m.currency} />
-                      : m.key === "attendance_rate" ? `${(m.value / 100).toFixed(1).replace(".", ",")} %`
+                      : m.key === "attendance_rate" || m.key === "academic_performance" ? `${(m.value / 100).toFixed(1).replace(".", ",")} %`
                       : m.value}
                   </div>
                   {m.detail && (

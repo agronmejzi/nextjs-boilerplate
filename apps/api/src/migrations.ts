@@ -15,6 +15,7 @@ const APPEND_ONLY = [
   'timeline_events',
   'occurrence_changes',
   'campus_presence_events',
+  'grade_versions',
 ];
 
 /** Reachable only through SECURITY DEFINER functions that re-check the caller. */

@@ -14,7 +14,10 @@ const NAV: { href: string; label: MessageKey; perm: Permission }[] = [
   { href: "/app/teacher", label: "nav.teacher", perm: "sessions.operate_own" },
   { href: "/app/teacher-info", label: "nav.teacherInfo", perm: "sessions.operate_own" },
   { href: "/app/my-pay", label: "nav.myPay", perm: "compensation.read_own" },
+  { href: "/app/student", label: "nav.myLearning", perm: "learning.submit" },
   { href: "/app/guardian", label: "nav.guardian", perm: "timeline.read_linked" },
+  { href: "/app/learning", label: "nav.learning", perm: "learning.teach" },
+  { href: "/app/learning", label: "nav.learning", perm: "learning.read_all" },
   { href: "/app/approvals", label: "nav.approvals", perm: "teaching.approve" },
   { href: "/app/finance", label: "nav.finance", perm: "finance.read" },
   { href: "/app/support", label: "nav.support", perm: "support.approve" },
@@ -46,7 +49,9 @@ export function AppShell({ children }: { children: ReactNode }) {
     return null;
   }
   const items = [
-    ...NAV.filter((n) => can(n.perm)),
+    ...NAV.filter((n, i) => can(n.perm) && NAV.findIndex((x) => x.href === n.href && can(x.perm)) === i)
+      // Students share the linked-timeline permission but have no children of their own.
+      .filter((n) => n.href !== "/app/guardian" || roles.includes("guardian")),
     ...(me.memberships.length ? [{ href: "/app/inbox", label: "nav.inbox" as MessageKey }] : []),
     ...(me.isPlatformAdmin ? [{ href: "/app/platform", label: "nav.platform" as MessageKey }] : []),
     { href: "/app/security", label: "nav.security" as MessageKey },
@@ -72,7 +77,7 @@ export function AppShell({ children }: { children: ReactNode }) {
             <button type="button" onClick={() => void logout()} className="text-blue-800 hover:underline">{t("nav.logout")}</button>
           </div>
         </div>
-        <nav aria-label="Main" className="mx-auto flex max-w-6xl gap-1 overflow-x-auto px-4">
+        <nav aria-label="Main" className="mx-auto flex max-w-6xl gap-1 overflow-x-auto px-4 lg:flex-wrap lg:overflow-visible">
           {items.map((n) => (
             <Link key={n.href} href={n.href} aria-current={(path === n.href || path.startsWith(`${n.href}/`)) ? "page" : undefined}
               className={`whitespace-nowrap border-b-2 px-3 py-2 text-sm ${(path === n.href || path.startsWith(`${n.href}/`)) ? "border-blue-700 font-semibold text-blue-800" : "border-transparent text-slate-700 hover:text-slate-900"}`}>

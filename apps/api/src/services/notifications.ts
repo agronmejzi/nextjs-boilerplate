@@ -78,6 +78,10 @@ const BUILT_IN: Record<string, Record<Locale, { subject: string; body: string }>
     sq: { subject: 'Detyrë e re: {group}', body: 'U caktua një detyrë e re për {child} në {group}.' },
     en: { subject: 'New homework: {group}', body: 'New homework was assigned to {child} in {group}.' },
   },
+  grade_corrected: {
+    sq: { subject: 'Korrigjim note për {child}', body: 'Një notë e publikuar e {child} në {group} u korrigjua. Arsyeja: {reason}. Hyni në aplikacion për ta parë.' },
+    en: { subject: 'Grade correction for {child}', body: 'A published grade of {child} in {group} was corrected. Reason: {reason}. Sign in to see it.' },
+  },
   test_scheduled: {
     sq: { subject: 'Test i planifikuar: {group}', body: '{child} ka test në {group} më {time}.' },
     en: { subject: 'Test scheduled: {group}', body: '{child} has a test in {group} on {time}.' },
@@ -137,6 +141,7 @@ const EVENT_MAP: Record<string, string> = {
   campus_entry: 'campus_entry', campus_exit: 'campus_exit',
   campus_unconfirmed: 'campus_unconfirmed', campus_unconfirmed_staff: 'campus_unconfirmed_staff',
   school_event: 'school_event', emergency: 'emergency', daily_report: 'daily_report',
+  grade_published: 'grade_published', grade_corrected: 'grade_corrected', homework_assigned: 'homework_assigned', test_scheduled: 'test_scheduled',
 };
 
 // ------------------------------------------------------------------ rules, templates, preferences
@@ -362,12 +367,12 @@ async function fanOut(db: Db, orgId: string, eventType: string, key: string, pay
      LEFT JOIN students s ON s.id = $1
      LEFT JOIN occurrences o ON o.id = $2
      LEFT JOIN enrollments e ON e.id = $4
-     LEFT JOIN groups g ON g.id = COALESCE(o.group_id, e.group_id)
+     LEFT JOIN groups g ON g.id = COALESCE(o.group_id, e.group_id, $5::uuid)
      LEFT JOIN rooms r ON r.id = o.room_id
      LEFT JOIN teachers t ON t.id = o.teacher_id
      LEFT JOIN campuses c ON c.id = s.campus_id
      LEFT JOIN campuses oc ON oc.id = g.campus_id`,
-    [studentId, payload.occurrenceId ?? null, rule.audience === 'managers', payload.enrollmentId ?? null],
+    [studentId, payload.occurrenceId ?? null, rule.audience === 'managers', payload.enrollmentId ?? null, payload.groupId ?? null],
   );
   const recipients = rule.audience === 'guardians'
     ? (payload.audienceAll ? await broadcastGuardianRecipients(db, (payload.campusId as string | null) ?? null)

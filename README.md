@@ -54,6 +54,7 @@ Demo accounts (all synthetic, password `Demo1234!`):
 | Finance | finance@scantech.test |
 | Guardian (two siblings) | guardian@scantech.test |
 | Guardian (other family) | guardian2@scantech.test |
+| Student (Elira, student portal) | student@scantech.test |
 | Second institution admin | admin@demo-two.test |
 | Platform owner (MFA on) | owner@platform.test, TOTP secret `JBSWY3DPEHPK3PXPJBSWY3DPEHPK3PXP` (synthetic, add to any authenticator app) |
 

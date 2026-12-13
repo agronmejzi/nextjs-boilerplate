@@ -11,6 +11,7 @@ import { badRequest, forbidden, notFound } from '../errors';
 import { hasPermission, type Principal } from '../auth';
 import { audit, enqueue } from './audit';
 import { webUrl } from './invitations';
+import { learningForDay } from './learning';
 
 const iso = (d: Date | null | undefined) => (d ? d.toISOString() : null);
 
@@ -169,8 +170,8 @@ export async function studentInfo(db: Db, studentId: string, now: Date, today: s
     upcoming,
     calendar,
     attendanceLast30Days: att,
-    /** Arrive with requirement 07 (learning and assessment). */
-    notYetAvailable: ['grades', 'assignments', 'materials', 'certificates'],
+    /** Grades, assignments and materials: GET /v1/students/:id/learning. Certificates are issued in a later phase (eligibility is shown there). */
+    notYetAvailable: ['certificates'],
   };
 }
 
@@ -239,6 +240,7 @@ export async function dailyReport(db: Db, studentId: string, date: string, now: 
     const status = o.status === 'cancelled' ? 'cancelled' : r.attendance ?? (new Date(o.startsAt!).getTime() <= now.getTime() ? 'unconfirmed' : 'upcoming');
     return { ...o, attendance: status, confirmedAt: iso(r.confirmedAt) };
   });
+  const learningDay = await learningForDay(db, studentId, date, s.timezone);
   const tomorrow = addDays(date, 1);
   const tomorrowPlan = (await many(
     db,
@@ -267,8 +269,8 @@ export async function dailyReport(db: Db, studentId: string, date: string, now: 
       unconfirmed: lessons.filter((l) => l.attendance === 'unconfirmed').length,
       cancelled: lessons.filter((l) => l.attendance === 'cancelled').length,
     },
-    grades: { available: false, items: [] as unknown[] },
-    homework: { available: false, items: [] as unknown[] },
+    grades: { available: true, items: learningDay.grades },
+    homework: { available: true, items: learningDay.homework },
     tomorrow: { date: tomorrow, lessons: tomorrowPlan, calendar: tomorrowCalendar },
   };
 }

@@ -12,7 +12,7 @@ const MAX_BYTES = 5 * 1024 * 1024;
 interface DocRow { id: string; kind: string; filename: string; contentType: string; sizeBytes: number; createdAt: string }
 interface ContactRow { id: string; name: string; relationship: string; phone: string; priority: number }
 
-function toBase64(file: File): Promise<string> {
+export function toBase64(file: File): Promise<string> {
   return new Promise((resolve, reject) => {
     const r = new FileReader();
     r.onload = () => resolve(String(r.result).split(",")[1] ?? "");

@@ -15,6 +15,7 @@ export default function AppHome() {
       : can("teaching.approve") && !can("students.write") ? "/app/approvals"
       : can("finance.write") ? "/app/finance"
       : can("students.write") ? "/app/students"
+      : can("learning.submit") ? "/app/student"
       : can("timeline.read_linked") ? "/app/guardian"
       : "/app/inbox";
     router.replace(target);

@@ -122,8 +122,7 @@ are checking and does not call it an absence.
 
 **D-023 Dashboard figures.** Each metric is one SQL aggregate over the records it names, returned with a link to
 those records and the newest record time, so nobody has to trust an opaque number. Figures the viewer may not see
-are returned as `null` with `no_permission` (never as 0). Academic performance stays `not_available_yet` until
-grades exist. Attendance rate is in basis points of teacher-confirmed records only; schedules never count.
+are returned as `null` with `no_permission` (never as 0). Academic performance is the average position of published grades on their scales (D-025). Attendance rate is in basis points of teacher-confirmed records only; schedules never count.
 
 **D-024 Daily report and announcements.** The daily report is computed on request from the ledgers (no stored
 copy); the worker only records that a child's report for a date was announced, once, at the school's local report
@@ -132,3 +131,17 @@ not the content. "Unconfirmed" is used whenever no verified record exists, with 
 event did not happen. Announcements to guardians go through the notification rules (`school_event`, `emergency`);
 an emergency reaches each verified guardian once even with several children. Read confirmations and RSVPs are
 stored per person; only publishers see counts and names.
+
+**D-025 Grades, scales and publication.** A grade is stored on its assessment's own scale (numeric with step,
+percentage or pass/fail; schools can add scales, and the built-in 1–5 scale with pass 2 is the default). Averages
+convert each grade to its position on its scale (0–1), weight by the assessment weight, and are shown as a
+percentage and on the default scale; with no published grade the average is "none yet", never 0. Rubric points and
+quiz points convert to the scale the same way (pass/fail: half the points passes). Grades are drafts until the
+teacher publishes them; drafts are invisible to students and guardians. A published grade is never edited: a
+correction writes a new version with a reason (append-only `grade_versions`), and guardians get a correction
+notice. Quiz marking is automatic only as a draft: choice questions are all-or-nothing, short-text answers that do
+not match an accepted answer are flagged for review, and correct answers are never sent to students. Guardian
+messages say a grade was published, not the grade itself (spec 12: sensitive details through authenticated views).
+Certificate eligibility is shown (attendance at least 80% of teacher-confirmed records and a passing average);
+issuing certificates is left for a later phase. Teachers manage only groups they teach (schedule series or
+classes); students sign in with their own account linked to their student record.
