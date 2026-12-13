@@ -482,3 +482,19 @@ Gated paths return 403 `module_not_enabled` (`/v1/assistant`, `/v1/pay-periods|p
 | GET | /v1/transport/my-children?date= | Guardian view; `location` null outside the window |
 
 Events `transport_boarded`, `transport_dropped`, `transport_approaching`, `transport_cancelled` (guardians), `transport_not_alighted` (managers).
+
+### Student wallet (41), sandbox only
+
+| Method | Path | Notes |
+|---|---|---|
+| PUT | /v1/wallet/mode | `{ mode: off|sandbox }` (wallet.manage) -> `{ mode, realMoneyEnabled: false }` |
+| GET | /v1/wallet/overview | Balances per active student (wallet.manage) |
+| GET | /v1/wallet/reconciliation?date= | Partner top-ups vs ledger, totals by kind, unmatched, negative balances |
+| POST | /v1/wallet/charges | `{ studentId?|credential?, source: manual|rfid|qr, amountCents, category, merchant, idempotencyKey }`; 409 `insufficient_balance|daily_limit|category_limit|category_blocked|wallet_off`, 404 `unknown_credential` |
+| POST | /v1/wallet/entries/:id/refund | `{ amountCents, reason, idempotencyKey }`; 409 `refund_exceeds_purchase|not_a_purchase` |
+| GET | /v1/wallets/mine | Guardian: one wallet view per verified child |
+| GET | /v1/wallets/:studentId | Balance, limits, last 100 entries (guardian of the child or wallet.manage) |
+| PUT | /v1/wallets/:studentId/limits | `{ dailyLimitCents|null, categoryLimits, blockedCategories, lowBalanceCents }` |
+| POST | /v1/wallets/:studentId/topups | Guardian only: `{ amountCents, idempotencyKey }` -> `{ simulated: true, balanceCents }` |
+
+Events `wallet_activity`, `wallet_low_balance` (guardians).

@@ -28,3 +28,4 @@ export * from './morning';
 export * from './billing';
 export * from './templates';
 export * from './transport';
+export * from './wallet';

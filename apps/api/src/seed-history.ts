@@ -360,6 +360,28 @@ export async function seedHistory(adminUrl: string, ids: SeedIds, today = new Da
        ON CONFLICT (occurrence_id, student_id) DO NOTHING`,
       [ids.orgA, ids.users.teacher, iso(first), iso(last)],
     );
+    // Student wallet (41), DEMO and simulated: Merita topped up Elira's wallet two days ago; two cafeteria purchases
+    // since, one partly refunded. Limits: EUR 5 a day, excursions blocked.
+    {
+      const dAgo = (d: number, h: number) => `(now() - make_interval(days => ${d}) )::date + time '${h}:00' - interval '1 hour'`;
+      const top = (await client.query(
+        `INSERT INTO wallet_topups (org_id, student_id, guardian_user_id, amount_cents, status, provider, provider_ref, idempotency_key, created_at, confirmed_at)
+         VALUES ($1, $2, $3, 2000, 'confirmed', 'sandbox', 'sbx_demo_0001', 'demo-topup-1', ${dAgo(2, 19)}, ${dAgo(2, 19)}) RETURNING id, confirmed_at`,
+        [ids.orgA, ids.studentElira, ids.users.guardian])).rows[0];
+      const entry = async (kind: string, cents: number, at: string, extra: { category?: string; merchant?: string; topupId?: string; refundOf?: string; reason?: string }, key: string) =>
+        (await client.query(
+          `INSERT INTO wallet_entries (org_id, student_id, kind, amount_cents, category, merchant, topup_id, refund_of, reason, local_date, recorded_by, idempotency_key, at)
+           VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, ((${at}) AT TIME ZONE 'Europe/Belgrade')::date, $10, $11, ${at}) RETURNING id`,
+          [ids.orgA, ids.studentElira, kind, cents, extra.category ?? null, extra.merchant ?? null, extra.topupId ?? null, extra.refundOf ?? null, extra.reason ?? null,
+            kind === 'topup' ? ids.users.guardian : ids.users.finance, key])).rows[0].id as string;
+      await entry('topup', 2000, dAgo(2, 19), { topupId: top.id }, 'demo-wallet-1');
+      const lunch = await entry('purchase', -350, dAgo(1, 13), { category: 'cafeteria', merchant: 'Kafeteria (DEMO)' }, 'demo-wallet-2');
+      await entry('purchase', -180, dAgo(1, 10), { category: 'cafeteria', merchant: 'Kafeteria (DEMO)' }, 'demo-wallet-3');
+      await entry('refund', 100, dAgo(1, 14), { category: 'cafeteria', merchant: 'Kafeteria (DEMO)', refundOf: lunch, reason: 'Pije e munguar (DEMO)' }, 'demo-wallet-4');
+      await client.query(
+        `INSERT INTO wallet_settings (org_id, student_id, daily_limit_cents, category_limits, blocked_categories, low_balance_cents, updated_by, updated_at)
+         VALUES ($1, $2, 500, '{}'::jsonb, '{excursion}', 500, $3, now())`, [ids.orgA, ids.studentElira, ids.users.guardian]);
+    }
     await client.query('COMMIT');
   } catch (err) {
     await client.query('ROLLBACK');

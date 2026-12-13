@@ -86,6 +86,8 @@ export const PERMISSIONS = [
   'organization.configure',
   /** Vehicles, drivers, routes, assignments, trips and fares (requirement 40). Drivers operate their own trips without it. */
   'transport.manage',
+  /** Wallet point of sale, refunds, limits, mode and reconciliation (requirement 41). */
+  'wallet.manage',
 ] as const;
 export type Permission = (typeof PERMISSIONS)[number];
 
@@ -121,7 +123,7 @@ export const ROLE_PERMISSIONS: Record<Role, readonly Permission[]> = {
     'substitution.manage',
   ],
   teacher: ['groups.read', 'schedule.read', 'sessions.operate_own', 'attendance.confirm_own', 'compensation.read_own', 'learning.teach', 'leave.request', 'tasks.use', 'quality.participate'],
-  finance: ['students.read', 'groups.read', 'finance.read', 'finance.write', 'compensation.read_all', 'compensation.rates.write', 'assistant.use', 'payroll.manage', 'leave.request', 'tasks.use', 'quality.participate'],
+  finance: ['wallet.manage', 'students.read', 'groups.read', 'finance.read', 'finance.write', 'compensation.read_all', 'compensation.rates.write', 'assistant.use', 'payroll.manage', 'leave.request', 'tasks.use', 'quality.participate'],
   guardian: ['timeline.read_linked', 'quality.participate'],
   student: ['timeline.read_linked', 'learning.submit', 'quality.participate'],
   /**

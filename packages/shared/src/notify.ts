@@ -96,6 +96,8 @@ export const NOTIFICATION_EVENTS: EventDefinition[] = [
   { type: 'transport_dropped', audience: 'guardians', channels: PARENT, urgency: 'normal', escalateAfterMinutes: null, emitted: true, placeholders: ['child', 'time', 'title', 'reason'] },
   { type: 'transport_approaching', audience: 'guardians', channels: PARENT, urgency: 'normal', escalateAfterMinutes: null, emitted: true, placeholders: ['child', 'time', 'title', 'reason'] },
   { type: 'transport_cancelled', audience: 'guardians', channels: PARENT, urgency: 'high', escalateAfterMinutes: null, emitted: true, placeholders: ['child', 'title', 'reason'] },
+  { type: 'wallet_activity', audience: 'guardians', channels: PARENT, urgency: 'normal', escalateAfterMinutes: null, emitted: true, placeholders: ['child', 'amount', 'title', 'reason'] },
+  { type: 'wallet_low_balance', audience: 'guardians', channels: PARENT, urgency: 'normal', escalateAfterMinutes: null, emitted: true, placeholders: ['child', 'amount'] },
   { type: 'transport_not_alighted', audience: 'managers', channels: STAFF, urgency: 'high', escalateAfterMinutes: null, emitted: true, placeholders: ['title', 'reason'] },
   // Subscription (requirement 49): to the school's administrators only.
   { type: 'subscription_invoice', audience: 'staff', channels: ['in_app', 'email'], urgency: 'normal', escalateAfterMinutes: null, emitted: true, placeholders: ['title', 'amount', 'reason'] },

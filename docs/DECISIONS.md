@@ -398,3 +398,12 @@ idempotent by key and by (trip, student, kind), so retries and double taps never
 delay seen at the last stop reached and never move earlier than the plan. Fares become ordinary school invoices (one
 per rider and month) so payments, reminders and reversals reuse finance. The SCAN Ride & Delivery connector is not built
 because no verified API was supplied; the trip and scan endpoints are the integration point when it is.
+
+**D-050 Wallet: sandbox only, real money switched off in code.** The spec forbids real stored value until the provider
+and legal requirements are verified, so `REAL_MONEY_ENABLED` is a constant, not a setting, and a school can choose only
+`off` or `sandbox`. Every ledger row has `simulated = true` enforced by a CHECK, and every screen carries the simulation
+notice. Top-ups are modelled as a partner report (pending, then confirmed) so a real adapter can replace the sandbox
+without changing the ledger. Balances are sums of an append-only ledger; refunds are new entries linked to the purchase.
+Purchases take a per-student advisory lock before reading the balance and limits, so concurrent tills cannot overspend.
+Only guardians fund wallets (no staff top-ups, to avoid cash handling outside finance), and limits are the guardian's
+decision; finance can also edit them for support cases, with an audit entry.

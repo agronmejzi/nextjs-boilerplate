@@ -236,6 +236,14 @@ const BUILT_IN: Record<string, Record<Locale, { subject: string; body: string }>
     sq: { subject: 'Kontroll: nxënës pa zbritje të regjistruar', body: 'Udhëtimi {title} përfundoi me {reason} nxënës që hipën por pa zbritje të regjistruar. Kontrolloni autobusin menjëherë.' },
     en: { subject: 'Check: riders without a drop-off', body: 'The {title} trip ended with {reason} riders who boarded but have no recorded drop-off. Check the bus now.' },
   },
+  wallet_activity: {
+    sq: { subject: 'Portofoli i {child}: {amount}', body: 'Lëvizje në portofolin e {child} (SIMULIM, pa para reale): {amount}, {title}, {reason}.' },
+    en: { subject: '{child} wallet: {amount}', body: 'Activity in {child}\'s wallet (SIMULATED, no real money): {amount}, {title}, {reason}.' },
+  },
+  wallet_low_balance: {
+    sq: { subject: 'Bilanc i ulët për {child}', body: 'Portofoli i {child} ka mbetur me {amount} (SIMULIM). Mund ta rimbushni te Portofoli.' },
+    en: { subject: 'Low balance for {child}', body: '{child}\'s wallet is down to {amount} (SIMULATED). You can top it up in Wallet.' },
+  },
   subscription_invoice: {
     sq: { subject: 'Faturë abonimi {title}', body: 'U lëshua fatura e abonimit {title} për {amount}. Gjendja: {reason} (ilustruese = vetëm për planifikim, nuk paguhet). Shihni Abonimi.' },
     en: { subject: 'Subscription invoice {title}', body: 'Subscription invoice {title} for {amount} was issued. Status: {reason} (illustrative = for planning only, not payable). See Subscription.' },
@@ -268,7 +276,7 @@ const EVENT_MAP: Record<string, string> = {
   hr_reminder: 'hr_reminder', hr_case_update: 'hr_case_update', teaching_reminder: 'teaching_reminder',
   lead_assigned: 'lead_assigned', lead_task_due: 'lead_task_due', enrollment_confirmed: 'enrollment_confirmed', application_review: 'application_review', certificate_expiring: 'certificate_expiring', inventory_alerts: 'inventory_alerts',
   task_assigned: 'task_assigned', task_comment: 'task_comment', task_overdue: 'task_overdue', tasks_weekly_report: 'tasks_weekly_report',
-  morning_report: 'morning_report', subscription_invoice: 'subscription_invoice', transport_boarded: 'transport_boarded', transport_dropped: 'transport_dropped', transport_approaching: 'transport_approaching', transport_cancelled: 'transport_cancelled', transport_not_alighted: 'transport_not_alighted', subscription_status: 'subscription_status', survey_open: 'survey_open', feedback_update: 'feedback_update', feedback_received: 'feedback_received',
+  morning_report: 'morning_report', subscription_invoice: 'subscription_invoice', transport_boarded: 'transport_boarded', transport_dropped: 'transport_dropped', transport_approaching: 'transport_approaching', transport_cancelled: 'transport_cancelled', transport_not_alighted: 'transport_not_alighted', wallet_activity: 'wallet_activity', wallet_low_balance: 'wallet_low_balance', subscription_status: 'subscription_status', survey_open: 'survey_open', feedback_update: 'feedback_update', feedback_received: 'feedback_received',
   leave_requested: 'leave_requested', leave_decided: 'leave_decided', substitution_offer: 'substitution_offer', substitute_assigned: 'substitute_assigned',
 };
 
