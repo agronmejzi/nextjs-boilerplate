@@ -50,13 +50,18 @@ export function SessionProvider({ children }: { children: ReactNode }) {
   useEffect(() => { void refresh(); }, [refresh]);
 
   const roles = useMemo(() => me?.memberships.find((m) => m.orgId === orgId)?.roles ?? [], [me, orgId]);
+  const labels = useMemo(() => {
+    const l = me?.memberships.find((m) => m.orgId === orgId)?.labels;
+    return (locale === "sq" ? l?.sq : l?.en) ?? {};
+  }, [me, orgId, locale]);
   const modules = useMemo(() => me?.memberships.find((m) => m.orgId === orgId)?.modules ?? [], [me, orgId]);
 
   const value: SessionValue = {
     me, loading, orgId, roles, locale,
     setLocale: (l) => { localStorage.setItem("edu.locale", l); setLocaleState(l); document.documentElement.lang = l; },
     setOrg: (id) => { storage.orgId = id; setOrgId(id); },
-    t: (k) => translate(locale, k),
+    // The school's vocabulary from its institution template (requirement 50) wins over the default label.
+    t: (k) => labels[k] ?? translate(locale, k),
     can: (p) => can(roles, p),
     hasModule: (m) => modules.includes(m),
     refresh,

@@ -1,3 +1,4 @@
+import { studentsMissingGuardian } from './templates';
 import { assertWithinLimit } from './billing';
 import type {
   CreateGuardianLinkInput,
@@ -19,15 +20,17 @@ import { inviteIfNoPassword } from './invitations';
 const studentCols = `s.id, s.student_number AS "studentNumber", s.first_name AS "firstName", s.last_name AS "lastName",
   to_char(s.date_of_birth, 'YYYY-MM-DD') AS "dateOfBirth", s.status, s.campus_id AS "campusId"`;
 
-export async function listStudents(db: Db, q?: string): Promise<StudentSummary[]> {
+export async function listStudents(db: Db, q?: string, today = new Date().toISOString().slice(0, 10)): Promise<StudentSummary[]> {
   const like = q ? `%${q.toLowerCase()}%` : null;
-  return many(
+  const missing = await studentsMissingGuardian(db, today);
+  const rows = await many<StudentSummary>(
     db,
     `SELECT ${studentCols} FROM students s
      WHERE ($1::text IS NULL OR lower(s.first_name || ' ' || s.last_name) LIKE $1 OR lower(s.student_number) LIKE $1)
      ORDER BY s.last_name, s.first_name LIMIT 200`,
     [like],
   );
+  return rows.map((r) => (missing.has(r.id) ? { ...r, guardianMissing: true } : r));
 }
 
 /** Requirement 01: duplicate detection on same date of birth plus matching name or contact. */

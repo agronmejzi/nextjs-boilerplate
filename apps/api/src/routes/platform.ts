@@ -45,6 +45,7 @@ export function registerPlatformRoutes(app: FastifyInstance, deps: { database: D
       if (exists) throw conflict('slug_taken', 'This institution address is already used');
       const plan = await maybeOne(db, `SELECT 1 FROM billing_plans WHERE code = $1 AND active`, [input.planCode]);
       if (!plan) throw conflict('unknown_plan', 'Unknown or inactive plan');
+      if (!(S.TEMPLATE_CODES as readonly string[]).includes(input.template)) throw conflict('unknown_template', 'Unknown institution template');
       // The first administrator gets no password: they are invited to set one (same flow as guardians, phase 2).
       const r = await maybeOne(db, `SELECT platform_onboard_org($1, $2, $3, $4, $5, $6, $7, NULL) AS id`, [
         input.slug, input.name, input.code, input.campusName, input.timezone, input.adminEmail, input.adminName,
@@ -53,6 +54,7 @@ export function registerPlatformRoutes(app: FastifyInstance, deps: { database: D
     });
     // The first administrator gets a password setup link, sent inside the new institution's tenant.
     await database.withTenant({ orgId: id, userId: u.userId }, async (db) => {
+      await db.query(`UPDATE organizations SET template = $1 WHERE id = $2`, [input.template, id]);
       await billing.startTrial(db, id, u.userId, input.planCode, clock.now());
       const admin = await maybeOne(db, `SELECT user_id FROM memberships WHERE org_id = $1 AND role = 'org_admin' LIMIT 1`, [id]);
       if (admin) await inviteIfNoPassword(db, id, admin.user_id, u.userId, clock.now());

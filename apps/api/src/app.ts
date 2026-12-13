@@ -46,6 +46,7 @@ import { registerQualityRoutes } from './routes/quality';
 import { registerMorningReportRoutes } from './routes/morning-report';
 import { registerAnalyticsRoutes } from './routes/analytics';
 import { registerBillingRoutes } from './routes/billing';
+import { registerTemplateRoutes } from './routes/templates';
 import { redeemInvitation } from './services/invitations';
 import { decryptSecret, encryptSecret, newTotpSecret, otpauthUrl, verifyTotp } from './mfa';
 import * as calendar from './services/calendar';
@@ -920,22 +921,28 @@ export async function buildApp(opts: AppOptions): Promise<FastifyInstance> {
   registerMorningReportRoutes(app, { database, clock, today });
   registerAnalyticsRoutes(app, { database, clock, today });
   registerBillingRoutes(app, { database, clock });
+  registerTemplateRoutes(app, { database, clock });
   registerCertificateRoutes(app, { database, clock, today, secret: process.env.CERTIFICATE_SECRET ?? `certificates:${fileLinkSecret}` });
 
   return app;
+}
+
+function templateLabels(template: string, settings: unknown) {
+  const t = S.effectiveTemplate(template, S.TemplateSettings.safeParse(settings ?? {}).data);
+  return { sq: S.termLabels(t.terms.sq), en: S.termLabelsEn(t.terms.en) };
 }
 
 async function loadMe(db: import('./db').Db, userId: string): Promise<S.Me> {
   const u = await maybeOne(db, `SELECT id, email, full_name, locale FROM users WHERE id = $1`, [userId]);
   const ms = await many(
     db,
-    `SELECT o.id AS "orgId", o.name AS "orgName", o.slug AS "orgSlug", array_agg(m.role ORDER BY m.role) AS roles
+    `SELECT o.id AS "orgId", o.name AS "orgName", o.slug AS "orgSlug", o.template, o.template_settings AS "templateSettings", array_agg(m.role ORDER BY m.role) AS roles
      FROM memberships m JOIN organizations o ON o.id = m.org_id AND o.status = 'active'
      WHERE m.user_id = $1 AND m.status = 'active' GROUP BY o.id ORDER BY o.name`,
     [userId],
   );
   const pa = await maybeOne(db, `SELECT is_platform_admin() AS ok`);
   const mods = new Map((await many(db, `SELECT * FROM my_org_modules()`)).map((r) => [r.org_id as string, r]));
-  const memberships = ms.map((m) => ({ ...m, modules: (mods.get(m.orgId)?.modules as string[] | undefined) ?? [], subscriptionStatus: (mods.get(m.orgId)?.status as string | undefined) ?? null }));
+  const memberships = ms.map(({ templateSettings, ...m }) => ({ ...m, labels: templateLabels(m.template, templateSettings), modules: (mods.get(m.orgId)?.modules as string[] | undefined) ?? [], subscriptionStatus: (mods.get(m.orgId)?.status as string | undefined) ?? null }));
   return { userId: u.id, email: u.email, fullName: u.full_name, locale: u.locale, memberships, isPlatformAdmin: !!pa?.ok };
 }

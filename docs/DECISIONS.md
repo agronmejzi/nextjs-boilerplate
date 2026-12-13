@@ -380,3 +380,12 @@ provider. The catalog is platform data guarded by a trigger (owner staff only; s
 subscription rows are tenant data reached by the owner only through the school's tenant context after an owner check.
 The demo pilot schools are `pilot` (no invoices); `pnpm db:reset` turns the second demo school into an active
 Professional customer with illustrative invoices and an open request.
+
+**D-048 Institution templates are configuration over one core.** A template is code-defined data (shared
+`TEMPLATES`): terms, grading kind, year structure, billing model, guardianship rule, recommended modules and plan.
+The school stores only its template code and overrides (`organizations.template_settings`), so templates can improve
+without migrating schools. Applying a template is non-destructive: records, existing grades and invoices are untouched;
+only the default grading scale for new assessments changes (and a 5-10 scale is created for universities). Terms reach
+the interface through `/v1/me` labels that overlay translations. Only the professional academy is marked ready; the
+others are previews until validated with a real school of that kind. Year structure and billing model are recorded for
+the onboarding conversation and later automation; they do not yet change scheduling or invoicing.

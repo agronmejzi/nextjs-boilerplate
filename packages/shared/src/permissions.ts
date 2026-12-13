@@ -82,6 +82,8 @@ export const PERMISSIONS = [
   'quality.manage',
   /** The school's own subscription: plan, modules, usage, invoices and change requests (requirement 49). Administrators only. */
   'subscription.manage',
+  /** Institution template, terminology, guardianship rule and year structure (requirement 50). Administrators only. */
+  'organization.configure',
 ] as const;
 export type Permission = (typeof PERMISSIONS)[number];
 

@@ -13,6 +13,9 @@ export interface Membership {
   /** Optional modules switched on by the subscription (requirement 49). */
   modules?: string[];
   subscriptionStatus?: string | null;
+  /** Institution template (requirement 50) and interface labels in the school's vocabulary, per locale. */
+  template?: string;
+  labels?: { sq: Record<string, string>; en: Record<string, string> };
 }
 
 export interface Me {
@@ -76,6 +79,8 @@ export interface StudentSummary {
   dateOfBirth: string;
   status: 'active' | 'suspended' | 'withdrawn' | 'graduated';
   campusId: string;
+  /** The school's guardianship rule (requirement 50) expects a guardian, and none is linked. */
+  guardianMissing?: boolean;
 }
 
 export interface GuardianLink {

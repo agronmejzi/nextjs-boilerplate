@@ -453,3 +453,14 @@ else `400 period_basis_month_start`). Statements gain `periodLines[]` (`kind: pe
 | POST | /v1/platform/organizations/:id/subscription-requests/:requestId/decline | `{ reason }` |
 
 Gated paths return 403 `module_not_enabled` (`/v1/assistant`, `/v1/pay-periods|pay-adjustments|pay-disbursements`, `/v1/analytics`, and future `/v1/transport`, `/v1/careers`, `/v1/site`). Limits return 409 `plan_limit`. `/v1/me` memberships carry `modules` and `subscriptionStatus`. Events `subscription_invoice`, `subscription_status` (school administrators).
+
+
+### Institution templates (50)
+
+| Method | Path | Notes |
+|---|---|---|
+| GET | /v1/templates | All templates (any signed-in member) |
+| GET | /v1/organization/template | Effective template and overrides (organization.configure) |
+| PUT | /v1/organization/template | `{ template, settings: { terms?: { sq?, en? }, period?, billing?, guardianship? }, applyGrading }` -> `{ template, gradingScale }` |
+
+`/v1/me` memberships carry `template` and `labels.{sq,en}`; `/v1/students` rows carry `guardianMissing`. Platform onboarding accepts `template`.

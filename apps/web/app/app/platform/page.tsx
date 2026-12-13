@@ -1,7 +1,7 @@
 "use client";
 
 import { useState, type FormEvent } from "react";
-import type { PlatformOrganization } from "@edu/shared";
+import { TEMPLATE_CODES, type MessageKey, type PlatformOrganization } from "@edu/shared";
 import { api } from "@/lib/api";
 import { useApi, useSession } from "@/lib/session";
 import { Badge, Button, Card, ErrorBox, Field, Input, Loading, PageTitle, Select, Table, useFormat } from "@/components/ui";
@@ -51,7 +51,7 @@ export default function PlatformPage() {
 
 function Onboard({ onDone }: { onDone: () => void }) {
   const { t } = useSession();
-  const empty = { slug: "", name: "", code: "", campusName: "", timezone: "Europe/Belgrade", adminEmail: "", adminName: "", planCode: "professional" };
+  const empty = { slug: "", name: "", code: "", campusName: "", timezone: "Europe/Belgrade", adminEmail: "", adminName: "", planCode: "professional", template: "professional_academy" };
   const [f, setF] = useState(empty);
   const [error, setError] = useState<string | null>(null);
   const set = (k: keyof typeof f) => (e: { target: { value: string } }) => setF({ ...f, [k]: e.target.value });
@@ -68,6 +68,11 @@ function Onboard({ onDone }: { onDone: () => void }) {
         <Field label={t("platform.campus")}><Input required value={f.campusName} onChange={set("campusName")} /></Field>
         <Field label={t("platform.adminName")}><Input required value={f.adminName} onChange={set("adminName")} /></Field>
         <Field label={t("platform.adminEmail")}><Input type="email" required value={f.adminEmail} onChange={set("adminEmail")} /></Field>
+        <Field label={t("tpl.type")}>
+          <Select value={f.template} onChange={set("template")}>
+            {TEMPLATE_CODES.map((c) => <option key={c} value={c}>{t(`tpl.${c}` as MessageKey)}</option>)}
+          </Select>
+        </Field>
         <Field label={t("platform.plan")}>
           <Select value={f.planCode} onChange={set("planCode")}>
             {["starter", "professional", "business", "enterprise", "university"].map((p) => <option key={p} value={p}>{p}</option>)}

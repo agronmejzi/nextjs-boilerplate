@@ -31,7 +31,7 @@ export default function StudentsPage() {
                   <td className="px-2 py-2">{s.lastName}</td>
                   <td className="px-2 py-2">{s.firstName}</td>
                   <td className="px-2 py-2">{fmt.date(s.dateOfBirth)}</td>
-                  <td className="px-2 py-2"><Badge tone={s.status === "active" ? "green" : "slate"}>{t(`students.status.${s.status}` as MessageKey)}</Badge></td>
+                  <td className="px-2 py-2"><Badge tone={s.status === "active" ? "green" : "slate"}>{t(`students.status.${s.status}` as MessageKey)}</Badge>{s.guardianMissing && <> <Badge tone="amber">{t("tpl.guardianMissing")}</Badge></>}</td>
                 </tr>
               ))}
             </Table>

@@ -46,6 +46,7 @@ const NAV: { href: string; label: MessageKey; perm: Permission; module?: string 
   { href: "/app/feedback", label: "nav.feedback", perm: "quality.participate" },
   { href: "/app/support", label: "nav.support", perm: "support.approve" },
   { href: "/app/subscription", label: "nav.subscription", perm: "subscription.manage" },
+  { href: "/app/institution", label: "nav.institution", perm: "organization.configure" },
   { href: "/app/campus", label: "nav.campus", perm: "campus.attendance" },
   { href: "/app/notifications", label: "nav.notifyCenter", perm: "notifications.read_all" },
   { href: "/app/announcements", label: "nav.announcements", perm: "announcements.write" },

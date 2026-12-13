@@ -251,6 +251,8 @@ export const OnboardOrganizationInput = z.object({
   adminName: z.string().trim().min(1).max(200),
   /** Plan for the trial (requirement 49). */
   planCode: z.string().min(1).max(32).default('professional'),
+  /** Institution template (requirement 50). */
+  template: z.string().min(1).max(40).default('professional_academy'),
 });
 
 export const OrgStatusChangeInput = z.object({ reason: z.string().trim().min(3).max(500) });
