@@ -263,6 +263,13 @@ export async function buildApp(opts: AppOptions): Promise<FastifyInstance> {
     return tenant(p, (db) => schedule.listOccurrences(db, { from, to, teacherId, groupId: q.groupId ?? null }));
   });
 
+  app.get('/v1/teacher/me', async (req) => {
+    const p = await auth(req);
+    requirePermission(p, 'sessions.operate_own');
+    if (!p.teacherId) throw forbidden('No teacher profile');
+    return { teacherId: p.teacherId };
+  });
+
   app.get('/v1/teacher/today', async (req) => {
     const p = await auth(req);
     requirePermission(p, 'sessions.operate_own');

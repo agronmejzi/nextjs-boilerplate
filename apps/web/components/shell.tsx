@@ -1,0 +1,76 @@
+"use client";
+
+import Link from "next/link";
+import { usePathname } from "next/navigation";
+import type { ReactNode } from "react";
+import { LOCALES, type MessageKey, type Permission } from "@edu/shared";
+import { useSession } from "@/lib/session";
+import { Loading } from "./ui";
+
+const NAV: { href: string; label: MessageKey; perm: Permission }[] = [
+  { href: "/app/students", label: "nav.students", perm: "students.read" },
+  { href: "/app/schedule", label: "nav.schedule", perm: "schedule.write" },
+  { href: "/app/teacher", label: "nav.teacher", perm: "sessions.operate_own" },
+  { href: "/app/my-pay", label: "nav.myPay", perm: "compensation.read_own" },
+  { href: "/app/guardian", label: "nav.guardian", perm: "timeline.read_linked" },
+  { href: "/app/approvals", label: "nav.approvals", perm: "teaching.approve" },
+  { href: "/app/finance", label: "nav.finance", perm: "finance.read" },
+];
+
+export function LocaleSwitch() {
+  const { locale, setLocale } = useSession();
+  return (
+    <div role="group" aria-label="Language" className="flex gap-1 text-xs">
+      {LOCALES.map((l) => (
+        <button key={l} type="button" aria-pressed={locale === l} onClick={() => setLocale(l)}
+          className={`rounded px-2 py-1 font-semibold uppercase ${locale === l ? "bg-slate-900 text-white" : "text-slate-700 hover:bg-slate-200"}`}>
+          {l}
+        </button>
+      ))}
+    </div>
+  );
+}
+
+export function AppShell({ children }: { children: ReactNode }) {
+  const { me, loading, t, can, roles, orgId, setOrg, logout } = useSession();
+  const path = usePathname();
+  if (loading) return <div className="p-6"><Loading /></div>;
+  if (!me) {
+    if (typeof window !== "undefined") window.location.href = "/login";
+    return null;
+  }
+  const items = [...NAV.filter((n) => can(n.perm)), { href: "/app/inbox", label: "nav.inbox" as MessageKey, perm: "timeline.read_linked" as Permission }];
+  return (
+    <div className="min-h-screen">
+      <header className="border-b border-slate-200 bg-white">
+        <div className="mx-auto flex max-w-6xl flex-wrap items-center justify-between gap-3 px-4 py-3">
+          <div className="flex items-center gap-3">
+            <Link href="/app" className="font-bold text-slate-900">{t("app.name")}</Link>
+            {me.memberships.length > 1 ? (
+              <select aria-label={t("nav.organization")} value={orgId ?? ""} onChange={(e) => { setOrg(e.target.value); window.location.href = "/app"; }}
+                className="rounded border border-slate-300 px-2 py-1 text-sm">
+                {me.memberships.map((m) => <option key={m.orgId} value={m.orgId}>{m.orgName}</option>)}
+              </select>
+            ) : (
+              <span className="text-sm text-slate-600">{me.memberships[0]?.orgName}</span>
+            )}
+          </div>
+          <div className="flex items-center gap-3 text-sm">
+            <span className="text-slate-700">{me.fullName} · {roles.map((r) => t(`role.${r}` as MessageKey)).join(", ")}</span>
+            <LocaleSwitch />
+            <button type="button" onClick={() => void logout()} className="text-blue-800 hover:underline">{t("nav.logout")}</button>
+          </div>
+        </div>
+        <nav aria-label="Main" className="mx-auto flex max-w-6xl gap-1 overflow-x-auto px-4">
+          {items.map((n) => (
+            <Link key={n.href} href={n.href} aria-current={path.startsWith(n.href) ? "page" : undefined}
+              className={`whitespace-nowrap border-b-2 px-3 py-2 text-sm ${path.startsWith(n.href) ? "border-blue-700 font-semibold text-blue-800" : "border-transparent text-slate-700 hover:text-slate-900"}`}>
+              {t(n.label)}
+            </Link>
+          ))}
+        </nav>
+      </header>
+      <main className="mx-auto max-w-6xl p-4">{children}</main>
+    </div>
+  );
+}

@@ -1,0 +1,54 @@
+"use client";
+
+import type { ApiErrorBody } from "@edu/shared";
+
+export const API_URL = process.env.NEXT_PUBLIC_API_URL ?? "http://localhost:4000";
+
+export class ApiRequestError extends Error {
+  constructor(readonly status: number, readonly code: string, message: string, readonly details?: unknown) {
+    super(message);
+  }
+}
+
+const TOKEN_KEY = "edu.token";
+const ORG_KEY = "edu.org";
+
+export const storage = {
+  get token() { return typeof window === "undefined" ? null : localStorage.getItem(TOKEN_KEY); },
+  set token(v: string | null) { if (v) localStorage.setItem(TOKEN_KEY, v); else localStorage.removeItem(TOKEN_KEY); },
+  get orgId() { return typeof window === "undefined" ? null : localStorage.getItem(ORG_KEY); },
+  set orgId(v: string | null) { if (v) localStorage.setItem(ORG_KEY, v); else localStorage.removeItem(ORG_KEY); },
+};
+
+export async function api<T>(path: string, init: { method?: string; body?: unknown } = {}): Promise<T> {
+  const headers: Record<string, string> = {};
+  if (init.body !== undefined) headers["content-type"] = "application/json";
+  const token = storage.token;
+  if (token) headers.authorization = `Bearer ${token}`;
+  const org = storage.orgId;
+  if (org) headers["x-org-id"] = org;
+  let res: Response;
+  try {
+    res = await fetch(`${API_URL}${path}`, {
+      method: init.method ?? (init.body !== undefined ? "POST" : "GET"),
+      headers,
+      body: init.body !== undefined ? JSON.stringify(init.body) : undefined,
+    });
+  } catch {
+    throw new ApiRequestError(0, "network", "Cannot reach the server. Check your connection and try again.");
+  }
+  const text = await res.text();
+  const data = text ? JSON.parse(text) : null;
+  if (!res.ok) {
+    const err = (data as ApiErrorBody | null)?.error;
+    if (res.status === 401 && typeof window !== "undefined" && !path.startsWith("/v1/auth")) {
+      storage.token = null;
+      window.location.href = "/login";
+    }
+    throw new ApiRequestError(res.status, err?.code ?? "http_error", err?.message ?? res.statusText, err?.details);
+  }
+  return data as T;
+}
+
+/** A fresh idempotency key per user action; retries of the same action reuse it. */
+export const newKey = () => (crypto.randomUUID ? crypto.randomUUID() : `${Date.now()}-${Math.random()}`);
