@@ -30,6 +30,7 @@ export interface Client {
   token: string;
   get: (url: string, headers?: Record<string, string>) => Promise<{ status: number; body: any }>;
   post: (url: string, body?: unknown, headers?: Record<string, string>) => Promise<{ status: number; body: any }>;
+  put: (url: string, body?: unknown) => Promise<{ status: number; body: any }>;
 }
 
 /** 2027-01-08 is a Friday. Europe/Belgrade is UTC+1 in January. */
@@ -41,7 +42,7 @@ export async function setup(now = '2027-01-08T08:00:00Z'): Promise<Ctx> {
   const clock = new FakeClock(new Date(now));
   const messaging = new SandboxProvider();
   const app = await buildApp({ database, clock, messaging, sandboxWebhookSecret: WEBHOOK_SECRET, storage: new MemoryStorage(), fileLinkSecret: 'test-file-links' });
-  const call = async (token: string | null, method: 'GET' | 'POST', url: string, payload?: unknown, headers: Record<string, string> = {}) => {
+  const call = async (token: string | null, method: 'GET' | 'POST' | 'PUT', url: string, payload?: unknown, headers: Record<string, string> = {}) => {
     const res = await app.inject({
       method,
       url,
@@ -77,6 +78,7 @@ export async function setup(now = '2027-01-08T08:00:00Z'): Promise<Ctx> {
       get token() { return token; },
       get: (url, headers) => withRelogin((t) => call(t, 'GET', url, undefined, headers)),
       post: (url, body, headers) => withRelogin((t) => call(t, 'POST', url, body ?? {}, headers)),
+      put: (url, body) => withRelogin((t) => call(t, 'PUT', url, body ?? {})),
     };
   };
   return {

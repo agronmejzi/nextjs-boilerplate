@@ -35,7 +35,7 @@ export interface SeedIds {
 }
 
 const TABLES = [
-  'hr_case_attachments', 'hr_case_events', 'hr_cases', 'hr_reminders', 'staff_overtime_decisions', 'staff_shift_events',
+  'teaching_explanations', 'missed_class_reviews', 'hr_case_attachments', 'hr_case_events', 'hr_cases', 'hr_reminders', 'staff_overtime_decisions', 'staff_shift_events',
   'substitutions', 'leave_delegations', 'leave_ledger', 'leave_documents', 'leave_request_events', 'leave_requests', 'leave_types',
   'teacher_qualifications', 'staff_records', 'staff_profiles',
   'pay_correction_requests', 'pay_disbursements', 'pay_adjustments', 'pay_statements', 'pay_periods',
@@ -96,6 +96,10 @@ export async function seed(adminUrl: string, opts: { truncate?: boolean } = {}):
     const roomA2 = await q(`INSERT INTO rooms (org_id, campus_id, name, capacity) VALUES ($1, $2, 'Salla 2', 20) RETURNING id`, [orgA, campusPristina]);
     await q(`INSERT INTO rooms (org_id, campus_id, name, capacity) VALUES ($1, $2, 'Salla Prizren 1', 16) RETURNING id`, [orgA, campusPrizren]);
     const roomB1 = await q(`INSERT INTO rooms (org_id, campus_id, name, capacity) VALUES ($1, $2, 'Klasa A', 16) RETURNING id`, [orgB, campusB]);
+    // Verification (requirement 19) stays off until the school turns it on. Synthetic campus point and fixed room codes for demos/tests.
+    await q(`UPDATE campuses SET latitude = 42.6629, longitude = 21.1655, radius_m = 150 WHERE id = $1 RETURNING id`, [campusPristina]);
+    await q(`UPDATE rooms SET qr_code = 'LABPRS42' WHERE id = $1 RETURNING id`, [roomA1]);
+    await q(`UPDATE rooms SET qr_code = 'SALLA2PR' WHERE id = $1 RETURNING id`, [roomA2]);
 
     const progPy = await q(`INSERT INTO programs (org_id, code, name) VALUES ($1, 'PY', 'Programim në Python') RETURNING id`, [orgA]);
     const progWeb = await q(`INSERT INTO programs (org_id, code, name) VALUES ($1, 'WEB', 'Zhvillim Web') RETURNING id`, [orgA]);

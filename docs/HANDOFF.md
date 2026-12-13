@@ -13,16 +13,18 @@ locking and snapshot statements, bulk approval, documented adjustments, payments
 reversals, teacher pay dashboard, correction requests, PDF statements and Excel export (20, 21, 22; scenario B
 lock); HR records, leave requests with two-level approval, minute-based balance ledger and substitution with
 guardian notices (25-28; scenarios C and D); staff attendance with teaching counted once, HR dashboard, HR
-reminders and monthly staff summary, self-service requests with employment letters, HR assistant questions (29-33).
-`pnpm test`: 117 passing (24 shared + 93 API). `pnpm typecheck`: clean (shared, api, web, mobile).
-`next build` passes. Browser walkthrough passes (11 steps) `node scripts/e2e-records.mjs` passes (import, contacts, upload, signed link), `node scripts/e2e-notifications.mjs` passes after the walkthrough, `node scripts/e2e-campus.mjs` passes on a fresh reset, `node scripts/e2e-infocenters.mjs`, `node scripts/e2e-learning.mjs` and `node scripts/e2e-assistant.mjs` pass after the walkthrough; `node scripts/e2e-payroll.mjs`, `node scripts/e2e-hr.mjs` and `node scripts/e2e-hrops.mjs` pass after `pnpm db:reset` (they use the seeded history and leave entitlements) (the login rate limit is 10 per minute, so wait a minute between scripts); platform MFA login and closure UI checked in a browser.
+reminders and monthly staff summary, self-service requests with employment letters, HR assistant questions (29-33);
+teaching-session verification by room QR, one-time location or school network (19) and the exceptions workflow
+with thresholds, teacher reminders, explanations and missed-class review (23).
+`pnpm test`: 123 passing (27 shared + 96 API). `pnpm typecheck`: clean (shared, api, web, mobile).
+`next build` passes. Browser walkthrough passes (11 steps) `node scripts/e2e-records.mjs` passes (import, contacts, upload, signed link), `node scripts/e2e-notifications.mjs` passes after the walkthrough, `node scripts/e2e-campus.mjs` passes on a fresh reset, `node scripts/e2e-infocenters.mjs`, `node scripts/e2e-learning.mjs` and `node scripts/e2e-assistant.mjs` pass after the walkthrough; `node scripts/e2e-payroll.mjs`, `node scripts/e2e-hr.mjs`, `node scripts/e2e-hrops.mjs` and `node scripts/e2e-rules.mjs` pass after `pnpm db:reset` (they use the seeded history and leave entitlements) (the login rate limit is 10 per minute, so wait a minute between scripts); platform MFA login and closure UI checked in a browser.
 Mobile: type-checked; last Android bundle check was in phase 1.
 
 **Branch:** `phase-1-foundation` (not pushed: the Claude GitHub App must be installed on the repository).
 Backup: `/mnt/project-files/code/edu-platform-phase1.bundle` (`git clone <bundle> edu-platform`).
 
 **Next runnable tasks (in order):**
-1. Phase 3 leftovers: time clock verification (19 QR/location), exceptions workflow (23), course profitability screens (24), more pay bases (20).
+1. Phase 3 leftovers: course profitability screens (24), more pay bases (20); mobile Today screen sending verification (19).
    Then the 01/07/11 leftovers below.
 2. Requirement 01 leftovers: siblings view, document deletion/retention, an S3-compatible storage driver.
 3. Requirement 07 leftovers: edit an assessment after creation, certificate issuing, timed exams.

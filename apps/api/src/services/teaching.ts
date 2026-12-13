@@ -1,4 +1,5 @@
 import {
+  evaluateVerification,
   grossEarningCents,
   nextSessionState,
   replaySession,
@@ -16,6 +17,7 @@ import { ApiError, badRequest, conflict, forbidden, notFound } from '../errors';
 import { hasPermission, type Principal } from '../auth';
 import { audit, enqueue } from './audit';
 import { firstOpenMonth, isLocked, lockMonthRow } from './payroll';
+import { onApprovedLeave, remindTeacher } from './exceptions';
 
 const TIMELINE_TYPE: Record<SessionEventType, string> = {
   start: 'class_started',
@@ -38,7 +40,7 @@ export async function teachingView(db: Db, occurrenceId: string): Promise<Teachi
   if (!s) return null;
   const events = await many(
     db,
-    `SELECT e.type, e.at, u.full_name AS actor_name FROM teaching_session_events e JOIN users u ON u.id = e.actor_user_id
+    `SELECT e.type, e.at, e.verification, u.full_name AS actor_name FROM teaching_session_events e JOIN users u ON u.id = e.actor_user_id
      WHERE e.session_id = $1 ORDER BY e.at, e.id`,
     [s.id],
   );
@@ -54,7 +56,7 @@ export async function teachingView(db: Db, occurrenceId: string): Promise<Teachi
     payableMinutes: s.payable_minutes,
     approvalStatus: s.approval_status,
     exceptions: s.exceptions,
-    events: events.map((e) => ({ type: e.type, at: e.at.toISOString(), actorName: e.actor_name })),
+    events: events.map((e) => ({ type: e.type, at: e.at.toISOString(), actorName: e.actor_name, verification: e.verification ?? null })),
   };
 }
 
@@ -72,8 +74,11 @@ async function loadOwnOccurrence(db: Db, p: Principal, occurrenceId: string, loc
   const o = await maybeOne(
     db,
     `SELECT o.*, to_char(o.local_date, 'YYYY-MM-DD') AS local_date_s, org.start_window_before_min,
-            org.late_start_threshold_min, org.early_finish_threshold_min, org.overtime_threshold_min
-     FROM occurrences o JOIN organizations org ON org.id = o.org_id WHERE o.id = $1 ${lock ? 'FOR UPDATE OF o' : ''}`,
+            org.late_start_threshold_min, org.early_finish_threshold_min, org.overtime_threshold_min,
+            org.verify_mode, org.verify_methods, org.verify_at, r.qr_code, c.latitude, c.longitude, c.radius_m, c.allowed_networks, c.timezone AS campus_tz
+     FROM occurrences o JOIN organizations org ON org.id = o.org_id
+     JOIN rooms r ON r.id = o.room_id JOIN campuses c ON c.id = r.campus_id
+     WHERE o.id = $1 ${lock ? 'FOR UPDATE OF o' : ''}`,
     [occurrenceId],
   );
   if (!o) throw notFound('Class');
@@ -86,7 +91,35 @@ async function loadOwnOccurrence(db: Db, p: Principal, occurrenceId: string, loc
  * Invalid transitions and overlapping open sessions are rejected. Every
  * action carries an idempotency key, so a retried tap changes nothing.
  */
-export async function sessionAction(db: Db, p: Principal, occurrenceId: string, input: SessionActionInput, now: Date) {
+/**
+ * Optional presence check at start/end (requirement 19). Returns null when the school has it off or
+ * the action is not checked. In 'require' mode a failed check blocks the action unless the teacher
+ * gives a manual-exception reason; in both modes a failed check marks the record for review.
+ */
+function checkPresence(o: any, input: SessionActionInput, ip: string | null) {
+  if (o.verify_mode === 'off' || !(input.action === 'start' || input.action === 'end')) return null;
+  if (!o.verify_at.includes(input.action) || o.verify_methods.length === 0) return null;
+  const result = evaluateVerification(
+    {
+      methods: o.verify_methods,
+      roomCode: o.qr_code,
+      campus: { latitude: o.latitude, longitude: o.longitude, radiusM: o.radius_m },
+      networks: o.allowed_networks,
+      ip,
+    },
+    input.verification,
+  );
+  if (!result.verified && o.verify_mode === 'require' && !input.manualExceptionReason) {
+    throw new ApiError(409, 'verification_failed',
+      'Presence could not be confirmed (room code, location or school network). Try again, or give a reason to continue as a manual exception for review.',
+      { results: result.results });
+  }
+  return result;
+}
+
+export async function sessionAction(
+  db: Db, p: Principal, occurrenceId: string, input: SessionActionInput, now: Date, ctx: { ip?: string | null } = {},
+) {
   const o = await loadOwnOccurrence(db, p, occurrenceId, true);
   const replay = await maybeOne(db, `SELECT id FROM teaching_session_events WHERE idempotency_key = $1`, [input.idempotencyKey]);
   if (replay) return { replayed: true, teaching: await teachingView(db, occurrenceId) };
@@ -98,6 +131,8 @@ export async function sessionAction(db: Db, p: Principal, occurrenceId: string, 
   if (!next) {
     throw conflict('invalid_transition', `Cannot ${input.action} a class that is ${current.replace('_', ' ')}`, { state: current });
   }
+  const check = checkPresence(o, input, ctx.ip ?? null);
+  const unverified = !!check && !check.verified;
 
   if (input.action === 'start') {
     const windowOpens = new Date(o.starts_at.getTime() - o.start_window_before_min * 60_000);
@@ -109,20 +144,25 @@ export async function sessionAction(db: Db, p: Principal, occurrenceId: string, 
     }
     const open = await maybeOne(db, `SELECT id FROM teaching_sessions WHERE teacher_id = $1 AND state <> 'ended'`, [o.teacher_id]);
     if (open) throw conflict('overlapping_session', 'You already have a class in progress. End it before starting another.');
+    // Overlapping work (requirement 23): the class is not blocked, it is flagged for review.
+    const onLeave = await onApprovedLeave(db, o.teacher_id, o.local_date_s, o.starts_at, o.ends_at, o.campus_tz);
     const plannedMinutes = Math.round((o.ends_at.getTime() - o.starts_at.getTime()) / 60_000) - o.planned_break_minutes;
     session = await one(
       db,
       `INSERT INTO teaching_sessions (org_id, occurrence_id, teacher_id, state, started_at, planned_minutes, exceptions, manual_exception_reason)
        VALUES ($1, $2, $3, 'in_progress', $4, $5, $6, $7) RETURNING *`,
-      [p.orgId, occurrenceId, o.teacher_id, now, plannedMinutes, outside ? ['outside_window'] : [], input.manualExceptionReason ?? null],
+      [p.orgId, occurrenceId, o.teacher_id, now, plannedMinutes,
+        [...(outside ? ['outside_window'] : []), ...(unverified ? ['verification_failed'] : []), ...(onLeave ? ['overlapping_work'] : [])],
+        input.manualExceptionReason ?? null],
     );
   }
 
   const evt = await one<{ id: string }>(
     db,
-    `INSERT INTO teaching_session_events (org_id, session_id, type, at, actor_user_id, idempotency_key)
-     VALUES ($1, $2, $3, $4, $5, $6) RETURNING id`,
-    [p.orgId, session.id, input.action, now, p.userId, input.idempotencyKey],
+    `INSERT INTO teaching_session_events (org_id, session_id, type, at, actor_user_id, idempotency_key, verification)
+     VALUES ($1, $2, $3, $4, $5, $6, $7) RETURNING id`,
+    [p.orgId, session.id, input.action, now, p.userId, input.idempotencyKey,
+      check ? JSON.stringify({ verified: check.verified, results: check.results }) : null],
   );
   const events = await many(db, `SELECT type, at FROM teaching_session_events WHERE session_id = $1 ORDER BY at, id`, [session.id]);
   const totals = replaySession(events.map((e) => ({ type: e.type, at: e.at })));
@@ -133,6 +173,11 @@ export async function sessionAction(db: Db, p: Principal, occurrenceId: string, 
     if (totals.startedAt!.getTime() > o.starts_at.getTime() + o.late_start_threshold_min * 60_000) exceptions.add('late_start');
     if (now.getTime() < o.ends_at.getTime() - o.early_finish_threshold_min * 60_000) exceptions.add('early_finish');
     if (payable > session.planned_minutes + o.overtime_threshold_min) exceptions.add('overtime');
+    if (unverified) exceptions.add('verification_failed');
+    if (unverified && input.manualExceptionReason) {
+      await db.query(`UPDATE teaching_sessions SET manual_exception_reason = concat_ws(' | ', manual_exception_reason, $2::text) WHERE id = $1`,
+        [session.id, input.manualExceptionReason]);
+    }
     const att = await one<{ total: number; attended: number }>(
       db,
       `SELECT count(*)::int AS total, count(*) FILTER (WHERE status IN ('present','late'))::int AS attended
@@ -148,6 +193,7 @@ export async function sessionAction(db: Db, p: Principal, occurrenceId: string, 
       [session.id, now, totals.activeSeconds, totals.pausedSeconds, payable, [...exceptions]],
     );
     await db.query(`UPDATE occurrences SET status = 'completed' WHERE id = $1`, [occurrenceId]);
+    if (exceptions.size > 0) await remindTeacher(db, p.orgId, occurrenceId, 'explain');
   } else {
     await db.query(`UPDATE teaching_sessions SET state = $2, active_seconds = $3, paused_seconds = $4 WHERE id = $1`, [
       session.id, next, totals.activeSeconds, totals.pausedSeconds,
@@ -238,9 +284,10 @@ export async function flagForgottenStop(db: Db, sessionId: string, now: Date): P
      WHERE ts.id = $1 AND o.id = ts.occurrence_id AND org.id = ts.org_id AND ts.state <> 'ended'
        AND NOT ('forgotten_stop' = ANY(ts.exceptions))
        AND $2::timestamptz > o.ends_at + make_interval(mins => org.forgotten_stop_after_min)
-     RETURNING ts.id`,
+     RETURNING ts.id, ts.org_id, ts.occurrence_id`,
     [sessionId, now],
   );
+  if (r.rowCount) await remindTeacher(db, r.rows[0].org_id, r.rows[0].occurrence_id, 'forgotten_stop');
   return (r.rowCount ?? 0) > 0;
 }
 

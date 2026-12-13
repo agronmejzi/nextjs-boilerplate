@@ -190,7 +190,7 @@ export interface TeachingSessionView {
   payableMinutes: number | null;
   approvalStatus: ApprovalStatus;
   exceptions: string[];
-  events: { type: string; at: string; actorName: string }[];
+  events: { type: string; at: string; actorName: string; verification: { verified: boolean; results: { method: string; ok: boolean; detail: string }[] } | null }[];
 }
 
 export interface RosterEntry {

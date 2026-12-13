@@ -209,3 +209,21 @@ assistant gains seven read-only HR queries; each checks its own permission in th
 their own leave, not a colleague's), medical leave types stay hidden without `hr.medical`, and every answer says
 that a person makes personnel decisions. The optional Claude planner receives the same rule in its instructions.
 
+
+**D-032 Teaching-session verification.** Verification is off by default and chosen per school: mode `off`,
+`flag` (a failed check marks the record for review) or `require` (a failed check blocks the action unless the
+teacher writes a reason, which also flags it). Methods are a room code (printed as a QR sticker that opens the
+teacher screen with the code filled in; codes can be rotated), a single browser location reading at the tap,
+compared with the campus point and radius (a reading less precise than the radius does not pass), and the school
+network (public IP or IPv4 CIDR; set `TRUST_PROXY` behind a reverse proxy). One passing method is enough. Only the
+result is stored on the session event (method, pass/fail, distance rounded to 10 m): no coordinates, no IP, and
+nothing is tracked between start and end. This checks presence at a moment; it is not proof against a determined
+person sharing a code, which is why the default reaction is review, not a pay change.
+
+**D-033 Exception workflow.** All thresholds (start window, late, missed, early finish, overtime, left open) are
+school settings; "missed" must be at least "late". Detection only flags: pay is never deducted, and a class that
+was never started gets no time record. Its review outcome (not held, excused, makeup planned, held but not
+recorded) is a note; if a class was held without a record, pay is added as a documented payroll adjustment (D-027).
+Teachers get one in-app reminder per class and kind (not started, left open, explanation requested) and add
+explanations that are append-only. Teaching during the teacher's own approved leave is flagged as overlapping work
+but not blocked, because the leave may have been taken back informally; a person decides.

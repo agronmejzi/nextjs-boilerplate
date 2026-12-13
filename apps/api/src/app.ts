@@ -30,6 +30,8 @@ import { registerAssistantRoutes } from './routes/assistant';
 import { registerPayrollRoutes } from './routes/payroll';
 import { registerHrRoutes } from './routes/hr';
 import { registerStaffAttendanceRoutes } from './routes/staff-attendance';
+import { registerVerificationRoutes } from './routes/verification';
+import { registerExceptionRoutes } from './routes/exceptions';
 import { registerHrCaseRoutes } from './routes/hr-cases';
 import { redeemInvitation } from './services/invitations';
 import { decryptSecret, encryptSecret, newTotpSecret, otpauthUrl, verifyTotp } from './mfa';
@@ -69,7 +71,10 @@ export function localDate(at: Date, tz = 'Europe/Belgrade'): string {
 export async function buildApp(opts: AppOptions): Promise<FastifyInstance> {
   const { database } = opts;
   const clock = opts.clock ?? systemClock;
-  const app = Fastify({ logger: opts.logger ?? false, bodyLimit: 1_000_000, maxParamLength: 400 });
+  // Behind a reverse proxy set TRUST_PROXY to the proxy addresses (e.g. "loopback,uniquelocal" or "10.0.0.0/8")
+  // so req.ip is the client's address, which the school-network verification method relies on.
+  const trustProxy: string | boolean = process.env.TRUST_PROXY || false;
+  const app = Fastify({ logger: opts.logger ?? false, bodyLimit: 1_000_000, maxParamLength: 400, trustProxy });
 
   await app.register(cors, { origin: true, allowedHeaders: ['authorization', 'content-type', 'x-org-id', 'x-device-key'] });
   await app.register(rateLimit, { global: false });
@@ -587,7 +592,7 @@ export async function buildApp(opts: AppOptions): Promise<FastifyInstance> {
     const p = await auth(req);
     requirePermission(p, 'sessions.operate_own');
     const input = parse(S.SessionActionInput, req.body);
-    return tenant(p, (db) => teaching.sessionAction(db, p, S.uuid.parse((req.params as { id: string }).id), input, clock.now()));
+    return tenant(p, (db) => teaching.sessionAction(db, p, S.uuid.parse((req.params as { id: string }).id), input, clock.now(), { ip: req.ip }));
   });
 
   app.get('/v1/occurrences/:id/roster', async (req) => {
@@ -882,6 +887,8 @@ export async function buildApp(opts: AppOptions): Promise<FastifyInstance> {
   registerPayrollRoutes(app, { database, clock });
   registerHrRoutes(app, { database, clock, storage, today });
   registerStaffAttendanceRoutes(app, { database, clock, today });
+  registerVerificationRoutes(app, { database, clock });
+  registerExceptionRoutes(app, { database, clock, today });
   registerHrCaseRoutes(app, { database, clock, storage });
 
   return app;

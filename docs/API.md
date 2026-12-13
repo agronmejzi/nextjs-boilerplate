@@ -210,3 +210,29 @@ A query the person may not run returns `unavailable: "no_permission"` and no row
 
 HR assistant questions (requirement 33) use the existing `POST /v1/assistant/questions`; new read-only tools:
 `leave_balances`, `upcoming_absences`, `expiring_contracts`, `staff_overtime`, `teaching_costs`, `coverage`, `leave_impact`.
+
+## Session verification (requirement 19)
+
+`POST /v1/occurrences/:id/session-actions` accepts an optional `verification: { roomCode?, location?: { lat, lng, accuracy? } }`.
+When the school's mode is not `off` and the action is checked, the event gets `verification: { verified, results[] }`.
+In `require` mode a failed check returns `409 verification_failed` (details: `results`) unless `manualExceptionReason` is given.
+
+| Method | Path | Purpose | Access |
+|---|---|---|---|
+| GET | /v1/me/verification-policy | Mode, methods and checked actions (no codes or coordinates) | sessions.operate_own |
+| GET | /v1/verification/settings | Policy, campus points/networks, room codes | schedule.write |
+| PUT | /v1/verification/settings | `{ mode, methods, checkAt }` | schedule.write |
+| PUT | /v1/campuses/:id/verification | `{ latitude, longitude, radiusM, networks }` | schedule.write |
+| POST | /v1/rooms/:id/qr-code | Issue a new room code (old stickers stop working) | schedule.write |
+
+## Exceptions (requirement 23)
+
+| Method | Path | Purpose | Access |
+|---|---|---|---|
+| GET | /v1/exceptions/settings | Thresholds in minutes | schedule.write |
+| PUT | /v1/exceptions/settings | `{ startWindowBeforeMin, lateStartThresholdMin, missedStartAfterMin, earlyFinishThresholdMin, overtimeThresholdMin, forgottenStopAfterMin }` | schedule.write |
+| GET | /v1/exceptions?from&to&open=1&teacherId | Classes with exceptions and never-started classes, with explanations and review | teaching.approve (all) or sessions.operate_own (own) |
+| POST | /v1/occurrences/:id/explanations | `{ body }`, append-only | assigned teacher |
+| POST | /v1/occurrences/:id/missed-review | `{ outcome: not_taught/excused/makeup_planned/taught_unrecorded, note }`, once | teaching.approve, not own class |
+
+Notification event `teaching_reminder` (staff, in-app) reaches the teacher once per class and kind.

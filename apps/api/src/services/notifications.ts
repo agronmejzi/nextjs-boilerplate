@@ -20,6 +20,7 @@ import { badRequest, notFound } from '../errors';
 import type { Principal } from '../auth';
 import { SandboxProvider, type MessagingProvider } from '../messaging';
 import { audit, enqueue } from './audit';
+import { remindTeacher } from './exceptions';
 
 type Locale = 'sq' | 'en';
 
@@ -154,6 +155,10 @@ const BUILT_IN: Record<string, Record<Locale, { subject: string; body: string }>
     sq: { subject: 'Kujtesë HR: {title}', body: '{reason} Hyni në aplikacion për detajet.' },
     en: { subject: 'HR reminder: {title}', body: '{reason} Sign in for the details.' },
   },
+  teaching_reminder: {
+    sq: { subject: 'Ora {group} ({time}): {title}', body: '{reason}' },
+    en: { subject: 'Class {group} ({time}): {title}', body: '{reason}' },
+  },
   hr_case_update: {
     sq: { subject: 'Kërkesa {title} u përditësua', body: 'Kërkesa juaj {title} ka një përditësim. Hyni në aplikacion për ta parë.' },
     en: { subject: 'Request {title} updated', body: 'Request {title} has an update. Sign in to see it.' },
@@ -175,7 +180,7 @@ const EVENT_MAP: Record<string, string> = {
   school_event: 'school_event', emergency: 'emergency', daily_report: 'daily_report',
   grade_published: 'grade_published', grade_corrected: 'grade_corrected', homework_assigned: 'homework_assigned', test_scheduled: 'test_scheduled',
   pay_statement_ready: 'pay_statement_ready', pay_correction_answered: 'pay_correction_answered',
-  hr_reminder: 'hr_reminder', hr_case_update: 'hr_case_update',
+  hr_reminder: 'hr_reminder', hr_case_update: 'hr_case_update', teaching_reminder: 'teaching_reminder',
   leave_requested: 'leave_requested', leave_decided: 'leave_decided', substitution_offer: 'substitution_offer', substitute_assigned: 'substitute_assigned',
 };
 
@@ -428,7 +433,7 @@ async function fanOut(db: Db, orgId: string, eventType: string, key: string, pay
       ? await staffRecipient(db, (payload.recipientUserId as string | undefined) ?? null)
       : await managerRecipients(db, ctx?.campus_id ?? null);
   const tz = ctx?.timezone ?? 'Europe/Belgrade';
-  const at = (payload.at as string | undefined) ?? (['session_missed', 'substitute_assigned'].includes(eventType) ? ctx?.starts_at?.toISOString() : undefined) ?? now.toISOString();
+  const at = (payload.at as string | undefined) ?? (['session_missed', 'substitute_assigned', 'teaching_reminder'].includes(eventType) ? ctx?.starts_at?.toISOString() : undefined) ?? now.toISOString();
   for (const r of recipients) {
     const tpl = await templateFor(db, eventType, r.locale);
     const values: Record<string, string> = {
@@ -590,6 +595,7 @@ export async function runNotificationScans(database: Database, now: Date): Promi
       const r = await db.query(`UPDATE occurrences SET missed_alerted_at = $2 WHERE id = $1 AND missed_alerted_at IS NULL RETURNING id`, [o.id, now]);
       if (r.rowCount) {
         await enqueue(db, o.org_id, 'session_missed', `session_missed:${o.id}`, { occurrenceId: o.id });
+        await remindTeacher(db, o.org_id, o.id, 'missed_start');
         missed++;
       }
     });

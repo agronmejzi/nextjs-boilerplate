@@ -4,6 +4,7 @@
  * typed in ./contract.ts.
  */
 import { z } from 'zod';
+import { VerificationSignals } from './verification';
 
 export const uuid = z.string().uuid();
 export const isoDate = z.string().regex(/^\d{4}-\d{2}-\d{2}$/, 'Expected YYYY-MM-DD');
@@ -158,6 +159,8 @@ export const SessionActionInput = z.object({
   idempotencyKey: z.string().min(8).max(100),
   /** Manual exception route (requirement 19): starting outside the allowed window needs a reason and goes to review. */
   manualExceptionReason: z.string().trim().min(5).max(500).optional(),
+  /** Optional proof of presence (requirement 19) when the school has verification turned on. */
+  verification: VerificationSignals.optional(),
 });
 
 export const AttendanceStatus = z.enum(['present', 'late', 'absent']);
