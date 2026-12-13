@@ -1,0 +1,37 @@
+# API v1 (summary)
+
+Base URL `http://localhost:4000`. JSON. Auth: `Authorization: Bearer <token>` from `POST /v1/auth/login`.
+Users with several institutions send `X-Org-Id`; the server accepts it only with an active membership.
+Request schemas: `packages/shared/src/schemas.ts`. Response types: `packages/shared/src/contract.ts`.
+Errors: `{ "error": { "code", "message", "details?" } }` with 400 validation, 401, 403, 404, 409 conflicts.
+
+| Method | Path | Purpose | Permission |
+|---|---|---|---|
+| POST | /v1/auth/login, /v1/auth/logout | Session (rate limited: 10/min) | none |
+| GET | /v1/me | User and memberships | signed in |
+| GET | /v1/catalog | Campuses, rooms, teachers, groups | groups.read or students.read |
+| GET/POST | /v1/students | List / create (409 `possible_duplicate` unless `confirmDuplicate`) | students.read / write |
+| GET | /v1/students/:id | Detail with guardians and enrollments | students.read or verified guardian |
+| POST | /v1/students/:id/guardians | Add pending guardian link | students.write |
+| POST | /v1/guardian-links/:id/verify, /revoke | Verify / revoke | guardians.verify |
+| POST | /v1/students/:id/enrollments | Enroll; issues invoice + installments | enrollments.write |
+| GET | /v1/students/:id/timeline | Child event timeline | verified guardian or students.read |
+| GET | /v1/guardian/children | Verified children of the caller | timeline.read_linked |
+| POST | /v1/schedule/series/preview | Dates + conflicts, writes nothing | schedule.write |
+| POST | /v1/schedule/series | Publish (409 `schedule_conflict` with details) | schedule.write |
+| GET | /v1/schedule/series, /v1/occurrences?from&to&groupId | Read schedule (teachers: own only) | schedule.read |
+| GET | /v1/teacher/me, /v1/teacher/today?date | Teacher's own record / classes | sessions.operate_own |
+| POST | /v1/occurrences/:id/session-actions | `start/pause/resume/end` + `idempotencyKey` (+ `manualExceptionReason`) | assigned teacher |
+| GET | /v1/occurrences/:id/roster | Roster with attendance | assigned teacher or sessions.read_all |
+| POST | /v1/occurrences/:id/attendance | Confirm present/late/absent (after start) | assigned teacher |
+| GET | /v1/approvals/teaching?status | Records with computed amounts | teaching.approve |
+| POST | /v1/approvals/teaching/:id/approve, /reject | Idempotent approve; note required for exceptions | teaching.approve, not own |
+| POST | /v1/compensation/rates | New rate version | compensation.rates.write |
+| GET | /v1/teachers/:id/compensation, /rates | Earnings / rates | own record or compensation.read_all |
+| GET | /v1/finance/overview | Receivables and teacher payables, separately | finance.read |
+| GET | /v1/invoices, /v1/invoices/:id | Invoices with installments and payments | finance.read |
+| POST | /v1/payments | Cash/bank payment (`idempotencyKey`) | finance.write |
+| POST | /v1/payments/:id/reverse | Reversal (`idempotencyKey`, reason) | finance.write |
+| POST | /v1/webhooks/sandbox-payments | Sandbox card provider, HMAC-SHA256 in `x-sandbox-signature` | signature |
+| GET | /v1/notifications[?scope=all] | Local inbox (own; staff can see all incl. suppressed) | signed in / notifications.read_all |
+| GET | /v1/audit | Latest audit events | audit.read |

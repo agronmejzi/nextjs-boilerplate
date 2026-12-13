@@ -11,6 +11,7 @@
     "dev:web": "pnpm --filter @edu/web dev",
     "test": "pnpm -r --if-present test",
     "typecheck": "pnpm -r --if-present typecheck",
+    "e2e:walkthrough": "node scripts/e2e-walkthrough.mjs",
     "build": "pnpm -r --if-present build"
   },
   "engines": { "node": ">=20" }

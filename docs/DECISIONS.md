@@ -1,0 +1,64 @@
+# Decision log
+
+Newest last. Each entry: context, decision, consequence.
+
+**D-001 Repository shape (2026-12-12).** The project repository contained a fresh Next.js 15 + Tailwind 4
+boilerplate. Decision: convert it into a pnpm monorepo and keep the boilerplate as `apps/web` (same Next,
+React and Tailwind versions, same config files). Consequence: nothing of the original was discarded except
+the starter page content and logos.
+
+**D-002 Modular monolith.** One API process with modules (students, schedule, teaching, finance,
+compensation, notifications) and a separate worker loop. Split services only when measured load requires it.
+
+**D-003 Fastify + raw SQL (`pg`) instead of an ORM.** Substitution from "suggested baseline": the spec
+needs row-level security, exclusion constraints, `AT TIME ZONE` recurrence and append-only grants, which
+are clearer in SQL. Migrations are ordered `.sql` files tracked in `schema_migrations`.
+
+**D-004 Tenant isolation in three layers.** (1) Service layer: the org comes only from a verified
+membership; `X-Org-Id` is a selector, never trusted alone. (2) Database: every tenant table has an RLS
+policy on `current_setting('app.org_id')`, set per transaction; the app role sees zero rows without it.
+(3) Composite foreign keys `(org_id, x_id)` make cross-tenant references impossible. Workers list pending
+work through narrow `SECURITY DEFINER` functions and process each item inside its own tenant context.
+
+**D-005 Append-only ledgers.** The app role has no UPDATE/DELETE on payments, allocations, earnings,
+session events, timeline events and audit events. Corrections are reversals or new rows.
+Consequence: row locks for financial concurrency are taken on the invoice row, not the payment row.
+
+**D-006 Money and time.** Money is integer cents (EUR for the pilot). Timestamps are `timestamptz` (UTC);
+each campus stores an IANA zone (Kosovo uses `Europe/Belgrade`); weekly recurrences convert local wall time
+with PostgreSQL `AT TIME ZONE`, so DST is handled by the database.
+
+**D-007 Payable minutes and rounding.** Payable time = sum of active intervals between server-recorded
+start/pause/resume/end events, truncated to whole minutes once per session. Earnings = minutes x rate /
+basis minutes, rounded half-up once at the end. Hours are never rounded. Earnings are fixed at approval and
+store the rate used, so later rate versions never change them (scenario B).
+
+**D-008 Attendance evidence.** A schedule creates no attendance. Starting a class creates class-level
+timeline events marked `class_session` ("does not confirm your child attended"). Teacher confirmation
+creates separate `verified_teacher` events. Attendance can only be confirmed after the class starts.
+
+**D-009 Notifications via transactional outbox + local inbox.** Domain changes enqueue outbox rows in the
+same transaction. The worker renders per-guardian messages (sq/en) for in-app, email and WhatsApp and
+stores them as `simulated_sent`. Deduplication: unique (event key, recipient, channel). Link status is
+checked at delivery time, so revoking a guardian suppresses already-queued alerts (recorded as `suppressed`).
+
+**D-010 Teaching session policy.** Start allowed from 30 min before planned start until planned end;
+outside that window a reason is required (manual exception route) and the record goes to review.
+Exceptions detected: late start, early finish, overtime, outside window, attendance missing, empty class,
+forgotten stop (worker, 30 min after planned end). Records with exceptions need a manager note to approve.
+Nothing is deducted automatically and no end time is invented. Thresholds are per organization.
+
+**D-011 Self-approval is blocked** at the service layer for teaching records.
+
+**D-012 Albanian dates in the browser.** Chrome ships trimmed ICU data without Albanian, so the web app
+formats Albanian dates itself (month abbreviations, 24-hour time). Money uses the `de-DE` pattern
+("300,00 €"), which matches local practice.
+
+**D-013 Mobile navigation.** Phase 1 mobile uses simple in-app state (school + role switcher, two role
+screens) and `expo-secure-store` for the token. Expo Router and secure deep links come in phase 2 when more
+screens exist. The app has been type-checked and bundled for Android (Metro/Hermes); it has not been run on
+a physical device or simulator in this environment.
+
+**D-014 Guardian accounts.** Adding a guardian creates (or reuses) a global user with no password and a
+`pending` link. Verification creates the guardian membership. Invitations and password setup are phase 2.
+Demo seeds set passwords.
