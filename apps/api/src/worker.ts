@@ -6,6 +6,7 @@ import { runUnconfirmedScan } from './services/campus';
 import { runDailyReports } from './services/infocenter';
 import { runHrReminders } from './services/hr-automation';
 import { runLeadReminders } from './services/admissions';
+import { runSupportScans } from './services/support';
 
 /** Flags forgotten stops across tenants; each session is updated inside its own tenant context. */
 export async function runExceptionScan(database: Database, now: Date): Promise<number> {
@@ -26,7 +27,8 @@ export async function workerTick(database: Database, now: Date, provider?: Messa
   const dailyReports = await runDailyReports(database, now);
   const hrReminders = await runHrReminders(database, now);
   const leadReminders = await runLeadReminders(database, now);
+  const supportScans = await runSupportScans(database, now);
   const processed = await drainOutbox(database, now);
   const delivered = await deliverQueued(database, now, provider);
-  return { flagged, ...scans, unconfirmed, dailyReports, hrReminders, leadReminders, processed, delivered };
+  return { flagged, ...scans, unconfirmed, dailyReports, hrReminders, leadReminders, supportScans, processed, delivered };
 }

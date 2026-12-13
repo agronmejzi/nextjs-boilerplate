@@ -320,6 +320,19 @@ All need `admissions.manage`; approve also needs `groups.write` (and `enrollment
 | POST | /v1/cohort-proposals/:id/approve | `{ names? }` -> `{ groupIds, enrolled }`; `409 stale_proposal/not_draft` |
 | POST | /v1/cohort-proposals/:id/discard | Applicants return to waiting |
 
+## Student support (requirement 38)
+
+All need `support.manage`.
+
+| Method | Path | Purpose |
+|---|---|---|
+| GET | /v1/support/flags | `?status=active` (default) or `closed`, `?studentId` |
+| GET / PATCH | /v1/support/flags/:id | Detail (evidence, corrections, notes) / `{ status?: in_follow_up/resolved/dismissed, reason?, assignedUserId? }`; closing needs `reason` |
+| POST | /v1/support/flags/:id/notes | `{ kind: meeting/note/follow_up, at, participants, summary, nextStep, followUpOn?, outcome? }` |
+| POST | /v1/support/flags/:id/corrections | `{ type, recordId, reason }` (record must be in the evidence; rescans the student) |
+| POST | /v1/support/scan | Scan the school now -> `{ students, flagged, archived }` |
+| GET / PUT | /v1/support/settings | Thresholds `{ windowDays, minAbsences, resultDropPoints, minMissing, minLate }` (+ staff list on GET) |
+
 ## Pay bases (requirement 20)
 
 `POST /v1/compensation/rates` takes `{ teacherId, groupId?, basis, rateCents, effectiveFrom, breakPaid, rounding,

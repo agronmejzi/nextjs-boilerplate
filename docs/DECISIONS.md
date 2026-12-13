@@ -303,3 +303,13 @@ preference, not a hard rule. Approval re-checks that every member is still in th
 competing proposal cannot be overwritten silently. Applicants who are not students yet are marked placed and their
 lead moves to applied; creating the student record stays in admissions/online enrollment, which handle consent,
 guardians and contracts.
+
+**D-040 Student support is a prompt for a conversation.** Signals are simple, explainable rules with thresholds the
+school sets, each kept as a separate flag with the records behind it; there is deliberately no combined risk
+score, no ordering by severity (newest first), no ranking and no automatic contact with the student or guardian or
+any effect on grades, access or enrollment. Only support.manage (school admin, manager) sees flags. Staff can
+mark an evidence record as wrong with a reason (kept append-only); the rules then ignore that record. A flag that
+nobody has acted on clears itself when the signal stops holding; once staff have recorded a meeting it stays until
+they close it, with "no longer holds" shown. A dismissed or resolved flag is not reopened by the same evidence, only
+by new records. Closed flags keep their evidence for 180 days, then are archived without evidence so they never
+become a permanent label. The scan uses the UTC date; schools in other time zones see at most a few hours of shift.

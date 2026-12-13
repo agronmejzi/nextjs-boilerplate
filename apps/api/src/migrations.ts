@@ -7,6 +7,8 @@ const MIGRATIONS_DIR = path.resolve(path.dirname(fileURLToPath(import.meta.url))
 
 /** Tables the application may append to but never update or delete (financial and audit ledgers). */
 const APPEND_ONLY = [
+  'support_notes',
+  'support_corrections',
   'audit_events',
   'staff_shift_events',
   'hr_case_events',

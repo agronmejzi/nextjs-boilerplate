@@ -13,6 +13,7 @@ import { grossEarningCents } from '@edu/shared';
 import type { SeedIds } from './seed';
 import type { Db } from './db';
 import { ensureLeaveTypes } from './services/hr';
+import { ensureScales } from './services/learning';
 
 export async function seedHistory(adminUrl: string, ids: SeedIds, today = new Date()): Promise<void> {
   const client = new pg.Client({ connectionString: adminUrl });
@@ -159,6 +160,31 @@ export async function seedHistory(adminUrl: string, ids: SeedIds, today = new Da
          VALUES ($1, $2, $3, $4, $5, $6, $7, $8, 'DEMO', $9, now() - make_interval(days => $10), now() - make_interval(days => $10))`,
         [ids.orgA, pyProg, ids.campusPristina, i >= 47 ? 'advanced' : 'beginner', firstNames[i % firstNames.length], lastNames[(Math.floor(i / firstNames.length) * 3 + i) % lastNames.length],
           `${1995 + (i % 12)}-0${1 + (i % 9)}-1${i % 9}`, JSON.stringify(availability), ids.users.admin, 60 - i]);
+    }
+
+    // Student support (38): Dren follows Web Frontend B (DEMO enrollment, no invoice). His last two tests are well
+    // below the earlier four and two homeworks are past due without a submission, so a support check flags both.
+    const dayAgo = (n: number) => new Date(today.getTime() - n * 86400000);
+    await client.query(`INSERT INTO enrollments (org_id, student_id, group_id, status, start_date) VALUES ($1, $2, $3, 'active', $4)`,
+      [ids.orgA, ids.studentDren, web, iso(dayAgo(70))]);
+    await ensureScales(client as unknown as Db, ids.orgA);
+    const scale = (await client.query(`SELECT id, max_value FROM grading_scales WHERE org_id = $1 AND kind = 'percentage' ORDER BY is_default DESC LIMIT 1`, [ids.orgA])).rows[0]
+      ?? (await client.query(`SELECT id, max_value FROM grading_scales WHERE org_id = $1 AND is_default`, [ids.orgA])).rows[0];
+    const tests: [string, number, number][] = [['Testi 1: HTML', 56, 85], ['Testi 2: CSS', 49, 80], ['Testi 3: Flexbox', 42, 90], ['Testi 4: Grid', 35, 85], ['Testi 5: JavaScript', 14, 58], ['Testi 6: DOM', 7, 52]];
+    for (const [title, ago, pct] of tests) {
+      const a = (await client.query(
+        `INSERT INTO assessments (org_id, group_id, scale_id, kind, title, scheduled_at, accepts_submissions, status, published_at, created_by, created_at)
+         VALUES ($1, $2, $3, 'test', $4, $5, false, 'published', $5, $6, $5) RETURNING id`,
+        [ids.orgA, web, scale.id, `${title} (DEMO)`, dayAgo(ago), ids.users.admin])).rows[0].id;
+      await client.query(
+        `INSERT INTO grades (org_id, assessment_id, student_id, score, status, published_at, published_by, updated_by, updated_at) VALUES ($1, $2, $3, $4, 'published', $5, $6, $6, $5)`,
+        [ids.orgA, a, ids.studentDren, Math.round(Number(scale.max_value) * pct) / 100, dayAgo(ago - 1), ids.users.admin]);
+    }
+    for (const [title, ago] of [['Detyra: faqja personale', 10], ['Detyra: formulari i kontaktit', 3]] as const) {
+      await client.query(
+        `INSERT INTO assessments (org_id, group_id, scale_id, kind, title, due_at, status, published_at, created_by, created_at)
+         VALUES ($1, $2, $3, 'homework', $4, $5, 'published', $6, $7, $6)`,
+        [ids.orgA, web, scale.id, `${title} (DEMO)`, dayAgo(ago), dayAgo(ago + 7), ids.users.admin]);
     }
 
     // Leave: 20 annual days for this year and next for every staff member with a profile, plus 3 carried days for the teachers.

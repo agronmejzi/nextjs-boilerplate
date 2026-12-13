@@ -19,3 +19,4 @@ export * from './admissions';
 export * from './enrollment';
 export * from './scheduler';
 export * from './cohorts';
+export * from './support';
