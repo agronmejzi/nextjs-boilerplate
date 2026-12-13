@@ -28,7 +28,16 @@
       "apiUrl": "http://localhost:4000"
     },
     "plugins": [
-      "expo-secure-store"
+      "expo-secure-store",
+      [
+        "expo-location",
+        {
+          "locationWhenInUsePermission": "Vendndodhja përdoret vetëm një herë, kur nisni ose mbyllni orën, për të verifikuar praninë në kampus. / Location is used once, when you start or end a class, to confirm you are on campus.",
+          "locationAlwaysAndWhenInUsePermission": false,
+          "locationAlwaysPermission": false,
+          "isAndroidBackgroundLocationEnabled": false
+        }
+      ]
     ]
   }
 }

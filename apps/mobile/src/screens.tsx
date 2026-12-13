@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { FlatList, Pressable, RefreshControl, ScrollView, Text, TextInput, View } from 'react-native';
 import type { MessageKey, Occurrence, RosterEntry, StudentSummary, TeachingSessionView, TimelineEvent } from '@edu/shared';
+import * as Location from 'expo-location';
 import { api, ApiRequestError, newKey } from './api';
 import { Btn, Card, Pill, StateView, colors, styles } from './ui';
 
@@ -27,17 +28,21 @@ const dayLabel = (iso: string) => new Intl.DateTimeFormat('en-GB', { timeZone: '
 export function TeacherToday({ t }: { t: T }) {
   const today = new Intl.DateTimeFormat('en-CA', { timeZone: 'Europe/Belgrade' }).format(new Date());
   const list = useLoad<Occurrence[]>(`/v1/teacher/today?date=${today}`);
+  const policy = useLoad<VerificationPolicy>('/v1/me/verification-policy');
   return (
     <ScrollView contentContainerStyle={{ padding: 16 }} refreshControl={<RefreshControl refreshing={list.loading} onRefresh={list.reload} />}>
       <Text style={styles.h1} accessibilityRole="header">{t('teacher.today')}</Text>
       <StateView error={list.error} onRetry={list.reload} retryLabel={t('common.retry')} offlineLabel="Offline" />
       {list.data?.length === 0 && <Text style={styles.muted}>{t('teacher.noClasses')}</Text>}
-      {list.data?.map((o) => <ClassCard key={o.id} o={o} t={t} />)}
+      {list.data?.map((o) => <ClassCard key={o.id} o={o} t={t} policy={policy.data} />)}
     </ScrollView>
   );
 }
 
-function ClassCard({ o, t }: { o: Occurrence; t: T }) {
+interface VerificationPolicy { mode: 'off' | 'flag' | 'require'; methods: ('room_qr' | 'location' | 'network')[]; checkAt: ('start' | 'end')[] }
+type Fix = { lat: number; lng: number; accuracy?: number };
+
+function ClassCard({ o, t, policy }: { o: Occurrence; t: T; policy: VerificationPolicy | null }) {
   const [teaching, setTeaching] = useState<TeachingSessionView | null>(o.teaching);
   const [error, setError] = useState<string | null>(null);
   const [pending, setPending] = useState<string | null>(null);
@@ -45,6 +50,22 @@ function ClassCard({ o, t }: { o: Occurrence; t: T }) {
   const [needReason, setNeedReason] = useState(false);
   const key = useRef<{ action: string; key: string } | null>(null);
   const state = teaching?.state ?? 'not_started';
+  const [code, setCode] = useState('');
+  const [fix, setFix] = useState<Fix | null>(null);
+  const [locating, setLocating] = useState(false);
+  const nextChecked = state === 'not_started' ? 'start' : state === 'ended' ? null : 'end';
+  const verifying = !!policy && policy.mode !== 'off' && !!nextChecked && policy.checkAt.includes(nextChecked);
+
+  // Requirement 19: one reading at the moment of the tap, with permission; nothing is tracked afterwards.
+  async function shareLocation() {
+    setError(null); setLocating(true);
+    try {
+      const perm = await Location.requestForegroundPermissionsAsync();
+      if (perm.status !== 'granted') { setError(t('verify.geoDenied')); return; }
+      const pos = await Location.getCurrentPositionAsync({ accuracy: Location.Accuracy.High });
+      setFix({ lat: pos.coords.latitude, lng: pos.coords.longitude, accuracy: pos.coords.accuracy != null ? Math.round(pos.coords.accuracy) : undefined });
+    } catch { setError(t('verify.geoDenied')); } finally { setLocating(false); }
+  }
 
   async function act(action: 'start' | 'pause' | 'resume' | 'end') {
     setError(null); setPending(action);
@@ -53,10 +74,11 @@ function ClassCard({ o, t }: { o: Occurrence; t: T }) {
     try {
       const r = await api<{ teaching: TeachingSessionView }>(`/v1/occurrences/${o.id}/session-actions`, {
         action, idempotencyKey: key.current.key, manualExceptionReason: needReason && reason ? reason : undefined,
+        verification: verifying && (action === 'start' || action === 'end') ? { roomCode: code.trim() || undefined, location: fix ?? undefined } : undefined,
       });
-      setTeaching(r.teaching); key.current = null; setNeedReason(false);
+      setTeaching(r.teaching); key.current = null; setNeedReason(false); setFix(null); setCode('');
     } catch (e) {
-      if (e instanceof ApiRequestError && e.code === 'outside_start_window') setNeedReason(true);
+      if (e instanceof ApiRequestError && (e.code === 'outside_start_window' || e.code === 'verification_failed')) setNeedReason(true);
       if (e instanceof ApiRequestError && e.status !== 0) key.current = null;
       setError((e as Error).message);
     } finally { setPending(null); }
@@ -70,6 +92,19 @@ function ClassCard({ o, t }: { o: Occurrence; t: T }) {
       </View>
       <Text style={styles.muted}>{hm(o.startsAt)}–{hm(o.endsAt)} · {o.roomName}</Text>
       {pending && <Pill label={`… ${pending}`} tone="amber" />}
+      {verifying && policy && (
+        <View style={{ gap: 6, padding: 8, borderRadius: 8, backgroundColor: '#eff6ff' }}>
+          <Text style={{ fontWeight: '600' }}>{t('verify.title')}{policy.mode === 'require' ? ` · ${t('verify.required')}` : ''}</Text>
+          {policy.methods.includes('room_qr') && (
+            <TextInput accessibilityLabel={t('verify.roomCode')} placeholder={t('verify.roomCode')} autoCapitalize="characters" value={code} onChangeText={setCode} style={styles.input} />
+          )}
+          {policy.methods.includes('location') && (fix
+            ? <Pill label={t('verify.locationTaken')} tone="green" />
+            : <Btn label={locating ? '…' : t('verify.shareLocation')} variant="secondary" onPress={() => void shareLocation()} disabled={locating} />)}
+          {policy.methods.includes('network') && <Text style={styles.muted}>{t('verify.networkAuto')}</Text>}
+          <Text style={styles.muted}>{t('verify.privacy')}</Text>
+        </View>
+      )}
       <View style={{ flexDirection: 'row', gap: 8, flexWrap: 'wrap' }}>
         {state === 'not_started' && <Btn label={t('teacher.start')} onPress={() => void act('start')} disabled={!!pending} />}
         {state === 'in_progress' && <Btn label={t('teacher.pause')} variant="secondary" onPress={() => void act('pause')} disabled={!!pending} />}
