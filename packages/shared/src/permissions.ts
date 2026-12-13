@@ -28,6 +28,8 @@ export const PERMISSIONS = [
   'notifications.read_all',
   'audit.read',
   'support.approve',
+  /** Medical and other sensitive student documents. Separate from general student access. */
+  'students.documents.sensitive',
 ] as const;
 export type Permission = (typeof PERMISSIONS)[number];
 

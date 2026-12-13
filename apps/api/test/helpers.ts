@@ -1,6 +1,7 @@
 import { createHmac, randomUUID } from 'node:crypto';
 import type { FastifyInstance } from 'fastify';
 import { buildApp } from '../src/app';
+import { MemoryStorage } from '../src/storage';
 import { FakeClock } from '../src/clock';
 import { Database } from '../src/db';
 import { drainOutbox } from '../src/services/notifications';
@@ -33,7 +34,7 @@ export async function setup(now = '2027-01-08T08:00:00Z'): Promise<Ctx> {
   const ids = await seed(TEST_ADMIN_URL, { truncate: true });
   const database = new Database(TEST_APP_URL);
   const clock = new FakeClock(new Date(now));
-  const app = await buildApp({ database, clock, sandboxWebhookSecret: WEBHOOK_SECRET });
+  const app = await buildApp({ database, clock, sandboxWebhookSecret: WEBHOOK_SECRET, storage: new MemoryStorage(), fileLinkSecret: 'test-file-links' });
   const call = async (token: string | null, method: 'GET' | 'POST', url: string, payload?: unknown, headers: Record<string, string> = {}) => {
     const res = await app.inject({
       method,

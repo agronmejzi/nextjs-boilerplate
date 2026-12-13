@@ -28,6 +28,9 @@ import { registerPlatformRoutes } from './routes/platform';
 import { redeemInvitation } from './services/invitations';
 import { decryptSecret, encryptSecret, newTotpSecret, otpauthUrl, verifyTotp } from './mfa';
 import * as calendar from './services/calendar';
+import * as records from './services/records';
+import { audit } from './services/audit';
+import { LocalStorage, signFileLink, verifyFileLink, type ObjectStorage } from './storage';
 
 export interface AppOptions {
   database: Database;
@@ -36,6 +39,10 @@ export interface AppOptions {
   logger?: boolean;
   /** Process the outbox right after each request (dev/test). Production runs the worker separately. */
   inlineOutbox?: boolean;
+  /** Private file storage (defaults to the local driver under STORAGE_DIR). */
+  storage?: ObjectStorage;
+  /** HMAC secret for short-lived file links. */
+  fileLinkSecret?: string;
 }
 
 function parse<T extends ZodTypeAny>(schema: T, data: unknown): z.infer<T> {
@@ -50,7 +57,7 @@ export function localDate(at: Date, tz = 'Europe/Belgrade'): string {
 export async function buildApp(opts: AppOptions): Promise<FastifyInstance> {
   const { database } = opts;
   const clock = opts.clock ?? systemClock;
-  const app = Fastify({ logger: opts.logger ?? false, bodyLimit: 1_000_000 });
+  const app = Fastify({ logger: opts.logger ?? false, bodyLimit: 1_000_000, maxParamLength: 400 });
 
   await app.register(cors, { origin: true, allowedHeaders: ['authorization', 'content-type', 'x-org-id'] });
   await app.register(rateLimit, { global: false });
@@ -100,6 +107,8 @@ export async function buildApp(opts: AppOptions): Promise<FastifyInstance> {
   };
   const tenant = <T>(p: Principal, fn: (db: import('./db').Db) => Promise<T>) => database.withTenant(tenantOf(p), fn);
   const today = () => localDate(clock.now());
+  const storage = opts.storage ?? new LocalStorage(process.env.STORAGE_DIR ?? '.local-storage');
+  const fileLinkSecret = opts.fileLinkSecret ?? process.env.FILE_LINK_SECRET ?? `dev-file-links:${opts.sandboxWebhookSecret}`;
 
   // ------------------------------------------------------------ health & auth
   app.get('/health', async () => {
@@ -294,6 +303,80 @@ export async function buildApp(opts: AppOptions): Promise<FastifyInstance> {
       await students.assertCanReadStudent(db, p, id, hasPermission(p, 'students.read'));
       return notifications.studentTimeline(db, id);
     });
+  });
+
+  // ------------------------------------------------- documents, contacts, import (01)
+  app.post('/v1/students/:id/documents', { bodyLimit: 8_000_000 }, async (req, reply) => {
+    const p = await auth(req);
+    requirePermission(p, 'students.write');
+    const id = S.uuid.parse((req.params as { id: string }).id);
+    const input = parse(S.UploadDocumentInput, req.body);
+    return reply.status(201).send(await tenant(p, (db) => records.uploadDocument(db, p, storage, id, input)));
+  });
+
+  app.get('/v1/students/:id/documents', async (req) => {
+    const p = await auth(req);
+    requirePermission(p, 'students.read');
+    const id = S.uuid.parse((req.params as { id: string }).id);
+    return tenant(p, (db) => records.listDocuments(db, p, id));
+  });
+
+  /** Issues a 5-minute signed link. The download route itself needs no session, so links work in <img> and new tabs. */
+  app.post('/v1/documents/:id/link', async (req) => {
+    const p = await auth(req);
+    requirePermission(p, 'students.read');
+    const id = S.uuid.parse((req.params as { id: string }).id);
+    const doc = await tenant(p, async (db) => {
+      const d = await records.loadDocumentForRead(db, p, id);
+      await audit(db, p.orgId, p.userId, 'student_document.link_issued', 'student_document', d.id);
+      return d;
+    });
+    const expiresAt = new Date(clock.now().getTime() + 5 * 60_000);
+    return { url: `/v1/files/${signFileLink(fileLinkSecret, doc.org_id, doc.id, expiresAt)}`, expiresAt: expiresAt.toISOString() };
+  });
+
+  app.get('/v1/files/:token', async (req, reply) => {
+    const v = verifyFileLink(fileLinkSecret, (req.params as { token: string }).token, clock.now());
+    if (!v) throw new ApiError(404, 'not_found', 'This link is invalid or has expired');
+    // The tenant comes from the signed link, and the row must belong to it (RLS), so a link cannot cross tenants.
+    const doc = await database.withTenant({ orgId: v.orgId, userId: null }, (db) => records.loadDocumentForRead(db, null, v.docId));
+    if (!doc.storage_key.startsWith(`${v.orgId}/`)) throw new ApiError(404, 'not_found', 'This link is invalid or has expired');
+    const data = await storage.get(doc.storage_key);
+    const inline = doc.content_type.startsWith('image/');
+    return reply
+      .header('content-type', doc.content_type)
+      .header('x-content-type-options', 'nosniff')
+      .header('cache-control', 'private, no-store')
+      .header('content-security-policy', 'sandbox')
+      .header('content-disposition', `${inline ? 'inline' : 'attachment'}; filename*=UTF-8''${encodeURIComponent(doc.filename)}`)
+      .send(data);
+  });
+
+  app.get('/v1/students/:id/contacts', async (req) => {
+    const p = await auth(req);
+    requirePermission(p, 'students.read');
+    return tenant(p, (db) => records.listContacts(db, S.uuid.parse((req.params as { id: string }).id)));
+  });
+
+  app.post('/v1/students/:id/contacts', async (req, reply) => {
+    const p = await auth(req);
+    requirePermission(p, 'students.write');
+    const input = parse(S.StudentContactInput, req.body);
+    return reply.status(201).send(await tenant(p, (db) => records.addContact(db, p, S.uuid.parse((req.params as { id: string }).id), input)));
+  });
+
+  app.post('/v1/students/import/preview', { bodyLimit: 2_500_000 }, async (req) => {
+    const p = await auth(req);
+    requirePermission(p, 'students.write');
+    const input = parse(S.StudentImportInput, req.body);
+    return tenant(p, (db) => records.previewImport(db, input));
+  });
+
+  app.post('/v1/students/import/commit', { bodyLimit: 2_500_000 }, async (req) => {
+    const p = await auth(req);
+    requirePermission(p, 'students.write');
+    const input = parse(S.StudentImportInput, req.body);
+    return tenant(p, (db) => records.commitImport(db, p, input));
   });
 
   app.get('/v1/guardian/children', async (req) => {

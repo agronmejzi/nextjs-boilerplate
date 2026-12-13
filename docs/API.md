@@ -14,6 +14,12 @@ Errors: `{ "error": { "code", "message", "details?" } }` with 400 validation, 40
 | GET | /v1/students/:id | Detail with guardians and enrollments | students.read or verified guardian |
 | POST | /v1/students/:id/guardians | Add pending guardian link | students.write |
 | POST | /v1/guardian-links/:id/verify, /revoke | Verify / revoke | guardians.verify |
+| GET/POST | /v1/students/:id/documents | List / upload (JSON: kind, filename, contentType, dataBase64; JPEG/PNG/PDF, 5 MB) | students.read / write (+ students.documents.sensitive for medical) |
+| POST | /v1/documents/:id/link | 5-minute signed download link | students.read |
+| GET | /v1/files/:token | Download through a signed link (no session needed) | signed link |
+| GET/POST | /v1/students/:id/contacts | Emergency contacts | students.read / write |
+| POST | /v1/students/import/preview | CSV preview: per-row status, errors, duplicates, `errorCsv` | students.write |
+| POST | /v1/students/import/commit | Create valid rows (duplicates only with `includeDuplicates`) | students.write |
 | POST | /v1/students/:id/enrollments | Enroll; issues invoice + installments | enrollments.write |
 | GET | /v1/students/:id/timeline | Child event timeline | verified guardian or students.read |
 | GET | /v1/guardian/children | Verified children of the caller | timeline.read_linked |

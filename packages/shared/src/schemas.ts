@@ -14,6 +14,28 @@ export const LoginInput = z.object({
   password: z.string().min(1),
 });
 
+export const UploadDocumentInput = z.object({
+  kind: z.enum(['photo', 'id_document', 'contract', 'medical', 'other']),
+  filename: z.string().trim().min(1).max(200),
+  contentType: z.enum(['image/jpeg', 'image/png', 'application/pdf']),
+  /** File content, base64. Limit 5 MB after decoding. */
+  dataBase64: z.string().min(4).max(7_000_000),
+});
+
+export const StudentContactInput = z.object({
+  name: z.string().trim().min(1).max(200),
+  relationship: z.string().trim().min(1).max(100),
+  phone: z.string().trim().min(5).max(40),
+  isEmergency: z.boolean().default(true),
+  priority: z.number().int().min(1).max(9).default(1),
+});
+
+export const StudentImportInput = z.object({
+  csv: z.string().min(1).max(2_000_000),
+  /** Also create rows flagged as possible duplicates of existing students. */
+  includeDuplicates: z.boolean().default(false),
+});
+
 export const MfaCodeInput = z.object({ code: z.string().regex(/^\d{6}$/, 'Enter the 6-digit code') });
 
 export const SetPasswordInput = z.object({
@@ -183,3 +205,6 @@ export type CreateRateVersionInput = z.infer<typeof CreateRateVersionInput>;
 export type OnboardOrganizationInput = z.infer<typeof OnboardOrganizationInput>;
 export type SupportRequestInput = z.infer<typeof SupportRequestInput>;
 export type SandboxPaymentWebhook = z.infer<typeof SandboxPaymentWebhook>;
+export type UploadDocumentInput = z.infer<typeof UploadDocumentInput>;
+export type StudentContactInput = z.infer<typeof StudentContactInput>;
+export type StudentImportInput = z.infer<typeof StudentImportInput>;

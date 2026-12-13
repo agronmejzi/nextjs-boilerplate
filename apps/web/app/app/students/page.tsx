@@ -5,6 +5,7 @@ import { useState, type FormEvent } from "react";
 import type { Campus, DuplicateCandidate, MessageKey, StudentSummary } from "@edu/shared";
 import { api, ApiRequestError } from "@/lib/api";
 import { useApi, useSession } from "@/lib/session";
+import { StudentImport } from "@/components/records";
 import { Badge, Button, Card, Empty, ErrorBox, Field, Input, Loading, PageTitle, Select, Table, useFormat } from "@/components/ui";
 
 export default function StudentsPage() {
@@ -36,6 +37,7 @@ export default function StudentsPage() {
             </Table>
           )}
         </Card>
+        {can("students.write") && <div className="mt-4"><StudentImport onImported={list.reload} /></div>}
       </div>
       {can("students.write") && catalog.data && <CreateStudent campuses={catalog.data.campuses} onCreated={list.reload} />}
     </div>

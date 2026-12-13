@@ -81,3 +81,16 @@ against the RFC test vector. Secrets are encrypted with AES-256-GCM using `MFA_E
 accepted once. A password-only session for an MFA user is "pending" and can only call the verify endpoint.
 Activating MFA revokes the user's other sessions. Institutions can require MFA for administrators and finance
 (default on); the two demo institutions turn it off so the walkthrough stays short.
+
+**D-019 Invitations.** When a guardian link is verified and the account has no password, a single-use
+password setup link (72 hours, only its hash stored) goes out through the outbox as a simulated email.
+Staff see the notification with the link hidden. Setting the password revokes the user's other sessions.
+
+**D-020 Student files.** Files go through an `ObjectStorage` adapter (local filesystem driver now; an
+S3-compatible driver can implement the same two methods). Keys are `<org_id>/<uuid>`, never the file name.
+Uploads are JSON with base64 content (keeps the API one content type; 5 MB limit), and the declared type must
+match the file's signature (JPEG, PNG, PDF only). Files are never public: staff with `students.read` get a
+5-minute HMAC-signed link that names the tenant and document; the download re-checks the row under that tenant's
+row-level security and is served with `nosniff`, `no-store` and a sandbox CSP. Medical documents are hidden
+(not even listed) without `students.documents.sensitive`, which only administrators have by default.
+CSV import always previews first; error rows are never imported, possible duplicates only when confirmed.
