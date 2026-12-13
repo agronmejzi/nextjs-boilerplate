@@ -418,6 +418,13 @@ Notification events: `survey_open`, `feedback_update` (one person), `feedback_re
 
 Notification event `morning_report` (one reader, in-app and email, counts only).
 
+### Branch analytics (48)
+
+| Method | Path | Notes |
+|---|---|---|
+| GET | /v1/analytics/branches?fromMonth=YYYY-MM&toMonth=YYYY-MM&campusId=&programId= | `{ period, financeVisible, branches[], total, trends[] }`; dashboard.read, money fields null without finance.read; `period` / `period_too_long` (over 24 months) errors |
+| GET | /v1/analytics/branches.csv, /v1/analytics/branches.xlsx | Same filters, file download |
+
 ## Pay bases (requirement 20)
 
 `POST /v1/compensation/rates` takes `{ teacherId, groupId?, basis, rateCents, effectiveFrom, breakPaid, rounding,

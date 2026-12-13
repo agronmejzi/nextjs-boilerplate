@@ -305,6 +305,20 @@ export async function seedHistory(adminUrl: string, ids: SeedIds, today = new Da
         }
       }
     }
+    // DEMO attendance for last month's held classes, so branch analytics (48) and dashboards show a realistic rate.
+    // Deterministic: roughly 1 in 10 absent and 1 in 10 late.
+    await client.query(
+      `INSERT INTO attendance_records (org_id, occurrence_id, student_id, status, source, confirmed_by, confirmed_at)
+       SELECT o.org_id, o.id, e.student_id,
+              CASE abs(hashtext(o.id::text || e.student_id::text)) % 10 WHEN 0 THEN 'absent' WHEN 1 THEN 'late' ELSE 'present' END,
+              'teacher_manual', $2, o.ends_at
+       FROM occurrences o
+       JOIN teaching_sessions ts ON ts.occurrence_id = o.id AND ts.state = 'ended'
+       JOIN enrollments e ON e.group_id = o.group_id AND e.start_date <= o.local_date AND (e.end_date IS NULL OR e.end_date >= o.local_date)
+       WHERE o.org_id = $1 AND o.local_date >= $3::date AND o.local_date <= $4::date
+       ON CONFLICT (occurrence_id, student_id) DO NOTHING`,
+      [ids.orgA, ids.users.teacher, iso(first), iso(last)],
+    );
     await client.query('COMMIT');
   } catch (err) {
     await client.query('ROLLBACK');

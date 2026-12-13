@@ -358,3 +358,11 @@ from the same permission checks as the rest of the API, so a manager without fin
 signed-in page, which is the "secure link" (no bearer links that could be forwarded). Each reader's copy is stored so
 the page shows exactly what was sent that morning; other days are computed live. Expenses are course costs until a
 general expense ledger exists, and teaching pay approved yesterday is shown but not subtracted (it is paid monthly).
+
+**D-046 Branch analytics reuse the profitability ledger.** Money per campus is computed from the same accrual figures
+as course profitability (requirement 24), filtered by the campus's groups, instead of a second set of finance queries.
+Every invoice, earning and cost already belongs to one group, so campuses add up to the school without double counting;
+shared costs are split by classes held and any part with no classes is reported as unallocated. Students are counted
+in each campus they study in, and once in the school total, with the overlap shown. Money columns need finance.read; a
+manager with dashboard.read sees the operational comparison only. Rejected: a materialised analytics table (stale data
+and a second truth for the pilot's volume).
