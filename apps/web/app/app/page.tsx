@@ -7,16 +7,17 @@ import { Loading } from "@/components/ui";
 
 /** Sends each role to its next action. */
 export default function AppHome() {
-  const { can } = useSession();
+  const { can, me } = useSession();
   const router = useRouter();
   useEffect(() => {
-    const target = can("sessions.operate_own") ? "/app/teacher"
+    const target = me?.isPlatformAdmin && !me.memberships.length ? "/app/platform"
+      : can("sessions.operate_own") ? "/app/teacher"
       : can("teaching.approve") && !can("students.write") ? "/app/approvals"
       : can("finance.write") ? "/app/finance"
       : can("students.write") ? "/app/students"
       : can("timeline.read_linked") ? "/app/guardian"
       : "/app/inbox";
     router.replace(target);
-  }, [can, router]);
+  }, [can, me, router]);
   return <Loading />;
 }

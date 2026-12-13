@@ -23,6 +23,7 @@ import * as teaching from './services/teaching';
 import * as finance from './services/finance';
 import * as compensation from './services/compensation';
 import * as notifications from './services/notifications';
+import { registerPlatformRoutes } from './routes/platform';
 
 export interface AppOptions {
   database: Database;
@@ -417,6 +418,8 @@ export async function buildApp(opts: AppOptions): Promise<FastifyInstance> {
     );
   });
 
+  registerPlatformRoutes(app, { database, clock });
+
   return app;
 }
 
@@ -425,9 +428,10 @@ async function loadMe(db: import('./db').Db, userId: string): Promise<S.Me> {
   const ms = await many(
     db,
     `SELECT o.id AS "orgId", o.name AS "orgName", o.slug AS "orgSlug", array_agg(m.role ORDER BY m.role) AS roles
-     FROM memberships m JOIN organizations o ON o.id = m.org_id
+     FROM memberships m JOIN organizations o ON o.id = m.org_id AND o.status = 'active'
      WHERE m.user_id = $1 AND m.status = 'active' GROUP BY o.id ORDER BY o.name`,
     [userId],
   );
-  return { userId: u.id, email: u.email, fullName: u.full_name, locale: u.locale, memberships: ms };
+  const pa = await maybeOne(db, `SELECT is_platform_admin() AS ok`);
+  return { userId: u.id, email: u.email, fullName: u.full_name, locale: u.locale, memberships: ms, isPlatformAdmin: !!pa?.ok };
 }

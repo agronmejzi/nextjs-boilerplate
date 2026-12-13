@@ -15,6 +15,7 @@ const NAV: { href: string; label: MessageKey; perm: Permission }[] = [
   { href: "/app/guardian", label: "nav.guardian", perm: "timeline.read_linked" },
   { href: "/app/approvals", label: "nav.approvals", perm: "teaching.approve" },
   { href: "/app/finance", label: "nav.finance", perm: "finance.read" },
+  { href: "/app/support", label: "nav.support", perm: "support.approve" },
 ];
 
 export function LocaleSwitch() {
@@ -39,7 +40,11 @@ export function AppShell({ children }: { children: ReactNode }) {
     if (typeof window !== "undefined") window.location.href = "/login";
     return null;
   }
-  const items = [...NAV.filter((n) => can(n.perm)), { href: "/app/inbox", label: "nav.inbox" as MessageKey, perm: "timeline.read_linked" as Permission }];
+  const items = [
+    ...NAV.filter((n) => can(n.perm)),
+    ...(me.memberships.length ? [{ href: "/app/inbox", label: "nav.inbox" as MessageKey }] : []),
+    ...(me.isPlatformAdmin ? [{ href: "/app/platform", label: "nav.platform" as MessageKey }] : []),
+  ];
   return (
     <div className="min-h-screen">
       <header className="border-b border-slate-200 bg-white">

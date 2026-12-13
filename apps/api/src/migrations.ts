@@ -15,6 +15,9 @@ const APPEND_ONLY = [
   'timeline_events',
 ];
 
+/** Reachable only through SECURITY DEFINER functions that re-check the caller. */
+const PRIVATE = ['schema_migrations', 'platform_admins', 'platform_audit_events'];
+
 function ident(name: string): string {
   if (!/^[a-z_][a-z0-9_]*$/.test(name)) throw new Error(`Unsafe identifier: ${name}`);
   return name;
@@ -47,7 +50,7 @@ export async function runMigrations(adminUrl: string, appRole: string, log = con
     const role = ident(appRole);
     await client.query(`GRANT USAGE ON SCHEMA public TO ${role}`);
     await client.query(`GRANT SELECT, INSERT, UPDATE, DELETE ON ALL TABLES IN SCHEMA public TO ${role}`);
-    await client.query(`REVOKE ALL ON schema_migrations FROM ${role}`);
+    for (const t of PRIVATE) await client.query(`REVOKE ALL ON ${ident(t)} FROM ${role}`);
     for (const t of APPEND_ONLY) await client.query(`REVOKE UPDATE, DELETE ON ${ident(t)} FROM ${role}`);
     await client.query(`GRANT USAGE ON ALL SEQUENCES IN SCHEMA public TO ${role}`);
     await client.query(`GRANT EXECUTE ON ALL FUNCTIONS IN SCHEMA public TO ${role}`);

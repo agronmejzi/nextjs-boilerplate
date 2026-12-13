@@ -18,6 +18,37 @@ export interface Me {
   fullName: string;
   locale: string;
   memberships: Membership[];
+  /** Platform owner staff (requirement 10). Grants no school access by itself. */
+  isPlatformAdmin?: boolean;
+}
+
+export interface PlatformOrganization {
+  id: string;
+  slug: string;
+  name: string;
+  code: string;
+  status: 'active' | 'suspended';
+  template: string;
+  defaultLocale: string;
+  currency: string;
+  createdAt: string;
+  suspendedAt: string | null;
+  campuses: number;
+  activeStudents: number;
+  activeEnrollments: number;
+  staff: number;
+}
+
+export interface SupportGrant {
+  id: string;
+  orgId: string;
+  platformUserName: string;
+  reason: string;
+  requestedMinutes: number;
+  status: 'pending' | 'active' | 'revoked';
+  approvedAt: string | null;
+  expiresAt: string | null;
+  createdAt: string;
 }
 
 export interface LoginResponse {

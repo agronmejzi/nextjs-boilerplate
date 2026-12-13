@@ -3,7 +3,7 @@
  * hide actions. Record-level scoping (own sessions, linked children, own pay)
  * is enforced additionally in services and by row-level security.
  */
-export const ROLES = ['org_admin', 'manager', 'teacher', 'finance', 'guardian', 'student'] as const;
+export const ROLES = ['org_admin', 'manager', 'teacher', 'finance', 'guardian', 'student', 'support'] as const;
 export type Role = (typeof ROLES)[number];
 
 export const PERMISSIONS = [
@@ -27,6 +27,7 @@ export const PERMISSIONS = [
   'timeline.read_linked',
   'notifications.read_all',
   'audit.read',
+  'support.approve',
 ] as const;
 export type Permission = (typeof PERMISSIONS)[number];
 
@@ -48,6 +49,11 @@ export const ROLE_PERMISSIONS: Record<Role, readonly Permission[]> = {
   finance: ['students.read', 'groups.read', 'finance.read', 'finance.write', 'compensation.read_all', 'compensation.rates.write'],
   guardian: ['timeline.read_linked'],
   student: ['timeline.read_linked'],
+  /**
+   * Platform support staff inside a school, only through an approved,
+   * time-limited grant (requirement 10). Read-only and audited per request.
+   */
+  support: ['students.read', 'groups.read', 'schedule.read', 'sessions.read_all', 'audit.read'],
 };
 
 export function can(roles: readonly Role[], permission: Permission): boolean {

@@ -47,6 +47,8 @@ export interface Principal {
   roles: Role[];
   /** Teacher record of this user in the current org, if any. */
   teacherId: string | null;
+  /** Set when a platform admin acts inside a school through an approved support grant. */
+  supportGrantId: string | null;
 }
 
 declare module 'fastify' {
@@ -76,24 +78,38 @@ export async function authenticate(req: FastifyRequest, database: Database, cloc
     ).rows[0];
     if (!session) throw new ApiError(401, 'unauthenticated', 'Session expired or revoked');
     await db.query("SELECT set_config('app.user_id', $1, true)", [session.user_id]);
+    // Memberships in suspended institutions are ignored: suspension blocks all school access.
     const memberships = (
       await db.query(
-        `SELECT org_id, array_agg(role) AS roles FROM memberships
-         WHERE user_id = $1 AND status = 'active' GROUP BY org_id`,
+        `SELECT m.org_id, array_agg(m.role) AS roles FROM memberships m
+         JOIN organizations o ON o.id = m.org_id AND o.status = 'active'
+         WHERE m.user_id = $1 AND m.status = 'active' GROUP BY m.org_id`,
         [session.user_id],
       )
     ).rows as { org_id: string; roles: Role[] }[];
-    if (memberships.length === 0) throw forbidden('No active membership');
-    let chosen = memberships[0]!;
+    let chosen: { org_id: string; roles: Role[] } | undefined = memberships[0];
+    let supportGrantId: string | null = null;
     if (requestedOrg) {
-      const m = memberships.find((x) => x.org_id === requestedOrg);
-      if (!m) throw forbidden('You are not a member of this organization');
-      chosen = m;
+      chosen = memberships.find((x) => x.org_id === requestedOrg);
+      if (!chosen) {
+        const grant = (await db.query('SELECT active_support_grant($1, $2::uuid, $3) AS id', [session.user_id, requestedOrg, clock.now()])).rows[0];
+        if (!grant?.id) throw forbidden('You are not a member of this organization');
+        supportGrantId = grant.id;
+        chosen = { org_id: requestedOrg, roles: ['support'] };
+      }
     } else if (memberships.length > 1) {
       throw new ApiError(400, 'org_required', 'Select an organization with the X-Org-Id header');
     }
+    if (!chosen) throw forbidden('No active membership');
     await db.query("SELECT set_config('app.org_id', $1, true)", [chosen.org_id]);
-    const teacher = (await db.query('SELECT id FROM teachers WHERE user_id = $1', [session.user_id])).rows[0];
+    if (supportGrantId) {
+      // Every request made under a support grant is recorded in the school's own audit log.
+      await db.query(
+        `INSERT INTO audit_events (org_id, actor_user_id, action, entity_type, entity_id, data) VALUES ($1, $2, 'support.access', 'support_grant', $3, $4)`,
+        [chosen.org_id, session.user_id, supportGrantId, JSON.stringify({ method: req.method, path: req.url })],
+      );
+    }
+    const teacher = supportGrantId ? null : (await db.query('SELECT id FROM teachers WHERE user_id = $1', [session.user_id])).rows[0];
     return {
       userId: session.user_id,
       fullName: session.full_name,
@@ -101,7 +117,24 @@ export async function authenticate(req: FastifyRequest, database: Database, cloc
       orgId: chosen.org_id,
       roles: chosen.roles,
       teacherId: teacher?.id ?? null,
+      supportGrantId,
     };
+  });
+}
+
+/** Resolves only the signed-in user (no organization): used by platform owner routes. */
+export async function authenticateUser(req: FastifyRequest, database: Database, clock: Clock): Promise<{ userId: string; isPlatformAdmin: boolean }> {
+  const header = req.headers.authorization;
+  if (!header?.startsWith('Bearer ')) throw new ApiError(401, 'unauthenticated', 'Sign in required');
+  return database.withUser(null, async (db) => {
+    const s = (await db.query(
+      `SELECT user_id FROM auth_sessions WHERE token_hash = $1 AND revoked_at IS NULL AND expires_at > $2`,
+      [hashToken(header.slice(7)), clock.now()],
+    )).rows[0];
+    if (!s) throw new ApiError(401, 'unauthenticated', 'Session expired or revoked');
+    await db.query("SELECT set_config('app.user_id', $1, true)", [s.user_id]);
+    const pa = (await db.query('SELECT is_platform_admin() AS ok')).rows[0];
+    return { userId: s.user_id, isPlatformAdmin: !!pa.ok };
   });
 }
 

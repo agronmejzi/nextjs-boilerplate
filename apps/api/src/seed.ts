@@ -35,7 +35,7 @@ const TABLES = [
   'audit_events', 'notifications', 'outbox', 'payment_allocations', 'payments', 'invoice_installments', 'invoices',
   'teaching_earnings', 'rate_versions', 'timeline_events', 'attendance_records', 'teaching_session_events',
   'teaching_sessions', 'occurrences', 'schedule_series', 'enrollments', 'groups', 'programs', 'rooms', 'teachers',
-  'guardian_links', 'students', 'org_counters', 'memberships', 'auth_sessions', 'users', 'campuses', 'organizations',
+  'support_access_grants', 'platform_audit_events', 'platform_admins', 'guardian_links', 'students', 'org_counters', 'memberships', 'auth_sessions', 'users', 'campuses', 'organizations',
 ];
 
 export async function seed(adminUrl: string, opts: { truncate?: boolean } = {}): Promise<SeedIds> {
@@ -71,6 +71,9 @@ export async function seed(adminUrl: string, opts: { truncate?: boolean } = {}):
     await member(orgA, await mkUser('guardian2', 'guardian2@scantech.test', 'Ilir Gashi', 'en'), 'guardian');
     await member(orgB, await mkUser('adminB', 'admin@demo-two.test', 'Gentiana Rexhepi'), 'org_admin');
     await member(orgB, await mkUser('teacherB', 'teacher@demo-two.test', 'Besnik Hasani'), 'teacher');
+
+    // Platform owner staff: no school membership; school data only via approved support grants.
+    await client.query(`INSERT INTO platform_admins (user_id) VALUES ($1)`, [await mkUser('platform', 'owner@platform.test', 'Platform Owner', 'en')]);
 
     const teacherArben = await q(`INSERT INTO teachers (org_id, user_id, display_name) VALUES ($1, $2, 'Arben Krasniqi') RETURNING id`, [orgA, users.teacher]);
     const teacherVesa = await q(`INSERT INTO teachers (org_id, user_id, display_name) VALUES ($1, $2, 'Vesa Bytyqi') RETURNING id`, [orgA, users.teacher2]);

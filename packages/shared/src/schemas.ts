@@ -113,6 +113,24 @@ export const CreateRateVersionInput = z.object({
   effectiveFrom: isoDate,
 });
 
+export const OnboardOrganizationInput = z.object({
+  slug: z.string().regex(/^[a-z0-9-]{2,40}$/),
+  name: z.string().trim().min(2).max(200),
+  code: z.string().regex(/^[A-Z]{2,6}$/),
+  campusName: z.string().trim().min(1).max(200),
+  timezone: z.string().min(3).max(64).default('Europe/Belgrade'),
+  adminEmail: z.string().email(),
+  adminName: z.string().trim().min(1).max(200),
+});
+
+export const OrgStatusChangeInput = z.object({ reason: z.string().trim().min(3).max(500) });
+
+export const SupportRequestInput = z.object({
+  orgId: uuid,
+  reason: z.string().trim().min(5).max(500),
+  minutes: z.number().int().min(15).max(480).default(60),
+});
+
 /** Sandbox card provider webhook body (signed with HMAC-SHA256). */
 export const SandboxPaymentWebhook = z.object({
   eventId: z.string().min(1),
@@ -136,4 +154,6 @@ export type RejectSessionInput = z.infer<typeof RejectSessionInput>;
 export type RecordPaymentInput = z.infer<typeof RecordPaymentInput>;
 export type ReversePaymentInput = z.infer<typeof ReversePaymentInput>;
 export type CreateRateVersionInput = z.infer<typeof CreateRateVersionInput>;
+export type OnboardOrganizationInput = z.infer<typeof OnboardOrganizationInput>;
+export type SupportRequestInput = z.infer<typeof SupportRequestInput>;
 export type SandboxPaymentWebhook = z.infer<typeof SandboxPaymentWebhook>;
