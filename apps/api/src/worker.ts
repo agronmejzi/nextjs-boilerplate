@@ -2,6 +2,7 @@ import { many, type Database } from './db';
 import { flagForgottenStop } from './services/teaching';
 import { deliverQueued, drainOutbox, runNotificationScans } from './services/notifications';
 import type { MessagingProvider } from './messaging';
+import { runUnconfirmedScan } from './services/campus';
 
 /** Flags forgotten stops across tenants; each session is updated inside its own tenant context. */
 export async function runExceptionScan(database: Database, now: Date): Promise<number> {
@@ -18,7 +19,8 @@ export async function runExceptionScan(database: Database, now: Date): Promise<n
 export async function workerTick(database: Database, now: Date, provider?: MessagingProvider) {
   const flagged = await runExceptionScan(database, now);
   const scans = await runNotificationScans(database, now);
+  const unconfirmed = await runUnconfirmedScan(database, now);
   const processed = await drainOutbox(database, now);
   const delivered = await deliverQueued(database, now, provider);
-  return { flagged, ...scans, processed, delivered };
+  return { flagged, ...scans, unconfirmed, processed, delivered };
 }

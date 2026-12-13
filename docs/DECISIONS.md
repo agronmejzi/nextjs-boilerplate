@@ -106,3 +106,16 @@ new events work without data migrations. In-app is always on for every enabled e
 on the user; without one they are suppressed with `no_phone`. Escalation: guardian alerts with an escalation time
 that nobody has read in time go to managers once. Costs are sandbox estimates (email 0, WhatsApp 2, SMS 5 cents),
 shown as estimates, not invoices. Notification rows take their creation time from the worker's clock.
+
+**D-022 Campus presence.** Gate events are a separate append-only ledger from classroom attendance; nothing
+infers class presence from a gate scan or a schedule. Readers authenticate with a per-device key (hash stored);
+the tenant comes from the device. Card UIDs and QR contents are stored as salted hashes (org + kind + value), so a
+card means nothing at another school and cannot be read back; QR content is shown once for printing. Two-way
+readers without a direction button alternate entry/exit. A same-direction scan within the school's duplicate
+window (default 120 s) is kept but marked duplicate; a re-sent device event id is a replay. Batches are processed
+in event-time order; events that arrive more than 2 hours late are stored but do not trigger "live" guardian
+alerts. A last entry with no exit after closing time (default 22:00) shows as "exit missing". Corrections void the
+original (never edit or delete) and send a correction notice to every guardian alert that went out. The
+"entered but not confirmed" alert fires once per class and child after the grace period (default 20 min), only if
+the child entered that campus, did not leave before, and has no present/late confirmation; its wording says staff
+are checking and does not call it an absence.

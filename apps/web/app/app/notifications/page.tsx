@@ -66,14 +66,18 @@ function Rules() {
   const { t, can } = useSession();
   const rules = useApi<NotificationRuleView[]>("/v1/notification-rules");
   const [error, setError] = useState<string | null>(null);
+  // Changes show at once and are replaced by the server's answer (or rolled back on error).
+  const [local, setLocal] = useState<Record<string, NotificationRuleView>>({});
   const canEdit = can("notifications.manage");
   const save = async (r: NotificationRuleView, patch: Partial<NotificationRuleView>) => {
     setError(null);
     const next = { ...r, ...patch };
+    setLocal((l) => ({ ...l, [r.eventType]: next }));
     try {
-      await api("/v1/notification-rules", { body: { eventType: next.eventType, channels: next.channels, urgency: next.urgency, enabled: next.enabled, escalateAfterMinutes: next.escalateAfterMinutes } });
-      rules.reload();
+      const saved = await api<NotificationRuleView>("/v1/notification-rules", { body: { eventType: next.eventType, channels: next.channels, urgency: next.urgency, enabled: next.enabled, escalateAfterMinutes: next.escalateAfterMinutes } });
+      setLocal((l) => ({ ...l, [r.eventType]: saved }));
     } catch (e) {
+      setLocal((l) => { const { [r.eventType]: _drop, ...rest } = l; return rest; });
       setError((e as Error).message);
     }
   };
@@ -83,7 +87,7 @@ function Rules() {
     <Card>
       {error && <div className="mb-3"><ErrorBox message={error} /></div>}
       <Table head={[t("nc.event"), t("nc.audience"), t("nc.enabled"), ...CHANNELS.map((c) => t(`channel.${c}` as MessageKey)), t("nc.urgency"), t("nc.escalate")]}>
-        {rules.data?.map((r) => (
+        {rules.data?.map((base) => local[base.eventType] ?? base).map((r) => (
           <tr key={r.eventType} className="border-t border-slate-100">
             <td className="px-2 py-2">
               <div className="font-medium">{t(`event.${r.eventType}` as MessageKey)}</div>

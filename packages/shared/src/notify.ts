@@ -40,8 +40,9 @@ export const NOTIFICATION_EVENTS: EventDefinition[] = [
   { type: 'attendance_absent', audience: 'guardians', channels: PARENT, urgency: 'high', escalateAfterMinutes: 60, emitted: true, placeholders: CLASS },
   { type: 'class_cancelled', audience: 'guardians', channels: PARENT, urgency: 'high', escalateAfterMinutes: null, emitted: true, placeholders: [...CLASS, 'reason'] },
   { type: 'payment_recorded', audience: 'guardians', channels: ['in_app', 'email'], urgency: 'normal', escalateAfterMinutes: null, emitted: true, placeholders: ['child', 'amount'] },
-  { type: 'campus_entry', audience: 'guardians', channels: PARENT, urgency: 'normal', escalateAfterMinutes: null, emitted: false, placeholders: ['child', 'time', 'campus'] },
-  { type: 'campus_exit', audience: 'guardians', channels: PARENT, urgency: 'normal', escalateAfterMinutes: null, emitted: false, placeholders: ['child', 'time', 'campus'] },
+  { type: 'campus_entry', audience: 'guardians', channels: PARENT, urgency: 'normal', escalateAfterMinutes: null, emitted: true, placeholders: ['child', 'time', 'campus'] },
+  { type: 'campus_exit', audience: 'guardians', channels: PARENT, urgency: 'normal', escalateAfterMinutes: null, emitted: true, placeholders: ['child', 'time', 'campus'] },
+  { type: 'campus_unconfirmed', audience: 'guardians', channels: PARENT, urgency: 'high', escalateAfterMinutes: null, emitted: true, placeholders: ['child', 'group', 'time', 'campus', 'entered'] },
   { type: 'grade_published', audience: 'guardians', channels: ['in_app', 'email'], urgency: 'normal', escalateAfterMinutes: null, emitted: false, placeholders: ['child', 'group'] },
   { type: 'homework_assigned', audience: 'guardians', channels: ['in_app'], urgency: 'normal', escalateAfterMinutes: null, emitted: false, placeholders: ['child', 'group'] },
   { type: 'test_scheduled', audience: 'guardians', channels: ['in_app', 'email'], urgency: 'normal', escalateAfterMinutes: null, emitted: false, placeholders: ['child', 'group', 'time'] },
@@ -55,6 +56,7 @@ export const NOTIFICATION_EVENTS: EventDefinition[] = [
   { type: 'session_missed', audience: 'managers', channels: STAFF, urgency: 'high', escalateAfterMinutes: null, emitted: true, placeholders: ['group', 'room', 'time', 'teacher'] },
   { type: 'enrollment_created', audience: 'managers', channels: ['in_app'], urgency: 'normal', escalateAfterMinutes: null, emitted: true, placeholders: ['child', 'group'] },
   { type: 'payment_reversed', audience: 'managers', channels: STAFF, urgency: 'high', escalateAfterMinutes: null, emitted: true, placeholders: ['child', 'amount'] },
+  { type: 'campus_unconfirmed_staff', audience: 'managers', channels: STAFF, urgency: 'high', escalateAfterMinutes: null, emitted: true, placeholders: ['child', 'group', 'time', 'campus', 'entered'] },
   { type: 'escalation', audience: 'managers', channels: STAFF, urgency: 'high', escalateAfterMinutes: null, emitted: true, placeholders: ['child', 'event', 'minutes'] },
 ];
 

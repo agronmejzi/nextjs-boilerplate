@@ -62,6 +62,14 @@ const BUILT_IN: Record<string, Record<Locale, { subject: string; body: string }>
     sq: { subject: '{child} doli nga kampusi', body: '{child} doli nga {campus} në {time}.' },
     en: { subject: '{child} left campus', body: '{child} left {campus} at {time}.' },
   },
+  campus_unconfirmed: {
+    sq: { subject: '{child}: hyri, por ende pa konfirmim në orë', body: '{child} hyri në {campus} në {entered}, por mësuesi ende nuk e ka konfirmuar në orën {group} që filloi në {time}. Kjo nuk do të thotë domosdoshmërisht mungesë; stafi po e verifikon.' },
+    en: { subject: '{child}: entered, not yet confirmed in class', body: '{child} entered {campus} at {entered}, but the teacher has not yet confirmed them in the {group} class that started at {time}. This does not necessarily mean an absence; staff are checking.' },
+  },
+  campus_unconfirmed_staff: {
+    sq: { subject: 'Për t’u verifikuar: {child}', body: '{child} hyri në {campus} në {entered}, por nuk është konfirmuar në {group} (filloi në {time}). Ju lutemi verifikoni ku ndodhet.' },
+    en: { subject: 'Please check: {child}', body: '{child} entered {campus} at {entered} but is not confirmed in {group} (started {time}). Please check where they are.' },
+  },
   grade_published: {
     sq: { subject: 'Notë e re për {child}', body: 'U publikua një notë e re për {child} në {group}. Hyni në aplikacion për ta parë.' },
     en: { subject: 'New grade for {child}', body: 'A new grade was published for {child} in {group}. Sign in to see it.' },
@@ -122,6 +130,8 @@ const EVENT_MAP: Record<string, string> = {
   attendance_late: 'attendance_late', attendance_absent: 'attendance_absent', class_cancelled: 'class_cancelled',
   'payment.recorded': 'payment_recorded', 'payment.reversed': 'payment_reversed', 'enrollment.created': 'enrollment_created',
   session_missed: 'session_missed', escalation: 'escalation',
+  campus_entry: 'campus_entry', campus_exit: 'campus_exit',
+  campus_unconfirmed: 'campus_unconfirmed', campus_unconfirmed_staff: 'campus_unconfirmed_staff',
 };
 
 // ------------------------------------------------------------------ rules, templates, preferences
@@ -214,9 +224,11 @@ export async function savePreferences(db: Db, p: Principal, input: NotificationP
 // ------------------------------------------------------------------ outbox → notifications
 
 function fmtTime(at: string, tz: string, locale: Locale) {
-  return new Intl.DateTimeFormat(locale === 'sq' ? 'sq-AL' : 'en-GB', {
+  // Composed by hand: ICU data for Albanian differs between runtimes.
+  const parts = Object.fromEntries(new Intl.DateTimeFormat('en-GB', {
     timeZone: tz, hour: '2-digit', minute: '2-digit', day: '2-digit', month: '2-digit', hourCycle: 'h23',
-  }).format(new Date(at));
+  }).formatToParts(new Date(at)).map((p) => [p.type, p.value]));
+  return locale === 'sq' ? `${parts.day}.${parts.month}, ${parts.hour}:${parts.minute}` : `${parts.day}/${parts.month}, ${parts.hour}:${parts.minute}`;
 }
 
 function fmtMoney(cents: unknown, locale: Locale) {
@@ -339,6 +351,7 @@ async function fanOut(db: Db, orgId: string, eventType: string, key: string, pay
       child: ctx?.child ?? '', group: ctx?.group ?? '', room: ctx?.room ?? '', teacher: ctx?.teacher ?? '',
       time: fmtTime(at, tz, r.locale), amount: fmtMoney(payload.amountCents, r.locale), reason: String(payload.reason ?? ''),
       event: String(payload.event ?? ''), minutes: String(payload.minutes ?? ''), title: String(payload.title ?? ''), campus: String(payload.campus ?? ''),
+      entered: payload.enteredAt ? fmtTime(String(payload.enteredAt), tz, r.locale) : '',
     };
     const subject = renderTemplate(tpl.subject, values);
     const body = renderTemplate(tpl.body, values);

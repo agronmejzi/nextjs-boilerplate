@@ -62,3 +62,16 @@ Errors: `{ "error": { "code", "message", "details?" } }` with 400 validation, 40
 | GET/POST | /v1/platform/organizations; POST .../:id/suspend, .../reactivate | Institutions (aggregate) | platform admin + MFA |
 | POST | /v1/platform/support-requests; GET /v1/platform/audit | Request support access / platform audit | platform admin + MFA |
 | GET | /v1/support-requests; POST .../:id/approve, .../revoke | School controls support access | support.approve |
+
+## Campus presence (requirement 13)
+
+| Method | Path | Purpose | Access |
+|---|---|---|---|
+| POST | /v1/devices/scans | Scanner / access-system events `{events:[{deviceEventId, credential, direction?, occurredAt}]}`; per-event result: accepted, duplicate, replayed, unknown_credential, rejected_future_time | `X-Device-Key: <deviceId>.<secret>` |
+| GET/POST | /v1/campus/devices | List / register a device (key returned once) | campus.attendance / campus.devices |
+| POST | /v1/campus/devices/:id/deactivate | Disable a device key | campus.devices |
+| GET/POST | /v1/students/:id/credentials | List (no values) / issue QR (value returned once) or add an RFID/NFC card | campus.devices |
+| POST | /v1/credentials/:id/revoke | Disable a card or QR | campus.devices |
+| GET | /v1/campus/presence?campusId&date | Per-student state (on campus, left, exit missing) with all events | campus.attendance |
+| POST | /v1/campus/presence/manual | Manual entry/exit, optionally back-dated | campus.attendance |
+| POST | /v1/campus/presence/:id/void | Correct a wrong event; alerted guardians get a correction | campus.attendance |

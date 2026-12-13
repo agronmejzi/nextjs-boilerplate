@@ -237,3 +237,56 @@ export function StudentImport({ onImported }: { onImported: () => void }) {
     </Card>
   );
 }
+
+interface CredentialRow { id: string; kind: string; label: string; active: boolean; createdAt: string }
+
+/** Campus card / QR code for scanners (requirement 13). The QR content is shown once, to print. */
+export function StudentCredentials({ studentId, studentName }: { studentId: string; studentName: string }) {
+  const { t } = useSession();
+  const fmt = useFormat();
+  const list = useApi<CredentialRow[]>(`/v1/students/${studentId}/credentials`);
+  const [qr, setQr] = useState<{ value: string; image: string } | null>(null);
+  const [card, setCard] = useState("");
+  const [error, setError] = useState<string | null>(null);
+  const run = async (fn: () => Promise<void>) => { setError(null); try { await fn(); list.reload(); } catch (e) { setError((e as Error).message); } };
+  const issueQr = () => run(async () => {
+    const r = await api<{ qrValue: string }>(`/v1/students/${studentId}/credentials`, { body: { kind: "qr" } });
+    const QRCode = (await import("qrcode")).default;
+    setQr({ value: r.qrValue, image: await QRCode.toDataURL(r.qrValue, { margin: 1, width: 220 }) });
+  });
+  const addCard = (e: FormEvent) => { e.preventDefault(); void run(async () => { await api(`/v1/students/${studentId}/credentials`, { body: { kind: "rfid", value: card } }); setCard(""); }); };
+  return (
+    <Card title={t("cred.title")}>
+      {list.data && list.data.length === 0 && <Empty />}
+      <ul className="mb-3 flex flex-col gap-1 text-sm">
+        {list.data?.map((c) => (
+          <li key={c.id} className="flex flex-wrap items-center gap-2">
+            <Badge tone={c.active ? "green" : "slate"}>{t(`kind.${c.kind}` as MessageKey)}</Badge>
+            <span className="font-mono">{c.label}</span>
+            <span className="text-xs text-slate-600">{fmt.date(c.createdAt.slice(0, 10))}</span>
+            {c.active
+              ? <Button variant="ghost" className="ml-auto" onClick={() => void run(async () => { await api(`/v1/credentials/${c.id}/revoke`, { body: {} }); })}>{t("cred.revoke")}</Button>
+              : <span className="ml-auto text-xs text-slate-500">{t("cred.inactive")}</span>}
+          </li>
+        ))}
+      </ul>
+      <div className="flex flex-col gap-3">
+        <Button onClick={() => void issueQr()}>{t("cred.issueQr")}</Button>
+        {qr && (
+          <figure className="flex flex-col items-center gap-2 rounded-md border border-amber-300 bg-amber-50 p-3 text-center text-xs">
+            {/* eslint-disable-next-line @next/next/no-img-element */}
+            <img src={qr.image} alt={`QR ${studentName}`} width={220} height={220} />
+            <figcaption className="font-semibold">{studentName}</figcaption>
+            <code className="break-all">{qr.value}</code>
+            <p>{t("cred.qrOnce")}</p>
+          </figure>
+        )}
+        <form onSubmit={addCard} className="flex items-end gap-2">
+          <Field label={t("cred.rfid")}><Input required minLength={4} value={card} onChange={(e) => setCard(e.target.value)} /></Field>
+          <Button type="submit" variant="secondary">{t("cred.addCard")}</Button>
+        </form>
+        {error && <ErrorBox message={error} />}
+      </div>
+    </Card>
+  );
+}

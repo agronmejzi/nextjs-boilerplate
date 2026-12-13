@@ -38,7 +38,7 @@ const TABLES = [
   'audit_events', 'notifications', 'outbox', 'payment_allocations', 'payments', 'invoice_installments', 'invoices',
   'teaching_earnings', 'rate_versions', 'timeline_events', 'attendance_records', 'teaching_session_events',
   'teaching_sessions', 'occurrences', 'schedule_series', 'enrollments', 'groups', 'programs', 'rooms', 'teachers',
-  'messaging_status_events', 'notification_rules', 'notification_templates', 'notification_preferences', 'student_documents', 'student_contacts', 'password_setup_tokens', 'support_access_grants', 'platform_audit_events', 'platform_admins', 'guardian_links', 'students', 'org_counters', 'memberships', 'auth_sessions', 'users', 'campuses', 'organizations',
+  'campus_unconfirmed_alerts', 'campus_presence_events', 'student_credentials', 'access_devices', 'messaging_status_events', 'notification_rules', 'notification_templates', 'notification_preferences', 'student_documents', 'student_contacts', 'password_setup_tokens', 'support_access_grants', 'platform_audit_events', 'platform_admins', 'guardian_links', 'students', 'org_counters', 'memberships', 'auth_sessions', 'users', 'campuses', 'organizations',
 ];
 
 export async function seed(adminUrl: string, opts: { truncate?: boolean } = {}): Promise<SeedIds> {

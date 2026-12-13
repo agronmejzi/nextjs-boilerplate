@@ -4,7 +4,7 @@ import { use, useState, type FormEvent } from "react";
 import type { Group, InvoiceView, MessageKey, StudentDetail } from "@edu/shared";
 import { api } from "@/lib/api";
 import { useApi, useSession } from "@/lib/session";
-import { EmergencyContacts, StudentDocuments } from "@/components/records";
+import { EmergencyContacts, StudentCredentials, StudentDocuments } from "@/components/records";
 import { Badge, Button, Card, Empty, ErrorBox, Field, Input, Loading, Money, PageTitle, Select, Table, useFormat } from "@/components/ui";
 
 export default function StudentPage({ params }: { params: Promise<{ id: string }> }) {
@@ -29,6 +29,7 @@ export default function StudentPage({ params }: { params: Promise<{ id: string }
           <StudentDocuments studentId={st.id} canEdit={can("students.write")} />
         </div>
       )}
+      {can("campus.devices") && <div className="lg:w-1/2"><StudentCredentials studentId={st.id} studentName={`${st.firstName} ${st.lastName}`} /></div>}
       {can("finance.read") && <StudentInvoices studentId={st.id} version={st.enrollments.length} />}
     </div>
   );

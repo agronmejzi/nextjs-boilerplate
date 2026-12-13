@@ -29,6 +29,7 @@ import { redeemInvitation } from './services/invitations';
 import { decryptSecret, encryptSecret, newTotpSecret, otpauthUrl, verifyTotp } from './mfa';
 import * as calendar from './services/calendar';
 import * as records from './services/records';
+import * as campus from './services/campus';
 import { audit } from './services/audit';
 import { type MessagingProvider } from './messaging';
 import { LocalStorage, signFileLink, verifyFileLink, type ObjectStorage } from './storage';
@@ -62,7 +63,7 @@ export async function buildApp(opts: AppOptions): Promise<FastifyInstance> {
   const clock = opts.clock ?? systemClock;
   const app = Fastify({ logger: opts.logger ?? false, bodyLimit: 1_000_000, maxParamLength: 400 });
 
-  await app.register(cors, { origin: true, allowedHeaders: ['authorization', 'content-type', 'x-org-id'] });
+  await app.register(cors, { origin: true, allowedHeaders: ['authorization', 'content-type', 'x-org-id', 'x-device-key'] });
   await app.register(rateLimit, { global: false });
 
   // Keep the raw body for webhook signature verification.
@@ -613,6 +614,74 @@ export async function buildApp(opts: AppOptions): Promise<FastifyInstance> {
     const orgId = await database.withUser(null, async (db) => (await maybeOne(db, `SELECT resolve_org_id($1) AS id`, [evt.orgSlug]))?.id);
     if (!orgId) throw new ApiError(404, 'unknown_org', 'Unknown organization');
     return database.withTenant({ orgId, userId: null }, (db) => finance.applySandboxCardPayment(db, orgId, evt));
+  });
+
+  // ------------------------------------------------------------ campus presence (13)
+  app.get('/v1/campus/devices', async (req) => {
+    const p = await auth(req);
+    requirePermission(p, 'campus.attendance');
+    return tenant(p, (db) => campus.listDevices(db));
+  });
+
+  app.post('/v1/campus/devices', async (req, reply) => {
+    const p = await auth(req);
+    requirePermission(p, 'campus.devices');
+    const input = parse(S.CreateDeviceInput, req.body);
+    return reply.status(201).send(await tenant(p, (db) => campus.createDevice(db, p, input)));
+  });
+
+  app.post('/v1/campus/devices/:id/deactivate', async (req) => {
+    const p = await auth(req);
+    requirePermission(p, 'campus.devices');
+    return tenant(p, (db) => campus.deactivateDevice(db, p, S.uuid.parse((req.params as { id: string }).id)));
+  });
+
+  /** Adapter endpoint for scanners, card readers and access systems. Authenticated by device key, not a user session. */
+  app.post('/v1/devices/scans', { config: { rateLimit: { max: 600, timeWindow: '1 minute' } } }, async (req) => {
+    const dev = await campus.authenticateDevice(database, req.headers['x-device-key'] as string | undefined);
+    const input = parse(S.DeviceScanInput, req.body);
+    return campus.ingestScans(database, dev, input, clock.now());
+  });
+
+  app.get('/v1/students/:id/credentials', async (req) => {
+    const p = await auth(req);
+    requirePermission(p, 'campus.devices');
+    return tenant(p, (db) => campus.listCredentials(db, S.uuid.parse((req.params as { id: string }).id)));
+  });
+
+  app.post('/v1/students/:id/credentials', async (req, reply) => {
+    const p = await auth(req);
+    requirePermission(p, 'campus.devices');
+    const input = parse(S.IssueCredentialInput, req.body);
+    return reply.status(201).send(await tenant(p, (db) => campus.issueCredential(db, p, S.uuid.parse((req.params as { id: string }).id), input)));
+  });
+
+  app.post('/v1/credentials/:id/revoke', async (req) => {
+    const p = await auth(req);
+    requirePermission(p, 'campus.devices');
+    return tenant(p, (db) => campus.revokeCredential(db, p, S.uuid.parse((req.params as { id: string }).id)));
+  });
+
+  app.get('/v1/campus/presence', async (req) => {
+    const p = await auth(req);
+    requirePermission(p, 'campus.attendance');
+    const q = req.query as { campusId?: string; date?: string };
+    const date = q.date ? S.isoDate.parse(q.date) : today();
+    return tenant(p, (db) => campus.presence(db, S.uuid.parse(q.campusId), date, clock.now()));
+  });
+
+  app.post('/v1/campus/presence/manual', async (req, reply) => {
+    const p = await auth(req);
+    requirePermission(p, 'campus.attendance');
+    const input = parse(S.ManualPresenceInput, req.body);
+    return reply.status(201).send(await tenant(p, (db) => campus.recordManual(db, p, input, clock.now())));
+  });
+
+  app.post('/v1/campus/presence/:id/void', async (req) => {
+    const p = await auth(req);
+    requirePermission(p, 'campus.attendance');
+    const input = parse(S.VoidPresenceInput, req.body);
+    return tenant(p, (db) => campus.voidEvent(db, p, S.uuid.parse((req.params as { id: string }).id), input.reason, clock.now()));
   });
 
   // ------------------------------------------------------------ notifications inbox

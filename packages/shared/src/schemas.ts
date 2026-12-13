@@ -36,6 +36,39 @@ export const StudentImportInput = z.object({
   includeDuplicates: z.boolean().default(false),
 });
 
+export const CreateDeviceInput = z.object({
+  campusId: uuid,
+  name: z.string().trim().min(1).max(100),
+  kind: z.enum(['qr', 'rfid', 'nfc', 'access_system']),
+  directionMode: z.enum(['entry', 'exit', 'both']),
+});
+
+export const IssueCredentialInput = z.discriminatedUnion('kind', [
+  z.object({ kind: z.literal('qr') }),
+  z.object({ kind: z.enum(['rfid', 'nfc']), value: z.string().trim().min(4).max(64), label: z.string().trim().max(60).optional() }),
+]);
+
+/** One event from a scanner or access system. Batches cover devices that were offline. */
+export const DeviceScanInput = z.object({
+  events: z.array(z.object({
+    deviceEventId: z.string().min(1).max(100),
+    credential: z.string().min(4).max(200),
+    direction: z.enum(['entry', 'exit']).optional(),
+    occurredAt: z.string().datetime(),
+  })).min(1).max(500),
+});
+
+export const ManualPresenceInput = z.object({
+  studentId: uuid,
+  campusId: uuid,
+  direction: z.enum(['entry', 'exit']),
+  /** When it happened, if recorded afterwards. Defaults to now. */
+  occurredAt: z.string().datetime().optional(),
+  note: z.string().trim().max(300).optional(),
+});
+
+export const VoidPresenceInput = z.object({ reason: z.string().trim().min(3).max(300) });
+
 export const MfaCodeInput = z.object({ code: z.string().regex(/^\d{6}$/, 'Enter the 6-digit code') });
 
 export const SetPasswordInput = z.object({
@@ -208,3 +241,7 @@ export type SandboxPaymentWebhook = z.infer<typeof SandboxPaymentWebhook>;
 export type UploadDocumentInput = z.infer<typeof UploadDocumentInput>;
 export type StudentContactInput = z.infer<typeof StudentContactInput>;
 export type StudentImportInput = z.infer<typeof StudentImportInput>;
+export type CreateDeviceInput = z.infer<typeof CreateDeviceInput>;
+export type IssueCredentialInput = z.infer<typeof IssueCredentialInput>;
+export type DeviceScanInput = z.infer<typeof DeviceScanInput>;
+export type ManualPresenceInput = z.infer<typeof ManualPresenceInput>;

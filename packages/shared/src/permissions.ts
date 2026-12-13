@@ -30,6 +30,10 @@ export const PERMISSIONS = [
   'notifications.manage',
   'audit.read',
   'support.approve',
+  /** Campus presence: view, manual check-in/out, corrections. */
+  'campus.attendance',
+  /** Register scanners/access systems and issue student cards and QR codes. */
+  'campus.devices',
   /** Medical and other sensitive student documents. Separate from general student access. */
   'students.documents.sensitive',
 ] as const;
@@ -48,6 +52,7 @@ export const ROLE_PERMISSIONS: Record<Role, readonly Permission[]> = {
     'compensation.read_all',
     'notifications.read_all',
     'audit.read',
+    'campus.attendance',
   ],
   teacher: ['groups.read', 'schedule.read', 'sessions.operate_own', 'attendance.confirm_own', 'compensation.read_own'],
   finance: ['students.read', 'groups.read', 'finance.read', 'finance.write', 'compensation.read_all', 'compensation.rates.write'],

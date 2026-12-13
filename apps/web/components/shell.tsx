@@ -16,6 +16,7 @@ const NAV: { href: string; label: MessageKey; perm: Permission }[] = [
   { href: "/app/approvals", label: "nav.approvals", perm: "teaching.approve" },
   { href: "/app/finance", label: "nav.finance", perm: "finance.read" },
   { href: "/app/support", label: "nav.support", perm: "support.approve" },
+  { href: "/app/campus", label: "nav.campus", perm: "campus.attendance" },
   { href: "/app/notifications", label: "nav.notifyCenter", perm: "notifications.read_all" },
 ];
 
