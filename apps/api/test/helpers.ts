@@ -43,13 +43,25 @@ export async function setup(now = '2027-01-08T08:00:00Z'): Promise<Ctx> {
     return { status: res.statusCode, body: res.body ? res.json() : null };
   };
   const as = async (email: string): Promise<Client> => {
-    const r = await call(null, 'POST', '/v1/auth/login', { email, password: DEMO_PASSWORD });
-    if (r.status !== 200) throw new Error(`login failed for ${email}: ${JSON.stringify(r.body)}`);
-    const token = r.body.token as string;
+    const login = async () => {
+      const r = await call(null, 'POST', '/v1/auth/login', { email, password: DEMO_PASSWORD });
+      if (r.status !== 200) throw new Error(`login failed for ${email}: ${JSON.stringify(r.body)}`);
+      return r.body.token as string;
+    };
+    let token = await login();
+    // Sessions expire after 12 hours; tests that move the clock across weeks sign in again, like a real user.
+    const withRelogin = async (fn: (t: string) => Promise<{ status: number; body: any }>) => {
+      const r = await fn(token);
+      if (r.status === 401 && r.body?.error?.code === 'unauthenticated') {
+        token = await login();
+        return fn(token);
+      }
+      return r;
+    };
     return {
-      token,
-      get: (url, headers) => call(token, 'GET', url, undefined, headers),
-      post: (url, body, headers) => call(token, 'POST', url, body ?? {}, headers),
+      get token() { return token; },
+      get: (url, headers) => withRelogin((t) => call(t, 'GET', url, undefined, headers)),
+      post: (url, body, headers) => withRelogin((t) => call(t, 'POST', url, body ?? {}, headers)),
     };
   };
   return {

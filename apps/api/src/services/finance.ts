@@ -145,12 +145,14 @@ export async function reversePayment(db: Db, p: Principal, paymentId: string, in
   const original = await maybeOne(
     db,
     `SELECT p.id, p.student_id, p.amount_cents, p.method, p.kind, a.invoice_id FROM payments p
-     JOIN payment_allocations a ON a.payment_id = p.id WHERE p.id = $1 FOR UPDATE OF p`,
+     JOIN payment_allocations a ON a.payment_id = p.id WHERE p.id = $1`,
     [paymentId],
   );
   if (!original) throw notFound('Payment');
   if (existing) return { paymentId: existing.id as string, replayed: true, invoice: await getInvoice(db, original.invoice_id) };
   if (original.kind !== 'payment') throw badRequest('not_reversible', 'Only payments can be reversed');
+  // Payments are append-only (no UPDATE grant), so concurrent reversals serialize on the invoice row lock.
+  await lockInvoiceOutstanding(db, original.invoice_id);
   const already = await one<{ total: number }>(
     db,
     `SELECT COALESCE(sum(amount_cents), 0)::bigint AS total FROM payments WHERE reversal_of = $1`,
@@ -159,7 +161,6 @@ export async function reversePayment(db: Db, p: Principal, paymentId: string, in
   if (Number(already.total) + input.amountCents > Number(original.amount_cents)) {
     throw conflict('reversal_exceeds_payment', 'The reversal exceeds the remaining amount of the original payment');
   }
-  await lockInvoiceOutstanding(db, original.invoice_id);
   const rev = await one<{ id: string }>(
     db,
     `INSERT INTO payments (org_id, student_id, kind, amount_cents, method, received_on, reversal_of, reason, idempotency_key, recorded_by)

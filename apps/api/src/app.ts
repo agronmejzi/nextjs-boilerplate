@@ -79,6 +79,7 @@ export async function buildApp(opts: AppOptions): Promise<FastifyInstance> {
       return reply.status(429).send({ error: { code: 'rate_limited', message: 'Too many attempts. Try again shortly.' } });
     }
     req.log.error(err);
+    if (process.env.DEBUG_ERRORS) console.error(err);
     return reply.status(500).send({ error: { code: 'internal', message: 'Unexpected error' } });
   });
 
