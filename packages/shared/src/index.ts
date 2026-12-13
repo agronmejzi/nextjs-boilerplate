@@ -10,3 +10,4 @@ export * from './notify';
 export * from './learning';
 export * from './assistant';
 export * from './payroll';
+export * from './hr';

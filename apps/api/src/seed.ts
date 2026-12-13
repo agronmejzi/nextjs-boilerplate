@@ -35,6 +35,8 @@ export interface SeedIds {
 }
 
 const TABLES = [
+  'substitutions', 'leave_delegations', 'leave_ledger', 'leave_documents', 'leave_request_events', 'leave_requests', 'leave_types',
+  'teacher_qualifications', 'staff_records', 'staff_profiles',
   'pay_correction_requests', 'pay_disbursements', 'pay_adjustments', 'pay_statements', 'pay_periods',
   'audit_events', 'notifications', 'outbox', 'payment_allocations', 'payments', 'invoice_installments', 'invoices',
   'teaching_earnings', 'rate_versions', 'timeline_events', 'attendance_records', 'teaching_session_events',
@@ -130,6 +132,18 @@ export async function seed(adminUrl: string, opts: { truncate?: boolean } = {}):
     await client.query(`INSERT INTO rate_versions (org_id, teacher_id, basis, rate_cents, effective_from) VALUES ($1, $2, 'per_60_min', 1500, '2025-01-01')`, [orgA, teacherArben]);
     await client.query(`INSERT INTO rate_versions (org_id, teacher_id, basis, rate_cents, effective_from) VALUES ($1, $2, 'per_45_min', 1200, '2025-01-01')`, [orgA, teacherVesa]);
     await client.query(`INSERT INTO rate_versions (org_id, teacher_id, basis, rate_cents, effective_from) VALUES ($1, $2, 'per_60_min', 2500, '2025-01-01')`, [orgB, teacherB]);
+
+    // HR (requirements 25-28): teachers report to the manager on six-hour days; the manager and finance report to the administrator.
+    const profile = (user: string, type: string, manager: string | null, minutes: number, dept: string) => client.query(
+      `INSERT INTO staff_profiles (org_id, user_id, staff_type, manager_user_id, department, work_schedule, day_minutes, campus_id, employment_start, contract_type)
+       VALUES ($1, $2, $3, $4, $5, $6, $7, $8, '2024-09-01', 'permanent')`,
+      [orgA, user, type, manager, dept, JSON.stringify({ 1: minutes, 2: minutes, 3: minutes, 4: minutes, 5: minutes }), minutes, campusPristina],
+    );
+    await profile(users.teacher!, 'teacher', users.manager!, 360, 'Mësimdhënia');
+    await profile(users.teacher2!, 'teacher', users.manager!, 360, 'Mësimdhënia');
+    await profile(users.manager!, 'administrator', users.admin!, 480, 'Drejtoria');
+    await profile(users.finance!, 'finance', users.admin!, 480, 'Financat');
+    await client.query(`INSERT INTO teacher_qualifications (org_id, teacher_id, program_id) VALUES ($1, $2, $3), ($1, $4, $3)`, [orgA, teacherArben, progPy, teacherVesa]);
 
     await client.query('COMMIT');
     return {

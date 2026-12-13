@@ -20,6 +20,8 @@ const APPEND_ONLY = [
   'pay_statements',
   'pay_adjustments',
   'pay_disbursements',
+  'leave_request_events',
+  'leave_ledger',
 ];
 
 /** Reachable only through SECURITY DEFINER functions that re-check the caller. */

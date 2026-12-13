@@ -126,6 +126,22 @@ const BUILT_IN: Record<string, Record<Locale, { subject: string; body: string }>
     sq: { subject: 'Pagesë e kthyer', body: 'U kthye një pagesë prej {amount} për {child}.' },
     en: { subject: 'Payment reversed', body: 'A payment of {amount} for {child} was reversed.' },
   },
+  leave_requested: {
+    sq: { subject: 'Kërkesë për leje: {title}', body: 'Keni një kërkesë të re për leje për të shqyrtuar ({title}). Hyni në aplikacion për ndikimin në orar dhe vendimin.' },
+    en: { subject: 'Leave request: {title}', body: 'You have a new leave request to review ({title}). Sign in to see the effect on classes and decide.' },
+  },
+  leave_decided: {
+    sq: { subject: 'Kërkesa juaj për leje: {title}', body: 'Kërkesa juaj për leje {title} ka një përgjigje. Hyni në aplikacion për ta parë.' },
+    en: { subject: 'Your leave request: {title}', body: 'Your leave request {title} has an answer. Sign in to see it.' },
+  },
+  substitution_offer: {
+    sq: { subject: 'Kërkesë për zëvendësim: {title}', body: 'Ju kërkohet të zëvendësoni orën {title}. Hyni në aplikacion për ta pranuar ose refuzuar.' },
+    en: { subject: 'Substitution request: {title}', body: 'You are asked to cover the class {title}. Sign in to accept or decline.' },
+  },
+  substitute_assigned: {
+    sq: { subject: 'Mësues zëvendësues: {group}', body: 'Ora e grupit {group} më {time} do të zhvillohet nga {teacher}. Orari dhe salla mbeten të njëjta.' },
+    en: { subject: 'Substitute teacher: {group}', body: 'The {group} class on {time} will be taught by {teacher}. Time and room stay the same.' },
+  },
   pay_statement_ready: {
     sq: { subject: 'Pasqyra e pagës: {title}', body: 'Muaji {title} u mbyll dhe pasqyra juaj e pagës është gati. Hyni në aplikacion për ta parë ose shkarkuar.' },
     en: { subject: 'Pay statement: {title}', body: 'The month {title} was closed and your pay statement is ready. Sign in to view or download it.' },
@@ -151,6 +167,7 @@ const EVENT_MAP: Record<string, string> = {
   school_event: 'school_event', emergency: 'emergency', daily_report: 'daily_report',
   grade_published: 'grade_published', grade_corrected: 'grade_corrected', homework_assigned: 'homework_assigned', test_scheduled: 'test_scheduled',
   pay_statement_ready: 'pay_statement_ready', pay_correction_answered: 'pay_correction_answered',
+  leave_requested: 'leave_requested', leave_decided: 'leave_decided', substitution_offer: 'substitution_offer', substitute_assigned: 'substitute_assigned',
 };
 
 // ------------------------------------------------------------------ rules, templates, preferences
@@ -402,7 +419,7 @@ async function fanOut(db: Db, orgId: string, eventType: string, key: string, pay
       ? await staffRecipient(db, (payload.recipientUserId as string | undefined) ?? null)
       : await managerRecipients(db, ctx?.campus_id ?? null);
   const tz = ctx?.timezone ?? 'Europe/Belgrade';
-  const at = (payload.at as string | undefined) ?? (eventType === 'session_missed' ? ctx?.starts_at?.toISOString() : undefined) ?? now.toISOString();
+  const at = (payload.at as string | undefined) ?? (['session_missed', 'substitute_assigned'].includes(eventType) ? ctx?.starts_at?.toISOString() : undefined) ?? now.toISOString();
   for (const r of recipients) {
     const tpl = await templateFor(db, eventType, r.locale);
     const values: Record<string, string> = {

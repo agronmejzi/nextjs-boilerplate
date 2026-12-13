@@ -58,6 +58,11 @@ export const NOTIFICATION_EVENTS: EventDefinition[] = [
   // Managers (spec 09: missed teaching sessions, new enrollments, payment reversals).
   { type: 'session_missed', audience: 'managers', channels: STAFF, urgency: 'high', escalateAfterMinutes: null, emitted: true, placeholders: ['group', 'room', 'time', 'teacher'] },
   { type: 'enrollment_created', audience: 'managers', channels: ['in_app'], urgency: 'normal', escalateAfterMinutes: null, emitted: true, placeholders: ['child', 'group'] },
+  // Leave and substitution (requirements 26, 28). Messages never carry the leave type or reason.
+  { type: 'leave_requested', audience: 'staff', channels: ['in_app'], urgency: 'normal', escalateAfterMinutes: null, emitted: true, placeholders: ['title'] },
+  { type: 'leave_decided', audience: 'staff', channels: ['in_app'], urgency: 'normal', escalateAfterMinutes: null, emitted: true, placeholders: ['title'] },
+  { type: 'substitution_offer', audience: 'staff', channels: ['in_app', 'email'], urgency: 'high', escalateAfterMinutes: null, emitted: true, placeholders: ['title'] },
+  { type: 'substitute_assigned', audience: 'guardians', channels: ['in_app', 'email'], urgency: 'normal', escalateAfterMinutes: null, emitted: true, placeholders: ['group', 'time', 'teacher', 'child'] },
   // One staff member about their own pay (requirements 21, 22). In-app only by default: pay is personal.
   { type: 'pay_statement_ready', audience: 'staff', channels: ['in_app'], urgency: 'normal', escalateAfterMinutes: null, emitted: true, placeholders: ['title'] },
   { type: 'pay_correction_answered', audience: 'staff', channels: ['in_app'], urgency: 'normal', escalateAfterMinutes: null, emitted: true, placeholders: ['title', 'reason'] },

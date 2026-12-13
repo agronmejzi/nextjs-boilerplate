@@ -28,6 +28,7 @@ import { registerPlatformRoutes } from './routes/platform';
 import { registerLearningRoutes } from './routes/learning';
 import { registerAssistantRoutes } from './routes/assistant';
 import { registerPayrollRoutes } from './routes/payroll';
+import { registerHrRoutes } from './routes/hr';
 import { redeemInvitation } from './services/invitations';
 import { decryptSecret, encryptSecret, newTotpSecret, otpauthUrl, verifyTotp } from './mfa';
 import * as calendar from './services/calendar';
@@ -877,6 +878,7 @@ export async function buildApp(opts: AppOptions): Promise<FastifyInstance> {
   registerLearningRoutes(app, { database, clock, storage, fileLinkSecret });
   registerAssistantRoutes(app, { database, clock, today });
   registerPayrollRoutes(app, { database, clock });
+  registerHrRoutes(app, { database, clock, storage, today });
 
   return app;
 }

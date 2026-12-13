@@ -52,6 +52,18 @@ export const PERMISSIONS = [
   'assistant.use',
   /** Lock pay months, record adjustments and disbursements, resolve correction requests, export statements (requirement 22). */
   'payroll.manage',
+  /** Staff directory, profiles (without restricted records) and the leave calendar (requirements 25, 26). */
+  'hr.read',
+  /** Edit staff profiles and records, leave types, balance adjustments; final leave decisions. */
+  'hr.manage',
+  /** Disciplinary records. */
+  'hr.restricted',
+  /** Medical leave details and documents. Separate from general HR access. */
+  'hr.medical',
+  /** Request own leave (every staff member). */
+  'leave.request',
+  /** Find, propose and track substitute teachers (requirement 28). */
+  'substitution.manage',
 ] as const;
 export type Permission = (typeof PERMISSIONS)[number];
 
@@ -73,9 +85,12 @@ export const ROLE_PERMISSIONS: Record<Role, readonly Permission[]> = {
     'announcements.write',
     'learning.read_all',
     'assistant.use',
+    'hr.read',
+    'leave.request',
+    'substitution.manage',
   ],
-  teacher: ['groups.read', 'schedule.read', 'sessions.operate_own', 'attendance.confirm_own', 'compensation.read_own', 'learning.teach'],
-  finance: ['students.read', 'groups.read', 'finance.read', 'finance.write', 'compensation.read_all', 'compensation.rates.write', 'assistant.use', 'payroll.manage'],
+  teacher: ['groups.read', 'schedule.read', 'sessions.operate_own', 'attendance.confirm_own', 'compensation.read_own', 'learning.teach', 'leave.request'],
+  finance: ['students.read', 'groups.read', 'finance.read', 'finance.write', 'compensation.read_all', 'compensation.rates.write', 'assistant.use', 'payroll.manage', 'leave.request'],
   guardian: ['timeline.read_linked'],
   student: ['timeline.read_linked', 'learning.submit'],
   /**
