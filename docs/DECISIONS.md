@@ -239,3 +239,14 @@ as unallocated. Receivable follows the brief (earned - collected; negative = pre
 revenue. Only invoices in the school currency are included; others are counted and left out (no conversion).
 The report needs `finance.read` and `compensation.read_all`, because a group's teaching cost can reveal one
 teacher's pay.
+
+**D-035 Pay bases.** Bases split in two. Class bases (per 60 min, per 45 min, per session, per student present)
+are valued once, when a class record is approved, and fixed in `teaching_earnings` (a per-student rate counts
+students marked present or late). Period bases (per teaching day, monthly pay, base plus overtime, revenue share,
+completed course) are valued per pay month from approved records: classes under them are listed at EUR 0 and the
+month gets one line, so nothing is paid twice. Period versions start on the 1st of a month, so one version covers
+a whole month; the version in effect at the month's end applies. Revenue share and completed course apply to one
+group. Policy lives on each rate version: breaks paid or not, rounding applied once to a class's minutes, and late
+cancellations (closure less than N hours before the class) paid at the planned minutes unless a makeup class
+replaces it. Substitutes are paid at their own rate because a class is paid to the teacher who taught it.
+Monthly lines appear live on an open month's statement and are frozen in the snapshot at lock.

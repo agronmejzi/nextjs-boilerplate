@@ -246,3 +246,11 @@ Notification event `teaching_reminder` (staff, in-app) reaches the teacher once 
 | POST | /v1/groups/:id/costs | `{ kind: material/other, amountCents (signed), incurredOn, note }` | finance.write |
 | POST | /v1/overhead-costs | `{ month, campusId (null = school), amountCents (signed), note }` | finance.write |
 | PUT | /v1/rooms/:id/cost | `{ hourlyCostCents }` | finance.write |
+
+## Pay bases (requirement 20)
+
+`POST /v1/compensation/rates` takes `{ teacherId, groupId?, basis, rateCents, effectiveFrom, breakPaid, rounding,
+includedMinutes?, overtimeRateCents?, shareBasisPoints?, revenueBasis, lateCancelPaid, lateCancelHours }`.
+Bases: `per_60_min`, `per_45_min`, `per_session`, `per_eligible_student` (valued at approval) and `per_day`,
+`per_month`, `base_plus_overtime`, `revenue_share`, `per_completed_course` (valued per month; start on the 1st,
+else `400 period_basis_month_start`). Statements gain `periodLines[]` (`kind: period | late_cancellation`).

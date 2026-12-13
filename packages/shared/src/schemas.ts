@@ -5,6 +5,7 @@
  */
 import { z } from 'zod';
 import { VerificationSignals } from './verification';
+import { RATE_BASES, ROUNDING_RULES } from './compensation';
 
 export const uuid = z.string().uuid();
 export const isoDate = z.string().regex(/^\d{4}-\d{2}-\d{2}$/, 'Expected YYYY-MM-DD');
@@ -198,9 +199,27 @@ export const ReversePaymentInput = z.object({
 export const CreateRateVersionInput = z.object({
   teacherId: uuid,
   groupId: uuid.optional(),
-  basis: z.enum(['per_60_min', 'per_45_min', 'per_session']),
-  rateCents: z.number().int().positive(),
+  basis: z.enum(RATE_BASES),
+  rateCents: z.number().int().nonnegative(),
   effectiveFrom: isoDate,
+  breakPaid: z.boolean().default(false),
+  rounding: z.enum(ROUNDING_RULES).default('none'),
+  includedMinutes: z.number().int().min(0).max(100_000).optional(),
+  overtimeRateCents: z.number().int().min(0).optional(),
+  shareBasisPoints: z.number().int().min(1).max(10_000).optional(),
+  revenueBasis: z.enum(['collected', 'earned']).default('collected'),
+  /** Treatment of a class cancelled late: pay the planned minutes when cancelled less than this many hours before start. */
+  lateCancelPaid: z.boolean().default(false),
+  lateCancelHours: z.number().int().min(1).max(168).default(24),
+}).superRefine((v, ctx) => {
+  if (v.basis !== 'revenue_share' && v.rateCents <= 0) ctx.addIssue({ code: 'custom', path: ['rateCents'], message: 'Rate must be positive' });
+  if (v.basis === 'base_plus_overtime' && (v.includedMinutes == null || v.overtimeRateCents == null)) {
+    ctx.addIssue({ code: 'custom', path: ['includedMinutes'], message: 'Base plus overtime needs included minutes and an overtime rate' });
+  }
+  if (v.basis === 'revenue_share' && v.shareBasisPoints == null) ctx.addIssue({ code: 'custom', path: ['shareBasisPoints'], message: 'Revenue share needs a percentage' });
+  if ((v.basis === 'revenue_share' || v.basis === 'per_completed_course') && !v.groupId) {
+    ctx.addIssue({ code: 'custom', path: ['groupId'], message: 'This basis applies to one group' });
+  }
 });
 
 export const ClosureInput = z

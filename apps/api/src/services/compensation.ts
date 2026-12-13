@@ -1,6 +1,6 @@
-import type { CreateRateVersionInput, TeacherCompensationSummary } from '@edu/shared';
+import { isPeriodBasis, type CreateRateVersionInput, type TeacherCompensationSummary } from '@edu/shared';
 import { many, maybeOne, one, type Db } from '../db';
-import { forbidden, notFound } from '../errors';
+import { badRequest, forbidden, notFound } from '../errors';
 import { hasPermission, type Principal } from '../auth';
 import { audit } from './audit';
 
@@ -11,11 +11,18 @@ import { audit } from './audit';
 export async function createRateVersion(db: Db, p: Principal, input: CreateRateVersionInput) {
   const teacher = await maybeOne(db, `SELECT id FROM teachers WHERE id = $1`, [input.teacherId]);
   if (!teacher) throw notFound('Teacher');
+  if (isPeriodBasis(input.basis) && !input.effectiveFrom.endsWith('-01')) {
+    throw badRequest('period_basis_month_start', 'A monthly pay basis starts on the first day of a month');
+  }
   const r = await one<{ id: string }>(
     db,
-    `INSERT INTO rate_versions (org_id, teacher_id, group_id, basis, rate_cents, effective_from, created_by)
-     VALUES ($1, $2, $3, $4, $5, $6, $7) RETURNING id`,
-    [p.orgId, input.teacherId, input.groupId ?? null, input.basis, input.rateCents, input.effectiveFrom, p.userId],
+    `INSERT INTO rate_versions (org_id, teacher_id, group_id, basis, rate_cents, effective_from, created_by, break_paid, rounding,
+                                included_minutes, overtime_rate_cents, share_basis_points, revenue_basis, late_cancel_paid, late_cancel_hours)
+     VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13, $14, $15) RETURNING id`,
+    [p.orgId, input.teacherId, input.groupId ?? null, input.basis, input.rateCents, input.effectiveFrom, p.userId,
+      input.breakPaid, input.rounding, input.basis === 'base_plus_overtime' ? input.includedMinutes : null,
+      input.basis === 'base_plus_overtime' ? input.overtimeRateCents : null, input.basis === 'revenue_share' ? input.shareBasisPoints : null,
+      input.revenueBasis, input.lateCancelPaid, input.lateCancelHours],
   );
   await audit(db, p.orgId, p.userId, 'rate_version.created', 'rate_version', r.id, { ...input });
   return r;
@@ -24,9 +31,11 @@ export async function createRateVersion(db: Db, p: Principal, input: CreateRateV
 export async function listRateVersions(db: Db, teacherId: string) {
   return many(
     db,
-    `SELECT id, teacher_id AS "teacherId", group_id AS "groupId", basis, rate_cents AS "rateCents",
-            to_char(effective_from, 'YYYY-MM-DD') AS "effectiveFrom"
-     FROM rate_versions WHERE teacher_id = $1 ORDER BY effective_from DESC`,
+    `SELECT rv.id, rv.teacher_id AS "teacherId", rv.group_id AS "groupId", g.name AS "groupName", rv.basis, rv.rate_cents::int AS "rateCents",
+            to_char(rv.effective_from, 'YYYY-MM-DD') AS "effectiveFrom", rv.break_paid AS "breakPaid", rv.rounding,
+            rv.included_minutes AS "includedMinutes", rv.overtime_rate_cents::int AS "overtimeRateCents", rv.share_basis_points AS "shareBasisPoints",
+            rv.revenue_basis AS "revenueBasis", rv.late_cancel_paid AS "lateCancelPaid", rv.late_cancel_hours AS "lateCancelHours"
+     FROM rate_versions rv LEFT JOIN groups g ON g.id = rv.group_id WHERE rv.teacher_id = $1 ORDER BY rv.effective_from DESC, rv.created_at DESC`,
     [teacherId],
   );
 }

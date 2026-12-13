@@ -559,7 +559,7 @@ export async function buildApp(opts: AppOptions): Promise<FastifyInstance> {
     const p = await auth(req);
     requirePermission(p, 'schedule.write');
     const input = parse(S.ClosureInput, req.body);
-    return reply.status(201).send(await tenant(p, (db) => calendar.applyClosure(db, p, input)));
+    return reply.status(201).send(await tenant(p, (db) => calendar.applyClosure(db, p, input, clock.now())));
   });
 
   app.post('/v1/occurrences/:id/reschedule', async (req) => {

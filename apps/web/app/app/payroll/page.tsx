@@ -4,6 +4,7 @@ import { useState } from "react";
 import type { MessageKey } from "@edu/shared";
 import { download, api, newKey } from "@/lib/api";
 import { useApi, useSession } from "@/lib/session";
+import { RatesCard } from "@/components/rates";
 import { Badge, Button, Card, Empty, ErrorBox, Field, Input, Loading, Money, PageTitle, Select, Table, useFormat } from "@/components/ui";
 import { StatementView, type Statement } from "@/components/pay";
 
@@ -122,7 +123,7 @@ function LockForm({ month, unreviewed, onDone }: { month: string; unreviewed: nu
 }
 
 function TeacherPanel({ teacherId, month, locked, manage, onChange }: { teacherId: string; month: string; locked: boolean; manage: boolean; onChange: () => void }) {
-  const { t } = useSession();
+  const { t, can } = useSession();
   const s = useApi<Statement>(`/v1/teachers/${teacherId}/statements/${month}`);
   const reload = () => { s.reload(); onChange(); };
   return (
@@ -136,6 +137,7 @@ function TeacherPanel({ teacherId, month, locked, manage, onChange }: { teacherI
           <AdjustmentForm teacherId={teacherId} month={month} locked={locked} onDone={reload} />
         </div>
       )}
+      <div className="mt-4"><RatesCard teacherId={teacherId} canWrite={can("compensation.rates.write")} /></div>
     </div>
   );
 }

@@ -19,6 +19,7 @@ import { ApiError, badRequest, conflict, forbidden, notFound } from '../errors';
 import { hasPermission, type Principal } from '../auth';
 import { audit, enqueue } from './audit';
 import { approveSession, findRate } from './teaching';
+import { periodLines, type PeriodLine } from './pay-bases';
 import { renderPdf, type PdfLine } from '../docs/pdf';
 import { renderXlsx } from '../docs/xlsx';
 
@@ -76,6 +77,8 @@ export interface Statement {
   adjustmentsCents: number;
   grossCents: number;
   lines: StatementLine[];
+  /** Monthly bases and late cancellations (requirement 20). */
+  periodLines: PeriodLine[];
   adjustments: Array<{ id: string; amountCents: number; minutes: number; reason: string; relatesToMonth: string | null; createdAt: string }>;
   payments: Array<{ id: string; grossCents: number; withheldCents: number; netCents: number; paidOn: string; method: string; reference: string | null; reversesId: string | null; reason: string | null }>;
   paidGrossCents: number;
@@ -101,10 +104,12 @@ async function liveStatement(db: Db, teacherId: string, month: string) {
      FROM pay_adjustments WHERE teacher_id = $1 AND pay_month = $2 ORDER BY created_at`,
     [teacherId, first(month)],
   )).map(({ created_at, ...a }) => ({ ...a, createdAt: created_at.toISOString() }));
-  const earningsCents = lines.reduce((a, l) => a + l.amountCents, 0);
+  const periodLinesList = await periodLines(db, teacherId, month);
+  const earningsCents = lines.reduce((a, l) => a + l.amountCents, 0) + periodLinesList.reduce((a, l) => a + l.amountCents, 0);
   const adjustmentsCents = adjustments.reduce((a, x) => a + x.amountCents, 0);
-  const minutes = lines.reduce((a, l) => a + l.payableMinutes, 0) + adjustments.reduce((a, x) => a + x.minutes, 0);
-  return { lines, adjustments, earningsCents, adjustmentsCents, grossCents: earningsCents + adjustmentsCents, minutes };
+  const minutes = lines.reduce((a, l) => a + l.payableMinutes, 0) + adjustments.reduce((a, x) => a + x.minutes, 0)
+    + periodLinesList.reduce((a, l) => a + l.minutes, 0);
+  return { lines, periodLines: periodLinesList, adjustments, earningsCents, adjustmentsCents, grossCents: earningsCents + adjustmentsCents, minutes };
 }
 
 export async function statement(db: Db, teacherId: string, month: string): Promise<Statement> {
@@ -115,10 +120,10 @@ export async function statement(db: Db, teacherId: string, month: string): Promi
     ? await maybeOne(db, `SELECT * FROM pay_statements WHERE period_id = $1 AND teacher_id = $2`, [period.id, teacherId])
     : null;
   const body = snap
-    ? { ...(snap.lines as { lines: StatementLine[]; adjustments: Statement['adjustments'] }), earningsCents: Number(snap.earnings_cents),
+    ? { periodLines: [] as PeriodLine[], ...(snap.lines as { lines: StatementLine[]; periodLines?: PeriodLine[]; adjustments: Statement['adjustments'] }), earningsCents: Number(snap.earnings_cents),
         adjustmentsCents: Number(snap.adjustments_cents), grossCents: Number(snap.gross_cents), minutes: snap.minutes }
     : period
-      ? { lines: [], adjustments: [], earningsCents: 0, adjustmentsCents: 0, grossCents: 0, minutes: 0 }
+      ? { lines: [], periodLines: [], adjustments: [], earningsCents: 0, adjustmentsCents: 0, grossCents: 0, minutes: 0 }
       : await liveStatement(db, teacherId, month);
   const payments = (await many(
     db,
@@ -163,7 +168,7 @@ export async function periodOverview(db: Db, month: string) {
   return {
     month, locked: !!period, lockedAt: period?.locked_at.toISOString() ?? null, lockedBy: period?.full_name ?? null, note: period?.note ?? null,
     unreviewedRecords: unreviewed.n, openCorrections: openCorrections.n,
-    teachers: statements.map(({ lines, adjustments, payments, ...s }) => ({ ...s, lineCount: lines.length, adjustmentCount: adjustments.length, paymentCount: payments.length })),
+    teachers: statements.map(({ lines, periodLines: pl, adjustments, payments, ...s }) => ({ ...s, lineCount: lines.length + pl.length, adjustmentCount: adjustments.length, paymentCount: payments.length })),
     totals: {
       grossCents: statements.reduce((a, s) => a + s.grossCents, 0),
       paidGrossCents: statements.reduce((a, s) => a + s.paidGrossCents, 0),
@@ -197,13 +202,13 @@ export async function lockPeriod(db: Db, p: Principal, month: string, input: Loc
   let count = 0;
   for (const t of teachers) {
     const s = await liveStatement(db, t.id, month);
-    if (s.lines.length === 0 && s.adjustments.length === 0) continue;
+    if (s.lines.length === 0 && s.adjustments.length === 0 && s.periodLines.length === 0) continue;
     const st = await one<{ id: string }>(
       db,
       `INSERT INTO pay_statements (org_id, period_id, teacher_id, month, minutes, earnings_cents, adjustments_cents, gross_cents, lines, created_at)
        VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10) RETURNING id`,
       [p.orgId, period.id, t.id, first(month), s.minutes, s.earningsCents, s.adjustmentsCents, s.grossCents,
-        JSON.stringify({ lines: s.lines, adjustments: s.adjustments }), now],
+        JSON.stringify({ lines: s.lines, periodLines: s.periodLines, adjustments: s.adjustments }), now],
     );
     // One in-app notice per statement; the teacher reads the figures after signing in.
     await enqueue(db, p.orgId, 'pay_statement_ready', `pay_statement:${st.id}`, { recipientUserId: t.user_id, title: monthLabel(month) });
@@ -355,7 +360,7 @@ export async function resolveCorrection(db: Db, p: Principal, id: string, input:
 
 // ------------------------------------------------------------------ teacher financial dashboard
 
-export async function payDashboard(db: Db, p: Principal, teacherId: string, year: number) {
+export async function payDashboard(db: Db, p: Principal, teacherId: string, year: number, now: Date = new Date()) {
   canReadPay(p, teacherId);
   const from = `${year}-01-01`;
   const to = `${year}-12-31`;
@@ -410,7 +415,10 @@ export async function payDashboard(db: Db, p: Principal, teacherId: string, year
   const months: PayMonthFigures[] = [];
   for (let m = 1; m <= 12; m++) {
     const key = `${year}-${String(m).padStart(2, '0')}`;
-    const approvedCents = approved.get(key)?.cents ?? 0;
+    // Monthly bases and late cancellations count once the month has started (requirement 20).
+    const periodCents = key <= now.toISOString().slice(0, 7)
+      ? (await statement(db, teacherId, key)).periodLines.reduce((a, l) => a + l.amountCents, 0) : 0;
+    const approvedCents = (approved.get(key)?.cents ?? 0) + periodCents;
     const adjustmentsCents = adjustments.get(key)?.cents ?? 0;
     const grossCents = approvedCents + adjustmentsCents;
     const paidGrossCents = paid.get(key)?.gross ?? 0;
@@ -448,7 +456,9 @@ const L = {
     net: 'Paguar neto', outstanding: 'Mbetur për t’u paguar (bruto)', late: 'miratim i vonuar për', reason: 'Arsyeja', none: 'Asnjë',
     grossNote: 'Shumat janë bruto. Platforma nuk llogarit tatime ose kontribute; shuma e mbajtur regjistrohet nga financat në çdo pagesë.',
     hours: 'Orë', paidOn: 'Data e pagesës', method: 'Mënyra', reversal: 'kthim', summary: 'Përmbledhje', basis: 'Baza', classMonth: 'Muaji i orës',
-    per_60_min: 'për 60 min', per_45_min: 'për 45 min', per_session: 'për seancë', bank_transfer: 'transfertë bankare', cash: 'para në dorë', other: 'tjetër',
+    per_60_min: 'për 60 min', per_45_min: 'për 45 min', per_session: 'për seancë', per_eligible_student: 'për student të pranishëm',
+    per_day: 'për ditë mësimi', per_month: 'në muaj', base_plus_overtime: 'bazë + orë shtesë', revenue_share: 'pjesë nga të ardhurat',
+    per_completed_course: 'për kurs të përfunduar', late_cancellation: 'anulim i vonuar', periodLines: 'Pagesa mujore dhe anulime të vonuara', bank_transfer: 'transfertë bankare', cash: 'para në dorë', other: 'tjetër',
   },
   en: {
     title: 'Pay statement', teacher: 'Teacher', month: 'Month', locked: 'Locked on', draft: 'DRAFT: the month is not locked; figures may change.',
@@ -457,7 +467,9 @@ const L = {
     net: 'Paid net', outstanding: 'Outstanding (gross)', late: 'late approval for', reason: 'Reason', none: 'None',
     grossNote: 'Amounts are gross. The platform does not calculate tax or contributions; finance records the amount withheld on each payment.',
     hours: 'Hours', paidOn: 'Paid on', method: 'Method', reversal: 'reversal', summary: 'Summary', basis: 'Basis', classMonth: 'Class month',
-    per_60_min: 'per 60 min', per_45_min: 'per 45 min', per_session: 'per session', bank_transfer: 'bank transfer', cash: 'cash', other: 'other',
+    per_60_min: 'per 60 min', per_45_min: 'per 45 min', per_session: 'per session', per_eligible_student: 'per student present',
+    per_day: 'per teaching day', per_month: 'per month', base_plus_overtime: 'base + overtime', revenue_share: 'revenue share',
+    per_completed_course: 'per completed course', late_cancellation: 'late cancellation', periodLines: 'Monthly pay and late cancellations', bank_transfer: 'bank transfer', cash: 'cash', other: 'other',
   },
 };
 type Lang = keyof typeof L;
@@ -485,6 +497,13 @@ export async function statementPdf(db: Db, p: Principal, teacherId: string, mont
   for (const x of s.lines) {
     const late = x.classMonth !== month ? ` (${T.late} ${monthLabel(x.classMonth)})` : '';
     out.push({ text: `${day(x.localDate, l)}  ${x.groupName}${late}`.slice(0, 60), cols: [[String(x.payableMinutes), 330], [`${money(x.rateCents, l)} ${label(l, x.basis)}`, 430], [money(x.amountCents, l), R]] });
+  }
+  if (s.periodLines.length > 0) {
+    out.push({ text: label(l, 'periodLines'), bold: true, size: 12, gap: 10 });
+    for (const x of s.periodLines) {
+      const what = x.kind === 'late_cancellation' ? `${day(x.localDate!, l)}  ${label(l, 'late_cancellation')}` : label(l, x.basis);
+      out.push({ text: `${what}${x.groupName ? `  ${x.groupName}` : ''}`.slice(0, 60), cols: [[x.minutes ? String(x.minutes) : '', 330], [money(x.amountCents, l), R]] });
+    }
   }
   out.push({ text: T.adjustments, bold: true, size: 12, gap: 10 });
   if (s.adjustments.length === 0) out.push({ text: T.none });
@@ -534,6 +553,8 @@ export async function periodXlsx(db: Db, p: Principal, month: string): Promise<B
       rows: [
         [T.teacher, T.date, T.group, T.minutes, T.basis, T.rate, T.amount, T.classMonth, T.reason],
         ...full.flatMap((s) => s.lines.map((x) => [s.teacherName, x.localDate, x.groupName, x.payableMinutes, label(l, x.basis), eur(x.rateCents), eur(x.amountCents), x.classMonth, x.note])),
+        ...full.flatMap((s) => s.periodLines.map((x) => [s.teacherName, x.localDate ?? month, x.groupName ?? '', x.minutes || x.quantity,
+          x.kind === 'late_cancellation' ? label(l, 'late_cancellation') : label(l, x.basis), eur(x.rateCents), eur(x.amountCents), month, null])),
       ],
     },
     {

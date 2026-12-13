@@ -1,6 +1,8 @@
 import {
+  classEarning,
   evaluateVerification,
   grossEarningCents,
+  type RoundingRule,
   nextSessionState,
   replaySession,
   type ApprovalRow,
@@ -293,10 +295,23 @@ export async function flagForgottenStop(db: Db, sessionId: string, now: Date): P
 
 // ------------------------------------------------------------------ approvals
 
+export interface RateRow {
+  id: string; basis: RateBasis; rate_cents: number; break_paid: boolean; rounding: RoundingRule;
+  included_minutes: number | null; overtime_rate_cents: number | null; share_basis_points: number | null;
+  revenue_basis: 'collected' | 'earned'; late_cancel_paid: boolean; late_cancel_hours: number; group_id: string | null;
+}
+
+/** Rate version terms in the shape the shared calculations take. */
+export const termsOf = (r: RateRow) => ({
+  basis: r.basis, rateCents: Number(r.rate_cents), breakPaid: r.break_paid, rounding: r.rounding,
+  includedMinutes: r.included_minutes, overtimeRateCents: r.overtime_rate_cents == null ? null : Number(r.overtime_rate_cents),
+  shareBasisPoints: r.share_basis_points, revenueBasis: r.revenue_basis,
+});
+
 export async function findRate(db: Db, teacherId: string, groupId: string, localDate: string) {
-  return maybeOne<{ id: string; basis: RateBasis; rate_cents: number }>(
+  return maybeOne<RateRow>(
     db,
-    `SELECT id, basis, rate_cents FROM rate_versions
+    `SELECT * FROM rate_versions
      WHERE teacher_id = $1 AND (group_id = $2 OR group_id IS NULL) AND effective_from <= $3
      ORDER BY (group_id IS NOT NULL) DESC, effective_from DESC, created_at DESC LIMIT 1`,
     [teacherId, groupId, localDate],
@@ -370,7 +385,12 @@ export async function approveSession(db: Db, p: Principal, sessionId: string, no
   }
   const rate = await findRate(db, s.teacher_id, s.group_id, s.local_date);
   if (!rate) throw conflict('no_rate', 'No compensation rate is in effect for this teacher on the class date');
-  const amount = grossEarningCents(s.payable_minutes, { basis: rate.basis, rateCents: Number(rate.rate_cents) });
+  // Requirement 20: the version's break and rounding policy apply once; a per-student rate counts students marked present or late.
+  const att = await one<{ n: number }>(db,
+    `SELECT count(*)::int AS n FROM attendance_records WHERE occurrence_id = $1 AND status IN ('present','late')`, [s.occurrence_id]);
+  const { minutes, amountCents: amount } = classEarning(termsOf(rate), {
+    payableMinutes: s.payable_minutes, pausedMinutes: Math.floor(s.paused_seconds / 60), attendedStudents: att.n,
+  });
   // A locked month never changes (scenario B): a late approval is posted to the next open month, with a note.
   const classMonth = (s.local_date as string).slice(0, 7);
   await lockMonthRow(db, p.orgId, classMonth);
@@ -382,16 +402,17 @@ export async function approveSession(db: Db, p: Principal, sessionId: string, no
     payMonth = await firstOpenMonth(db, classMonth);
   }
   await db.query(
-    `INSERT INTO teaching_earnings (org_id, teaching_session_id, teacher_id, rate_version_id, payable_minutes, basis, rate_cents, amount_cents, approved_at, pay_month)
-     VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10) ON CONFLICT (teaching_session_id) DO NOTHING`,
-    [p.orgId, sessionId, s.teacher_id, rate.id, s.payable_minutes, rate.basis, rate.rate_cents, amount, now, `${payMonth}-01`],
+    `INSERT INTO teaching_earnings (org_id, teaching_session_id, teacher_id, rate_version_id, payable_minutes, basis, rate_cents, amount_cents, approved_at, pay_month, students)
+     VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11) ON CONFLICT (teaching_session_id) DO NOTHING`,
+    [p.orgId, sessionId, s.teacher_id, rate.id, minutes, rate.basis, rate.rate_cents, amount, now, `${payMonth}-01`,
+      rate.basis === 'per_eligible_student' ? att.n : null],
   );
   await db.query(
     `UPDATE teaching_sessions SET approval_status = 'approved', approved_by = $2, approved_at = $3, approval_note = $4 WHERE id = $1`,
     [sessionId, p.userId, now, note ?? null],
   );
   await audit(db, p.orgId, p.userId, 'teaching_session.approved', 'teaching_session', sessionId, {
-    amountCents: amount, payableMinutes: s.payable_minutes, rateVersionId: rate.id, note: note ?? null, payMonth,
+    amountCents: amount, payableMinutes: minutes, rateVersionId: rate.id, note: note ?? null, payMonth,
   });
   return { replayed: false, amountCents: amount, payMonth };
 }

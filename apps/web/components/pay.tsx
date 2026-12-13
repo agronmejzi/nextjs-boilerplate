@@ -10,6 +10,7 @@ export interface Statement {
   teacherId: string; teacherName: string; month: string; locked: boolean; lockedAt: string | null;
   minutes: number; earningsCents: number; adjustmentsCents: number; grossCents: number;
   lines: { teachingSessionId: string; localDate: string; groupName: string; payableMinutes: number; basis: string; rateCents: number; amountCents: number; classMonth: string; note: string | null }[];
+  periodLines?: { kind: "period" | "late_cancellation"; basis: string; groupName: string | null; localDate: string | null; quantity: number; rateCents: number; amountCents: number; overtimeMinutes: number; minutes: number; detail: Record<string, number | string | boolean | null> }[];
   adjustments: { id: string; amountCents: number; minutes: number; reason: string; relatesToMonth: string | null; createdAt: string }[];
   payments: { id: string; grossCents: number; withheldCents: number; netCents: number; paidOn: string; method: string; reference: string | null; reversesId: string | null; reason: string | null }[];
   paidGrossCents: number; withheldCents: number; paidNetCents: number; outstandingCents: number;
@@ -40,6 +41,27 @@ export function StatementView({ s, onReverse }: { s: Statement; onReverse?: () =
             </tr>
           ))}
         </Table>
+      )}
+      {(s.periodLines?.length ?? 0) > 0 && (
+        <>
+          <h3 className="mb-1 mt-3 text-sm font-semibold">{t("rate.periodLines")}</h3>
+          <ul className="text-sm">
+            {s.periodLines!.map((l, i) => (
+              <li key={i} className="flex justify-between gap-2 border-b border-slate-100 py-1">
+                <span>
+                  {l.kind === "late_cancellation" ? <>{fmt.date(l.localDate!)} · {t("rate.lateCancelLine")}</> : t(`rate.basis.${l.basis}` as MessageKey)}
+                  {l.groupName ? ` · ${l.groupName}` : ""}
+                  <span className="text-xs text-slate-600">
+                    {l.basis === "per_day" && l.kind === "period" && ` · ${l.quantity} ${t("rate.days")}`}
+                    {l.basis === "base_plus_overtime" && ` · ${fmt.hours(Number(l.detail.approvedMinutes ?? 0))} h, ${t("rate.overtime")} ${fmt.hours(l.overtimeMinutes)} h`}
+                    {l.kind === "late_cancellation" && ` · ${l.minutes} min, ${t("rate.notice")} ${l.detail.noticeHours} h`}
+                  </span>
+                </span>
+                <span className="font-semibold"><Money cents={l.amountCents} /></span>
+              </li>
+            ))}
+          </ul>
+        </>
       )}
       {s.adjustments.length > 0 && (
         <>

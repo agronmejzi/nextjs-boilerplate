@@ -51,7 +51,7 @@ export async function previewClosure(db: Db, input: ClosureInput) {
   };
 }
 
-export async function applyClosure(db: Db, p: Principal, input: ClosureInput) {
+export async function applyClosure(db: Db, p: Principal, input: ClosureInput, now: Date = new Date()) {
   const preview = await previewClosure(db, input);
   const ev = await one<{ id: string }>(
     db,
@@ -61,8 +61,8 @@ export async function applyClosure(db: Db, p: Principal, input: ClosureInput) {
   for (const o of preview.occurrences) {
     await db.query(`UPDATE occurrences SET status = 'cancelled', cancel_reason = 'closure', closure_id = $2 WHERE id = $1 AND status = 'scheduled'`, [o.id, ev.id]);
     await db.query(
-      `INSERT INTO occurrence_changes (org_id, occurrence_id, kind, before, reason, actor_user_id) VALUES ($1, $2, 'cancelled', $3, $4, $5)`,
-      [p.orgId, o.id, JSON.stringify({ status: 'scheduled' }), input.title, p.userId],
+      `INSERT INTO occurrence_changes (org_id, occurrence_id, kind, before, reason, actor_user_id, at) VALUES ($1, $2, 'cancelled', $3, $4, $5, $6)`,
+      [p.orgId, o.id, JSON.stringify({ status: 'scheduled' }), input.title, p.userId, now],
     );
     const students = await many<{ student_id: string }>(
       db,

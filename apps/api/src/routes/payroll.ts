@@ -82,7 +82,7 @@ export function registerPayrollRoutes(app: FastifyInstance, deps: Deps) {
     const id = idParam(req);
     const year = Number((req.query as { year?: string }).year ?? clock.now().getUTCFullYear());
     if (!Number.isInteger(year) || year < 2000 || year > 2100) throw badRequest('invalid_year', 'Invalid year');
-    return tenant(p, (db) => payroll.payDashboard(db, p, id, year));
+    return tenant(p, (db) => payroll.payDashboard(db, p, id, year, clock.now()));
   });
 
   app.get('/v1/teachers/:id/statements/:month', async (req) => {
