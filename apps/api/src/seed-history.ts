@@ -100,6 +100,36 @@ export async function seedHistory(adminUrl: string, ids: SeedIds, today = new Da
       `INSERT INTO overhead_costs (org_id, month, campus_id, amount_cents, note, created_by, created_at) VALUES ($1, $2, NULL, 40000, 'Rent and utilities share (demo)', $3, now())`,
       [ids.orgA, iso(first), ids.users.finance]);
 
+    // Admissions (34): a small pipeline last month and this month, with ad spend, so the report has figures.
+    const programPy = (await client.query(`SELECT program_id FROM groups WHERE id = $1`, [ids.groupPython])).rows[0].program_id as string;
+    const lead = async (n: number, source: string, campaign: string | null, first: string, last: string, phone: string, stage: string, daysAgo: number, assignee: string) => {
+      const at = new Date(today.getTime() - daysAgo * 86400000);
+      const id = (await client.query(
+        `INSERT INTO leads (org_id, number, source, campaign, first_name, last_name, phone, program_id, campus_id, stage, lost_reason, assigned_user_id, consent_contact, created_at, updated_at)
+         VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, true, $13, $13) RETURNING id`,
+        [ids.orgA, `LEAD-${String(n).padStart(5, '0')}`, source, campaign, first, last, phone, programPy, ids.campusPristina, stage,
+          stage === 'lost' ? 'Zgjodhi një kurs tjetër (demo)' : null, assignee, at])).rows[0].id as string;
+      await client.query(`INSERT INTO lead_activities (org_id, lead_id, kind, body, data, at) VALUES ($1, $2, 'inquiry', $3, $4, $5)`,
+        [ids.orgA, id, 'Pyetje për kursin e Python (demo)', JSON.stringify({ source, campaign }), at]);
+      return id;
+    };
+    const mgr = ids.users.manager!;
+    const leadsDemo: [string, string | null, string, string, string, string, number][] = [
+      ['facebook', 'Python vjeshtë', 'Arta', 'Kelmendi', '38344100201', 'new', 2],
+      ['facebook', 'Python vjeshtë', 'Ilir', 'Shala', '38344100202', 'contacted', 6],
+      ['instagram', 'Python vjeshtë', 'Era', 'Morina', '38344100203', 'appointment', 9],
+      ['web_form', null, 'Gent', 'Hoti', '38344100204', 'applied', 12],
+      ['whatsapp', null, 'Lira', 'Bajrami', '38344100205', 'lost', 20],
+      ['facebook', 'Python vjeshtë', 'Valon', 'Rama', '38344100206', 'lost', 35],
+      ['walk_in', null, 'Drita', 'Kastrati', '38344100207', 'contacted', 40],
+    ];
+    for (const [i, l] of leadsDemo.entries()) await lead(i + 1, ...l, mgr);
+    await client.query(`INSERT INTO org_counters (org_id, key, value) VALUES ($1, 'lead', $2) ON CONFLICT (org_id, key) DO UPDATE SET value = $2`, [ids.orgA, leadsDemo.length]);
+    await client.query(
+      `INSERT INTO campaign_costs (org_id, source, campaign, month, amount_cents, note, created_by, created_at) VALUES
+         ($1, 'facebook', 'Python vjeshtë', $2, 12000, 'Facebook ads (demo)', $3, now()), ($1, 'instagram', 'Python vjeshtë', $2, 6000, 'Instagram ads (demo)', $3, now())`,
+      [ids.orgA, iso(new Date(Date.UTC(today.getUTCFullYear(), today.getUTCMonth(), 1))), mgr]);
+
     // Leave: 20 annual days for this year and next for every staff member with a profile, plus 3 carried days for the teachers.
     await ensureLeaveTypes(client as unknown as Db, ids.orgA);
     const annual = (await client.query(`SELECT id FROM leave_types WHERE org_id = $1 AND code = 'annual'`, [ids.orgA])).rows[0].id as string;

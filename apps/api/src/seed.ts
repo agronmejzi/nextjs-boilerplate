@@ -35,7 +35,7 @@ export interface SeedIds {
 }
 
 const TABLES = [
-  'group_costs', 'overhead_costs', 'teaching_explanations', 'missed_class_reviews', 'hr_case_attachments', 'hr_case_events', 'hr_cases', 'hr_reminders', 'staff_overtime_decisions', 'staff_shift_events',
+  'lead_provider_events', 'lead_source_accounts', 'campaign_costs', 'lead_tasks', 'lead_activities', 'leads', 'group_costs', 'overhead_costs', 'teaching_explanations', 'missed_class_reviews', 'hr_case_attachments', 'hr_case_events', 'hr_cases', 'hr_reminders', 'staff_overtime_decisions', 'staff_shift_events',
   'substitutions', 'leave_delegations', 'leave_ledger', 'leave_documents', 'leave_request_events', 'leave_requests', 'leave_types',
   'teacher_qualifications', 'staff_records', 'staff_profiles',
   'pay_correction_requests', 'pay_disbursements', 'pay_adjustments', 'pay_statements', 'pay_periods',
@@ -45,6 +45,8 @@ const TABLES = [
   'assistant_queries', 'grade_versions', 'grades', 'submissions', 'learning_files', 'assessment_questions', 'assessments', 'question_bank', 'lessons', 'grading_scales',
   'daily_reports', 'announcement_responses', 'announcements', 'campus_unconfirmed_alerts', 'campus_presence_events', 'student_credentials', 'access_devices', 'messaging_status_events', 'notification_rules', 'notification_templates', 'notification_preferences', 'student_documents', 'student_contacts', 'password_setup_tokens', 'support_access_grants', 'platform_audit_events', 'platform_admins', 'guardian_links', 'students', 'org_counters', 'memberships', 'auth_sessions', 'users', 'campuses', 'organizations',
 ];
+
+export const DEMO_LEAD_FORM_KEY = 'scantech-demo-inquiry-form-2026';
 
 export async function seed(adminUrl: string, opts: { truncate?: boolean } = {}): Promise<SeedIds> {
   const client = new pg.Client({ connectionString: adminUrl });
@@ -58,6 +60,8 @@ export async function seed(adminUrl: string, opts: { truncate?: boolean } = {}):
     // Demo institutions do not force MFA so the walkthrough stays simple; new institutions do (default true).
     const orgA = await q(`INSERT INTO organizations (slug, name, code, require_mfa_privileged) VALUES ('scantech', 'Scantech Academy', 'SCA', false) RETURNING id`);
     const orgB = await q(`INSERT INTO organizations (slug, name, code, require_mfa_privileged) VALUES ('demo-two', 'Akademia Demo Dy', 'ADD', false) RETURNING id`);
+    // Both rows share the transaction time; keep the pilot school first in lists ordered by creation.
+    await client.query(`UPDATE organizations SET created_at = created_at + interval '1 second' WHERE id = $1`, [orgB]);
     const campusPristina = await q(`INSERT INTO campuses (org_id, name, timezone) VALUES ($1, 'Prishtinë', 'Europe/Belgrade') RETURNING id`, [orgA]);
     const campusPrizren = await q(`INSERT INTO campuses (org_id, name, timezone) VALUES ($1, 'Prizren', 'Europe/Belgrade') RETURNING id`, [orgA]);
     const campusB = await q(`INSERT INTO campuses (org_id, name, timezone) VALUES ($1, 'Pejë', 'Europe/Belgrade') RETURNING id`, [orgB]);
@@ -152,6 +156,13 @@ export async function seed(adminUrl: string, opts: { truncate?: boolean } = {}):
     // Staff attendance (29): the manager and finance work 08:00-16:00 shifts and check in; teachers are paid per class and do not.
     const office = JSON.stringify(Object.fromEntries([1, 2, 3, 4, 5].map((d) => [d, { start: '08:00', end: '16:00' }])));
     await client.query(`UPDATE staff_profiles SET tracks_shifts = true, shift_times = $2, shifts_from = (now() AT TIME ZONE 'Europe/Belgrade')::date WHERE org_id = $1 AND user_id = ANY($3)`, [orgA, office, [users.manager, users.finance]]);
+
+    // Admissions intake (34): fixed demo form key and sandbox lead-ad page / WhatsApp number per school.
+    await client.query(`UPDATE organizations SET lead_form_key = $2 WHERE id = $1`, [orgA, DEMO_LEAD_FORM_KEY]);
+    await client.query(
+      `INSERT INTO lead_source_accounts (org_id, provider, external_id, label, created_at) VALUES
+         ($1, 'facebook', 'fb-page-scantech', 'Scantech Academy (Facebook)', now()), ($1, 'whatsapp', '38344000111', 'WhatsApp Scantech', now()),
+         ($2, 'facebook', 'fb-page-demo-two', 'Akademia Demo Dy (Facebook)', now())`, [orgA, orgB]);
 
     await client.query('COMMIT');
     return {

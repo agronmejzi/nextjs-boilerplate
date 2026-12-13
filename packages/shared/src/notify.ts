@@ -72,6 +72,9 @@ export const NOTIFICATION_EVENTS: EventDefinition[] = [
   { type: 'teaching_reminder', audience: 'staff', channels: ['in_app'], urgency: 'high', escalateAfterMinutes: null, emitted: true, placeholders: ['group', 'time', 'title', 'reason'] },
   // Self-service cases (requirement 32): status changes reach the requester and the owner in-app.
   { type: 'hr_case_update', audience: 'staff', channels: ['in_app'], urgency: 'normal', escalateAfterMinutes: null, emitted: true, placeholders: ['title'] },
+  // Admissions CRM (requirement 34): new lead assigned, follow-up due. Names and task titles only.
+  { type: 'lead_assigned', audience: 'staff', channels: ['in_app'], urgency: 'normal', escalateAfterMinutes: null, emitted: true, placeholders: ['title'] },
+  { type: 'lead_task_due', audience: 'staff', channels: ['in_app'], urgency: 'normal', escalateAfterMinutes: null, emitted: true, placeholders: ['title', 'reason', 'time'] },
   { type: 'payment_reversed', audience: 'managers', channels: STAFF, urgency: 'high', escalateAfterMinutes: null, emitted: true, placeholders: ['child', 'amount'] },
   { type: 'campus_unconfirmed_staff', audience: 'managers', channels: STAFF, urgency: 'high', escalateAfterMinutes: null, emitted: true, placeholders: ['child', 'group', 'time', 'campus', 'entered'] },
   { type: 'escalation', audience: 'managers', channels: STAFF, urgency: 'high', escalateAfterMinutes: null, emitted: true, placeholders: ['child', 'event', 'minutes'] },

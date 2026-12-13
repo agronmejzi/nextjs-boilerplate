@@ -64,6 +64,8 @@ export const PERMISSIONS = [
   'leave.request',
   /** Find, propose and track substitute teachers (requirement 28). */
   'substitution.manage',
+  /** Admissions CRM: leads, pipeline, appointments, conversion and campaign costs (requirement 34). */
+  'admissions.manage',
 ] as const;
 export type Permission = (typeof PERMISSIONS)[number];
 
@@ -72,6 +74,7 @@ const ALL = [...PERMISSIONS];
 export const ROLE_PERMISSIONS: Record<Role, readonly Permission[]> = {
   org_admin: ALL.filter((p) => !['sessions.operate_own', 'attendance.confirm_own', 'timeline.read_linked', 'compensation.read_own', 'learning.teach', 'learning.submit'].includes(p)),
   manager: [
+    'admissions.manage',
     'students.read',
     'groups.read',
     'schedule.read',

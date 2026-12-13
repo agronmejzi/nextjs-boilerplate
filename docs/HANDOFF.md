@@ -17,17 +17,19 @@ reminders and monthly staff summary, self-service requests with employment lette
 teaching-session verification by room QR, one-time location or school network (19) and the exceptions workflow
 with thresholds, teacher reminders, explanations and missed-class review (23); course profitability by group and
 branch on an accrual basis with cost entries (24); all pay bases of requirement 20 with break, rounding and
-late-cancellation policy. Phase 3 is complete.
-`pnpm test`: 128 passing (30 shared + 98 API). `pnpm typecheck`: clean (shared, api, web, mobile).
-`next build` passes. Browser walkthrough passes (11 steps) `node scripts/e2e-records.mjs` passes (import, contacts, upload, signed link), `node scripts/e2e-notifications.mjs` passes after the walkthrough, `node scripts/e2e-campus.mjs` passes on a fresh reset, `node scripts/e2e-infocenters.mjs`, `node scripts/e2e-learning.mjs` and `node scripts/e2e-assistant.mjs` pass after the walkthrough; `node scripts/e2e-payroll.mjs`, `node scripts/e2e-hr.mjs`, `node scripts/e2e-hrops.mjs`, `node scripts/e2e-rules.mjs`, `node scripts/e2e-profit.mjs` and `node scripts/e2e-rates.mjs` pass after `pnpm db:reset` (they use the seeded history and leave entitlements) (the login rate limit is 10 per minute, so wait a minute between scripts); platform MFA login and closure UI checked in a browser.
+late-cancellation policy. Phase 3 is complete. Phase 4 started: admissions CRM with public form, sandbox lead-ad
+and WhatsApp intake, dedupe, pipeline, follow-ups, conversion and acquisition cost (34).
+`pnpm test`: 132 passing (32 shared + 100 API). `pnpm typecheck`: clean (shared, api, web, mobile).
+`next build` passes. Browser walkthrough passes (11 steps) `node scripts/e2e-records.mjs` passes (import, contacts, upload, signed link), `node scripts/e2e-notifications.mjs` passes after the walkthrough, `node scripts/e2e-campus.mjs` passes on a fresh reset, `node scripts/e2e-infocenters.mjs`, `node scripts/e2e-learning.mjs` and `node scripts/e2e-assistant.mjs` pass after the walkthrough; `node scripts/e2e-payroll.mjs`, `node scripts/e2e-hr.mjs`, `node scripts/e2e-hrops.mjs`, `node scripts/e2e-rules.mjs`, `node scripts/e2e-profit.mjs`, `node scripts/e2e-rates.mjs` and `node scripts/e2e-admissions.mjs` pass after `pnpm db:reset` (they use the seeded history and leave entitlements) (the login rate limit is 10 per minute, so wait a minute between scripts); platform MFA login and closure UI checked in a browser.
 Mobile: type-checked; last Android bundle check was in phase 1.
 
 **Branch:** `phase-1-foundation` (not pushed: the Claude GitHub App must be installed on the repository).
 Backup: `/mnt/project-files/code/edu-platform-phase1.bundle` (`git clone <bundle> edu-platform`).
 
 **Next runnable tasks (in order):**
-1. Phase 3 small leftovers: mobile Today screen sending verification (19); profitability export (24).
-   Then phase 4 (sections 34 onward in the brief).
+1. Phase 4: online enrollment (35), schedule generator (36), group formation (37), student support (38),
+   certificates (39), assets (42), staff tasks (43), quality surveys (44).
+   Phase 3 small leftovers: mobile Today screen sending verification (19); profitability export (24).
    Then the 01/07/11 leftovers below.
 2. Requirement 01 leftovers: siblings view, document deletion/retention, an S3-compatible storage driver.
 3. Requirement 07 leftovers: edit an assessment after creation, certificate issuing, timed exams.
@@ -36,4 +38,5 @@ Demo accounts now include the student portal: student@scantech.test (Elira Beris
 
 Known gaps: Expo Router + deep links (D-013),
 `pnpm db:reset` seeds last month's classes for Arben and Vesa (approved except Vesa's last one), three demo enrollments
-with invoices DEMO-0001..3 (one paid, one half paid), room hourly costs, a material cost and EUR 400 overhead.
+with invoices DEMO-0001..3 (one paid, one half paid), room hourly costs, a material cost and EUR 400 overhead, plus seven demo leads (LEAD-00001..7) and EUR 180 of ad spend this month.
+Public inquiry form for the pilot: /inquiry?k=scantech-demo-inquiry-form-2026.

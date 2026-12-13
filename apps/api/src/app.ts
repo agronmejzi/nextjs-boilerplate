@@ -34,6 +34,7 @@ import { registerVerificationRoutes } from './routes/verification';
 import { registerExceptionRoutes } from './routes/exceptions';
 import { registerProfitabilityRoutes } from './routes/profitability';
 import { registerHrCaseRoutes } from './routes/hr-cases';
+import { registerAdmissionsRoutes } from './routes/admissions';
 import { redeemInvitation } from './services/invitations';
 import { decryptSecret, encryptSecret, newTotpSecret, otpauthUrl, verifyTotp } from './mfa';
 import * as calendar from './services/calendar';
@@ -892,6 +893,7 @@ export async function buildApp(opts: AppOptions): Promise<FastifyInstance> {
   registerExceptionRoutes(app, { database, clock, today });
   registerProfitabilityRoutes(app, { database, clock, today });
   registerHrCaseRoutes(app, { database, clock, storage });
+  registerAdmissionsRoutes(app, { database, clock, today, webhookSecret: opts.sandboxWebhookSecret });
 
   return app;
 }

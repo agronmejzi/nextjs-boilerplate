@@ -247,6 +247,26 @@ Notification event `teaching_reminder` (staff, in-app) reaches the teacher once 
 | POST | /v1/overhead-costs | `{ month, campusId (null = school), amountCents (signed), note }` | finance.write |
 | PUT | /v1/rooms/:id/cost | `{ hourlyCostCents }` | finance.write |
 
+## Admissions CRM (requirement 34)
+
+| Method | Path | Purpose | Access |
+|---|---|---|---|
+| POST | /v1/public/leads | `{ formKey, firstName, lastName?, email?, phone?, programId?, campusId?, campaign?, message?, consentContact: true, website (honeypot) }` -> 202 | public, 20/min |
+| POST | /v1/webhooks/sandbox-leads/:provider | facebook/instagram/whatsapp `{ eventId, externalId, fullName, email?, phone?, campaign?, message? }`, `x-sandbox-signature` | signed |
+| GET | /v1/leads?stage&source&q&mine=1 | Pipeline rows with next follow-up | admissions.manage |
+| POST | /v1/leads | Manual lead; `409 possible_duplicate` unless `confirmDuplicate` | admissions.manage |
+| GET / PATCH | /v1/leads/:id | Detail with history, tasks, matching students / `{ stage, lostReason, assignedUserId, programId, campusId }` | admissions.manage |
+| POST | /v1/leads/:id/activities | `{ kind: note/call/email/whatsapp/sms/meeting, body, outbound }` (outbound simulated) | admissions.manage |
+| POST | /v1/leads/:id/tasks, /v1/lead-tasks/:id/done | `{ kind: reminder/appointment, title, dueAt, assignedUserId?, campusId? }` | admissions.manage |
+| POST | /v1/leads/:id/convert | `{ firstName?, lastName?, dateOfBirth, campusId, groupId?, startDate?, installments, confirmDuplicate? }` | + students.write (+ enrollments.write) |
+| GET | /v1/leads/my-tasks, /v1/leads/staff | Own open follow-ups; assignable people | admissions.manage |
+| GET | /v1/admissions/report?from&to | Pipeline, rows by source/campaign, cost per lead/enrollment | admissions.manage |
+| GET / POST | /v1/admissions/costs | Marketing spend `{ source, campaign?, month, amountCents (signed), note }` | admissions.manage |
+| GET | /v1/admissions/intake, POST .../rotate-key | Form key and registered pages/numbers | admissions.manage |
+| POST / DELETE | /v1/admissions/sources(/:id) | `{ provider, externalId, label }` | admissions.manage |
+
+Notification events `lead_assigned` and `lead_task_due` (staff, in-app).
+
 ## Pay bases (requirement 20)
 
 `POST /v1/compensation/rates` takes `{ teacherId, groupId?, basis, rateCents, effectiveFrom, breakPaid, rounding,

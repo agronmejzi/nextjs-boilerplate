@@ -250,3 +250,17 @@ group. Policy lives on each rate version: breaks paid or not, rounding applied o
 cancellations (closure less than N hours before the class) paid at the planned minutes unless a makeup class
 replaces it. Substitutes are paid at their own rate because a class is paid to the teacher who taught it.
 Monthly lines appear live on an open month's statement and are frozen in the snapshot at lock.
+
+**D-036 Admissions intake and dedupe.** Unauthenticated intake never trusts a tenant id from the payload: the web
+form is routed by the school's form key (64 random hex characters, rotatable) and lead-ad/WhatsApp events by the
+page id or number the school registered (unique per provider), through SECURITY DEFINER lookups that return only
+the org id. Provider events are signed (HMAC-SHA256 of the raw body, as for payments) and recorded by event id,
+so a replay returns the first result. A lead matches another by normalized email or phone (digits, Kosovo local
+numbers get 383). Inquiries from the form or a provider join the open matching lead as a new history entry (a
+lost lead reopens to new), because the same family often writes on several channels; staff entering a lead by
+hand see the match and must confirm to create a second one (siblings share a parent's phone). Leads are assigned
+to the active admissions person with the fewest open leads whose membership covers the lead's campus. Outbound
+emails, WhatsApp and SMS logged on a lead are recorded as simulated; the pilot sends nothing. Conversion needs
+`students.write` (and `enrollments.write` to enroll) on top of `admissions.manage`, and goes through the normal
+student duplicate check. Acquisition cost uses spend entered per source, campaign and month (append-only, signed
+corrections); leads count in the month they arrived in the campus time zone.

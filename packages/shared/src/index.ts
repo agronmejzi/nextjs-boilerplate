@@ -15,3 +15,4 @@ export * from './staff-attendance';
 export * from './hr-cases';
 export * from './verification';
 export * from './exceptions';
+export * from './admissions';

@@ -163,6 +163,14 @@ const BUILT_IN: Record<string, Record<Locale, { subject: string; body: string }>
     sq: { subject: 'Kërkesa {title} u përditësua', body: 'Kërkesa juaj {title} ka një përditësim. Hyni në aplikacion për ta parë.' },
     en: { subject: 'Request {title} updated', body: 'Request {title} has an update. Sign in to see it.' },
   },
+  lead_assigned: {
+    sq: { subject: 'Kontakt i ri për ju: {title}', body: 'Kontakti {title} ju është caktuar në pranime. Hyni në aplikacion për ta ndjekur.' },
+    en: { subject: 'New lead for you: {title}', body: 'The lead {title} was assigned to you in admissions. Sign in to follow it up.' },
+  },
+  lead_task_due: {
+    sq: { subject: 'Ndjekje e pranimit: {title}', body: '{reason} ({time})' },
+    en: { subject: 'Admissions follow-up: {title}', body: '{reason} ({time})' },
+  },
   escalation: {
     sq: { subject: 'Pa përgjigje: {child}', body: 'Njoftimi "{event}" për {child} nuk është lexuar nga asnjë kujdestar pas {minutes} minutash.' },
     en: { subject: 'No response: {child}', body: 'No guardian has read the "{event}" alert for {child} after {minutes} minutes.' },
@@ -181,6 +189,7 @@ const EVENT_MAP: Record<string, string> = {
   grade_published: 'grade_published', grade_corrected: 'grade_corrected', homework_assigned: 'homework_assigned', test_scheduled: 'test_scheduled',
   pay_statement_ready: 'pay_statement_ready', pay_correction_answered: 'pay_correction_answered',
   hr_reminder: 'hr_reminder', hr_case_update: 'hr_case_update', teaching_reminder: 'teaching_reminder',
+  lead_assigned: 'lead_assigned', lead_task_due: 'lead_task_due',
   leave_requested: 'leave_requested', leave_decided: 'leave_decided', substitution_offer: 'substitution_offer', substitute_assigned: 'substitute_assigned',
 };
 
