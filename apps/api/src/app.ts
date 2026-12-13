@@ -30,6 +30,8 @@ import { decryptSecret, encryptSecret, newTotpSecret, otpauthUrl, verifyTotp } f
 import * as calendar from './services/calendar';
 import * as records from './services/records';
 import * as campus from './services/campus';
+import * as infocenter from './services/infocenter';
+import { dashboard } from './services/dashboard';
 import { audit } from './services/audit';
 import { type MessagingProvider } from './messaging';
 import { LocalStorage, signFileLink, verifyFileLink, type ObjectStorage } from './storage';
@@ -231,6 +233,7 @@ export async function buildApp(opts: AppOptions): Promise<FastifyInstance> {
     if (!hasPermission(p, 'groups.read') && !hasPermission(p, 'students.read')) throw forbidden();
     return tenant(p, async (db) => ({
       campuses: await many(db, `SELECT id, name, timezone FROM campuses ORDER BY name`),
+      programs: await many(db, `SELECT id, name FROM programs ORDER BY name`),
       rooms: await many(db, `SELECT id, name, campus_id AS "campusId", capacity FROM rooms ORDER BY name`),
       teachers: await many(db, `SELECT id, display_name AS "displayName", user_id AS "userId" FROM teachers ORDER BY display_name`),
       groups: await many(
@@ -391,6 +394,74 @@ export async function buildApp(opts: AppOptions): Promise<FastifyInstance> {
     const p = await auth(req);
     requirePermission(p, 'timeline.read_linked');
     return tenant(p, (db) => students.listMyChildren(db, p));
+  });
+
+  // ------------------------------------------------------------ information centers, reports, dashboard (06, 14, 15, 17)
+  const readableStudent = async (p: Principal, db: import('./db').Db, id: string) =>
+    students.assertCanReadStudent(db, p, id, hasPermission(p, 'students.read'));
+
+  app.get('/v1/students/:id/info-center', async (req) => {
+    const p = await auth(req);
+    const id = S.uuid.parse((req.params as { id: string }).id);
+    return tenant(p, async (db) => {
+      await readableStudent(p, db, id);
+      return infocenter.studentInfo(db, id, clock.now(), today());
+    });
+  });
+
+  app.get('/v1/students/:id/daily-report', async (req) => {
+    const p = await auth(req);
+    const id = S.uuid.parse((req.params as { id: string }).id);
+    const q = req.query as { date?: string };
+    const date = q.date ? S.isoDate.parse(q.date) : today();
+    return tenant(p, async (db) => {
+      await readableStudent(p, db, id);
+      return infocenter.dailyReport(db, id, date, clock.now());
+    });
+  });
+
+  app.get('/v1/teacher/info-center', async (req) => {
+    const p = await auth(req);
+    requirePermission(p, 'sessions.operate_own');
+    const q = req.query as { from?: string; to?: string };
+    const from = q.from ? S.isoDate.parse(q.from) : today();
+    const to = q.to ? S.isoDate.parse(q.to) : from;
+    if (to < from) throw new ApiError(400, 'invalid_range', 'to must not be before from');
+    return tenant(p, (db) => infocenter.teacherInfo(db, p, from, to, clock.now()));
+  });
+
+  app.get('/v1/announcements', async (req) => {
+    const p = await auth(req);
+    const all = (req.query as { all?: string }).all === '1' && hasPermission(p, 'announcements.write');
+    return tenant(p, (db) => infocenter.listAnnouncements(db, p, clock.now(), { includePast: all }));
+  });
+
+  app.post('/v1/announcements', async (req, reply) => {
+    const p = await auth(req);
+    requirePermission(p, 'announcements.write');
+    const input = parse(S.AnnouncementInput, req.body);
+    return reply.status(201).send(await tenant(p, (db) => infocenter.createAnnouncement(db, p, input, clock.now())));
+  });
+
+  app.post('/v1/announcements/:id/respond', async (req) => {
+    const p = await auth(req);
+    const input = parse(S.AnnouncementResponseInput, req.body);
+    return tenant(p, (db) => infocenter.respond(db, p, S.uuid.parse((req.params as { id: string }).id), input, clock.now()));
+  });
+
+  app.get('/v1/announcements/:id/responses', async (req) => {
+    const p = await auth(req);
+    requirePermission(p, 'announcements.write');
+    return tenant(p, (db) => infocenter.announcementResponses(db, S.uuid.parse((req.params as { id: string }).id)));
+  });
+
+  app.get('/v1/dashboard', async (req) => {
+    const p = await auth(req);
+    requirePermission(p, 'dashboard.read');
+    const q = req.query as Record<string, string | undefined>;
+    const to = q.to ?? today();
+    const input = parse(S.DashboardQuery, { from: q.from ?? `${to.slice(0, 8)}01`, to, campusId: q.campusId || undefined, programId: q.programId || undefined });
+    return tenant(p, (db) => dashboard(db, p, input, clock.now(), today()));
   });
 
   // ------------------------------------------------------------ schedule

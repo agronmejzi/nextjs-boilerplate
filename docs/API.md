@@ -75,3 +75,15 @@ Errors: `{ "error": { "code", "message", "details?" } }` with 400 validation, 40
 | GET | /v1/campus/presence?campusId&date | Per-student state (on campus, left, exit missing) with all events | campus.attendance |
 | POST | /v1/campus/presence/manual | Manual entry/exit, optionally back-dated | campus.attendance |
 | POST | /v1/campus/presence/:id/void | Correct a wrong event; alerted guardians get a correction | campus.attendance |
+
+## Information centers, announcements, daily report, dashboard (requirements 06, 14, 15, 17)
+
+| Method | Path | Purpose | Access |
+|---|---|---|---|
+| GET | /v1/students/:id/info-center | Current/next lesson (countdown), coming days, holidays, attendance | verified guardian or students.read |
+| GET | /v1/students/:id/daily-report[?date] | Campus entry/exit, lessons, unconfirmed items, tomorrow | verified guardian or students.read |
+| GET | /v1/teacher/info-center?from&to | Own schedule, days without classes, changes, announcements | sessions.operate_own |
+| GET/POST | /v1/announcements[?all=1] | Visible announcements with own response / publish (guardian ones notify) | signed in / announcements.write |
+| POST | /v1/announcements/:id/respond | `{acknowledge?, rsvp?}` | audience member |
+| GET | /v1/announcements/:id/responses | Who confirmed / RSVP | announcements.write |
+| GET | /v1/dashboard?from&to&campusId&programId | Metrics with links and newest record time | dashboard.read |

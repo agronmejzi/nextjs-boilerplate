@@ -3,12 +3,21 @@
 import { useEffect, useState } from "react";
 import type { MessageKey, StudentSummary, TimelineEvent } from "@edu/shared";
 import { useApi, useSession } from "@/lib/session";
-import { Badge, Card, Empty, ErrorBox, Loading, PageTitle, useFormat } from "@/components/ui";
+import { Badge, Card, Empty, ErrorBox, Input, Loading, PageTitle, useFormat } from "@/components/ui";
+import { AnnouncementList } from "@/components/announcements";
+import { DailyReport, StudentInfoCenter } from "@/components/infocenter";
 
 export default function GuardianPage() {
   const { t } = useSession();
   const kids = useApi<(StudentSummary & { relationship: string })[]>("/v1/guardian/children");
   const [childId, setChildId] = useState<string | null>(null);
+  const [reportDate, setReportDate] = useState<string>(() => new Intl.DateTimeFormat("en-CA", { timeZone: "Europe/Belgrade" }).format(new Date()));
+  // Links from the daily report notification: /app/guardian?child=<id>&report=<date>
+  useEffect(() => {
+    const q = new URLSearchParams(window.location.search);
+    if (q.get("child")) setChildId(q.get("child"));
+    if (q.get("report") && /^\d{4}-\d{2}-\d{2}$/.test(q.get("report")!)) setReportDate(q.get("report")!);
+  }, []);
   useEffect(() => { if (!childId && kids.data?.[0]) setChildId(kids.data[0].id); }, [kids.data, childId]);
   const child = kids.data?.find((k) => k.id === childId);
   return (
@@ -27,7 +36,18 @@ export default function GuardianPage() {
           ))}
         </div>
       )}
-      {child && <Timeline studentId={child.id} name={`${child.firstName} ${child.lastName}`} />}
+      {child && (
+        <div className="grid gap-4 lg:grid-cols-2">
+          <div className="flex flex-col gap-4">
+            <StudentInfoCenter studentId={child.id} />
+            <Card title={t("report.title")} actions={<Input type="date" aria-label={t("campus.date")} value={reportDate} onChange={(e) => setReportDate(e.target.value)} />}>
+              <DailyReport studentId={child.id} date={reportDate} />
+            </Card>
+            <AnnouncementList />
+          </div>
+          <Timeline studentId={child.id} name={`${child.firstName} ${child.lastName}`} />
+        </div>
+      )}
     </div>
   );
 }

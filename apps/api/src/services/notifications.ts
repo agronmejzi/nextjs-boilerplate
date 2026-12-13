@@ -106,6 +106,10 @@ const BUILT_IN: Record<string, Record<Locale, { subject: string; body: string }>
     sq: { subject: 'NJOFTIM URGJENT', body: '{title}. Hyni në aplikacion për udhëzimet.' },
     en: { subject: 'URGENT NOTICE', body: '{title}. Sign in for instructions.' },
   },
+  daily_report: {
+    sq: { subject: 'Raporti ditor i {child}: {date}', body: 'Raporti ditor i {child} për {date} është gati. Hyni në aplikacion për ta parë: {link}' },
+    en: { subject: "{child}'s daily report: {date}", body: "{child}'s daily report for {date} is ready. Sign in to see it: {link}" },
+  },
   session_missed: {
     sq: { subject: 'Ora nuk filloi: {group}', body: 'Ora e grupit {group} ({teacher}, {room}) duhej të fillonte në {time} dhe nuk është nisur.' },
     en: { subject: 'Class not started: {group}', body: 'The {group} class ({teacher}, {room}) was due at {time} and has not been started.' },
@@ -132,6 +136,7 @@ const EVENT_MAP: Record<string, string> = {
   session_missed: 'session_missed', escalation: 'escalation',
   campus_entry: 'campus_entry', campus_exit: 'campus_exit',
   campus_unconfirmed: 'campus_unconfirmed', campus_unconfirmed_staff: 'campus_unconfirmed_staff',
+  school_event: 'school_event', emergency: 'emergency', daily_report: 'daily_report',
 };
 
 // ------------------------------------------------------------------ rules, templates, preferences
@@ -231,6 +236,11 @@ function fmtTime(at: string, tz: string, locale: Locale) {
   return locale === 'sq' ? `${parts.day}.${parts.month}, ${parts.hour}:${parts.minute}` : `${parts.day}/${parts.month}, ${parts.hour}:${parts.minute}`;
 }
 
+function fmtDate(date: string, locale: Locale) {
+  const [y, m, d] = date.split('-');
+  return locale === 'sq' ? `${d}.${m}.${y}` : `${d}/${m}/${y}`;
+}
+
 function fmtMoney(cents: unknown, locale: Locale) {
   if (cents == null) return '';
   return new Intl.NumberFormat(locale === 'sq' ? 'de-DE' : 'en-GB', { style: 'currency', currency: 'EUR' }).format(Number(cents) / 100);
@@ -264,6 +274,25 @@ async function guardianRecipients(db: Db, studentId: string, eventType: string):
       blocked: r.status !== 'verified' ? 'guardian_link_revoked' : !r.receives_alerts ? 'alerts_disabled' : null,
       prefs: { email: r.p_email ?? true, whatsapp: r.p_whatsapp ?? true, sms: r.p_sms ?? false },
     }));
+}
+
+/** Every verified guardian of an active student (optionally on one campus), once per person. */
+async function broadcastGuardianRecipients(db: Db, campusId: string | null): Promise<Recipient[]> {
+  const rows = await many(
+    db,
+    `SELECT DISTINCT ON (g.guardian_user_id) g.guardian_user_id, g.receives_alerts, u.locale, u.email, u.phone,
+            np.email AS p_email, np.whatsapp AS p_whatsapp, np.sms AS p_sms
+     FROM guardian_links g JOIN users u ON u.id = g.guardian_user_id JOIN students s ON s.id = g.student_id
+     LEFT JOIN notification_preferences np ON np.user_id = g.guardian_user_id
+     WHERE g.status = 'verified' AND s.status = 'active' AND ($1::uuid IS NULL OR s.campus_id = $1)
+     ORDER BY g.guardian_user_id`,
+    [campusId],
+  );
+  return rows.map((r) => ({
+    userId: r.guardian_user_id, locale: r.locale === 'en' ? 'en' : 'sq', email: r.email, phone: r.phone,
+    blocked: r.receives_alerts ? null : 'alerts_disabled',
+    prefs: { email: r.p_email ?? true, whatsapp: r.p_whatsapp ?? true, sms: r.p_sms ?? false },
+  }));
 }
 
 /** Managers and administrators; campus-scoped managers only for their campus. */
@@ -341,7 +370,8 @@ async function fanOut(db: Db, orgId: string, eventType: string, key: string, pay
     [studentId, payload.occurrenceId ?? null, rule.audience === 'managers', payload.enrollmentId ?? null],
   );
   const recipients = rule.audience === 'guardians'
-    ? (studentId ? await guardianRecipients(db, studentId, eventType) : [])
+    ? (payload.audienceAll ? await broadcastGuardianRecipients(db, (payload.campusId as string | null) ?? null)
+      : studentId ? await guardianRecipients(db, studentId, eventType) : [])
     : await managerRecipients(db, ctx?.campus_id ?? null);
   const tz = ctx?.timezone ?? 'Europe/Belgrade';
   const at = (payload.at as string | undefined) ?? (eventType === 'session_missed' ? ctx?.starts_at?.toISOString() : undefined) ?? now.toISOString();
@@ -352,6 +382,7 @@ async function fanOut(db: Db, orgId: string, eventType: string, key: string, pay
       time: fmtTime(at, tz, r.locale), amount: fmtMoney(payload.amountCents, r.locale), reason: String(payload.reason ?? ''),
       event: String(payload.event ?? ''), minutes: String(payload.minutes ?? ''), title: String(payload.title ?? ''), campus: String(payload.campus ?? ''),
       entered: payload.enteredAt ? fmtTime(String(payload.enteredAt), tz, r.locale) : '',
+      date: payload.date ? fmtDate(String(payload.date), r.locale) : '', link: String(payload.link ?? ''),
     };
     const subject = renderTemplate(tpl.subject, values);
     const body = renderTemplate(tpl.body, values);
@@ -365,7 +396,7 @@ async function fanOut(db: Db, orgId: string, eventType: string, key: string, pay
          ON CONFLICT (org_id, event_key, recipient_user_id, channel) DO NOTHING`,
         [orgId, r.userId, studentId, channel, eventType, key, r.locale, subject, body,
           reason ? 'suppressed' : 'queued', reason, address, rule.urgency,
-          rule.audience === 'guardians' && !reason ? rule.escalateAfterMinutes : null, channel !== 'in_app', now],
+          rule.audience === 'guardians' && studentId && !reason ? rule.escalateAfterMinutes : null, channel !== 'in_app', now],
       );
     }
   }

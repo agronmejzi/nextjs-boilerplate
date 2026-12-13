@@ -69,6 +69,31 @@ export const ManualPresenceInput = z.object({
 
 export const VoidPresenceInput = z.object({ reason: z.string().trim().min(3).max(300) });
 
+export const AnnouncementInput = z.object({
+  kind: z.enum(['announcement', 'event', 'meeting', 'training', 'policy', 'decision', 'emergency', 'trip', 'contest', 'sports', 'cultural', 'test']),
+  audience: z.enum(['teachers', 'staff', 'guardians', 'everyone']),
+  title: z.string().trim().min(2).max(200),
+  body: z.string().trim().min(1).max(5000),
+  campusId: uuid.optional(),
+  startsAt: z.string().datetime().optional(),
+  endsAt: z.string().datetime().optional(),
+  important: z.boolean().default(false),
+  requiresAck: z.boolean().default(false),
+  rsvp: z.boolean().default(false),
+});
+
+export const AnnouncementResponseInput = z.object({
+  acknowledge: z.boolean().optional(),
+  rsvp: z.enum(['yes', 'no', 'maybe']).optional(),
+});
+
+export const DashboardQuery = z.object({
+  from: isoDate,
+  to: isoDate,
+  campusId: uuid.optional(),
+  programId: uuid.optional(),
+}).refine((v) => v.from <= v.to, { message: 'from must not be after to', path: ['to'] });
+
 export const MfaCodeInput = z.object({ code: z.string().regex(/^\d{6}$/, 'Enter the 6-digit code') });
 
 export const SetPasswordInput = z.object({
@@ -245,3 +270,5 @@ export type CreateDeviceInput = z.infer<typeof CreateDeviceInput>;
 export type IssueCredentialInput = z.infer<typeof IssueCredentialInput>;
 export type DeviceScanInput = z.infer<typeof DeviceScanInput>;
 export type ManualPresenceInput = z.infer<typeof ManualPresenceInput>;
+export type AnnouncementInput = z.infer<typeof AnnouncementInput>;
+export type DashboardQuery = z.infer<typeof DashboardQuery>;

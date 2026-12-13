@@ -36,6 +36,10 @@ export const PERMISSIONS = [
   'campus.devices',
   /** Medical and other sensitive student documents. Separate from general student access. */
   'students.documents.sensitive',
+  /** Institutional dashboard (requirement 06). Finance figures also need finance.read. */
+  'dashboard.read',
+  /** Publish announcements, events and emergencies (requirements 14, 15). */
+  'announcements.write',
 ] as const;
 export type Permission = (typeof PERMISSIONS)[number];
 
@@ -53,6 +57,8 @@ export const ROLE_PERMISSIONS: Record<Role, readonly Permission[]> = {
     'notifications.read_all',
     'audit.read',
     'campus.attendance',
+    'dashboard.read',
+    'announcements.write',
   ],
   teacher: ['groups.read', 'schedule.read', 'sessions.operate_own', 'attendance.confirm_own', 'compensation.read_own'],
   finance: ['students.read', 'groups.read', 'finance.read', 'finance.write', 'compensation.read_all', 'compensation.rates.write'],

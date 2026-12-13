@@ -35,7 +35,8 @@ describe('rule matrix', () => {
     const admin = await ctx.as('admin@scantech.test');
     const rules = (await admin.get('/v1/notification-rules')).body;
     expect(rules.find((r: any) => r.eventType === 'class_started')).toMatchObject({ channels: ['in_app', 'email', 'whatsapp'], customized: false, emitted: true });
-    expect(rules.find((r: any) => r.eventType === 'emergency')).toMatchObject({ emitted: false, urgency: 'emergency' });
+    expect(rules.find((r: any) => r.eventType === 'emergency')).toMatchObject({ emitted: true, urgency: 'emergency' });
+    expect(rules.find((r: any) => r.eventType === 'grade_published')).toMatchObject({ emitted: false });
     expect(rules.find((r: any) => r.eventType === 'session_missed').audience).toBe('managers');
 
     const manager = await ctx.as('manager@scantech.test');

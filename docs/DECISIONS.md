@@ -119,3 +119,16 @@ original (never edit or delete) and send a correction notice to every guardian a
 "entered but not confirmed" alert fires once per class and child after the grace period (default 20 min), only if
 the child entered that campus, did not leave before, and has no present/late confirmation; its wording says staff
 are checking and does not call it an absence.
+
+**D-023 Dashboard figures.** Each metric is one SQL aggregate over the records it names, returned with a link to
+those records and the newest record time, so nobody has to trust an opaque number. Figures the viewer may not see
+are returned as `null` with `no_permission` (never as 0). Academic performance stays `not_available_yet` until
+grades exist. Attendance rate is in basis points of teacher-confirmed records only; schedules never count.
+
+**D-024 Daily report and announcements.** The daily report is computed on request from the ledgers (no stored
+copy); the worker only records that a child's report for a date was announced, once, at the school's local report
+time, for children with a class or a gate event that day. The notification contains a link to the signed-in view,
+not the content. "Unconfirmed" is used whenever no verified record exists, with a note that it does not mean the
+event did not happen. Announcements to guardians go through the notification rules (`school_event`, `emergency`);
+an emergency reaches each verified guardian once even with several children. Read confirmations and RSVPs are
+stored per person; only publishers see counts and names.
