@@ -1,3 +1,4 @@
+import { assertWithinLimit } from '../services/billing';
 /** Read-only assistant routes (requirement 11). */
 import type { FastifyInstance } from 'fastify';
 import * as S from '@edu/shared';
@@ -27,7 +28,10 @@ export function registerAssistantRoutes(app: FastifyInstance, deps: { database: 
     const p = await authenticate(req, database, clock);
     useAssistant(p);
     const { question } = S.AssistantQuestionInput.parse(req.body ?? {});
-    return database.withTenant(tenantOf(p), (db) => assistant.ask(db, p, question, clock.now(), today()));
+    return database.withTenant(tenantOf(p), async (db) => {
+      await assertWithinLimit(db, 'aiQueriesPerMonth', clock.now());
+      return assistant.ask(db, p, question, clock.now(), today());
+    });
   });
 
   app.get('/v1/assistant/questions/:id/results/:index/csv', async (req, reply) => {

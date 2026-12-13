@@ -249,6 +249,8 @@ export const OnboardOrganizationInput = z.object({
   timezone: z.string().min(3).max(64).default('Europe/Belgrade'),
   adminEmail: z.string().email(),
   adminName: z.string().trim().min(1).max(200),
+  /** Plan for the trial (requirement 49). */
+  planCode: z.string().min(1).max(32).default('professional'),
 });
 
 export const OrgStatusChangeInput = z.object({ reason: z.string().trim().min(3).max(500) });

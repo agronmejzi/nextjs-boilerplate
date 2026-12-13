@@ -21,6 +21,7 @@ import type { Principal } from '../auth';
 import { SandboxProvider, type MessagingProvider } from '../messaging';
 import { audit, enqueue } from './audit';
 import { remindTeacher } from './exceptions';
+import { moduleEnabled } from './billing';
 
 type Locale = 'sq' | 'en';
 
@@ -215,6 +216,14 @@ const BUILT_IN: Record<string, Record<Locale, { subject: string; body: string }>
     sq: { subject: 'Mesazh i ri cilësie: {title}', body: 'U dorëzua një ankesë, sugjerim ose falënderim i ri ({title}). Hapeni te Cilësia.' },
     en: { subject: 'New quality feedback: {title}', body: 'A new complaint, suggestion or compliment was submitted ({title}). Open it in Quality.' },
   },
+  subscription_invoice: {
+    sq: { subject: 'Faturë abonimi {title}', body: 'U lëshua fatura e abonimit {title} për {amount}. Gjendja: {reason} (ilustruese = vetëm për planifikim, nuk paguhet). Shihni Abonimi.' },
+    en: { subject: 'Subscription invoice {title}', body: 'Subscription invoice {title} for {amount} was issued. Status: {reason} (illustrative = for planning only, not payable). See Subscription.' },
+  },
+  subscription_status: {
+    sq: { subject: 'Ndryshim në abonim: {title}', body: 'Gjendja e abonimit ndryshoi ({title}). Afati shtesë: {reason} ditë. Të dhënat e shkollës mbeten të qasshme; modulet shtesë mund të çaktivizohen. Shihni Abonimi.' },
+    en: { subject: 'Subscription update: {title}', body: 'The subscription status changed ({title}). Grace period: {reason} days. School records stay available; add-on modules may be switched off. See Subscription.' },
+  },
   morning_report: {
     sq: { subject: 'Raporti i mëngjesit, {title}', body: 'Orë mësimi sot / regjistrime të reja dje / gjëra për të parë: {reason}. Shumat dhe emrat i gjeni pasi të hyni në platformë, te Raporti i mëngjesit.' },
     en: { subject: 'Morning report, {title}', body: 'Classes today / new enrollments yesterday / items to review: {reason}. Amounts and names are in the Morning report after you sign in.' },
@@ -239,7 +248,7 @@ const EVENT_MAP: Record<string, string> = {
   hr_reminder: 'hr_reminder', hr_case_update: 'hr_case_update', teaching_reminder: 'teaching_reminder',
   lead_assigned: 'lead_assigned', lead_task_due: 'lead_task_due', enrollment_confirmed: 'enrollment_confirmed', application_review: 'application_review', certificate_expiring: 'certificate_expiring', inventory_alerts: 'inventory_alerts',
   task_assigned: 'task_assigned', task_comment: 'task_comment', task_overdue: 'task_overdue', tasks_weekly_report: 'tasks_weekly_report',
-  morning_report: 'morning_report', survey_open: 'survey_open', feedback_update: 'feedback_update', feedback_received: 'feedback_received',
+  morning_report: 'morning_report', subscription_invoice: 'subscription_invoice', subscription_status: 'subscription_status', survey_open: 'survey_open', feedback_update: 'feedback_update', feedback_received: 'feedback_received',
   leave_requested: 'leave_requested', leave_decided: 'leave_decided', substitution_offer: 'substitution_offer', substitute_assigned: 'substitute_assigned',
 };
 
@@ -493,6 +502,8 @@ async function fanOut(db: Db, orgId: string, eventType: string, key: string, pay
       : await managerRecipients(db, ctx?.campus_id ?? null);
   const tz = ctx?.timezone ?? 'Europe/Belgrade';
   const at = (payload.at as string | undefined) ?? (['session_missed', 'substitute_assigned', 'teaching_reminder'].includes(eventType) ? ctx?.starts_at?.toISOString() : undefined) ?? now.toISOString();
+  // WhatsApp is an add-on module (requirement 49): without it the message is kept as suppressed, never sent.
+  const whatsappOn = rule.channels.includes('whatsapp') ? await moduleEnabled(db, 'whatsapp') : true;
   for (const r of recipients) {
     const tpl = await templateFor(db, eventType, r.locale);
     const values: Record<string, string> = {
@@ -506,7 +517,9 @@ async function fanOut(db: Db, orgId: string, eventType: string, key: string, pay
     const body = renderTemplate(tpl.body, values);
     for (const channel of CHANNELS) {
       if (!rule.channels.includes(channel)) continue;
-      const { address, reason } = channelBlock(r, channel);
+      const block = channelBlock(r, channel);
+      const address = block.address;
+      const reason = block.reason ?? (channel === 'whatsapp' && !whatsappOn ? 'module_disabled' : null);
       await db.query(
         `INSERT INTO notifications (org_id, recipient_user_id, student_id, channel, event_type, event_key, locale, subject, body,
                                     status, suppressed_reason, address, urgency, escalate_after_minutes, simulated, created_at)

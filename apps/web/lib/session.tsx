@@ -14,6 +14,8 @@ interface SessionValue {
   setOrg: (id: string) => void;
   t: (k: MessageKey) => string;
   can: (p: Permission) => boolean;
+  /** Optional module switched on by the school's subscription (requirement 49). */
+  hasModule: (m: string) => boolean;
   refresh: () => Promise<void>;
   logout: () => Promise<void>;
 }
@@ -48,6 +50,7 @@ export function SessionProvider({ children }: { children: ReactNode }) {
   useEffect(() => { void refresh(); }, [refresh]);
 
   const roles = useMemo(() => me?.memberships.find((m) => m.orgId === orgId)?.roles ?? [], [me, orgId]);
+  const modules = useMemo(() => me?.memberships.find((m) => m.orgId === orgId)?.modules ?? [], [me, orgId]);
 
   const value: SessionValue = {
     me, loading, orgId, roles, locale,
@@ -55,6 +58,7 @@ export function SessionProvider({ children }: { children: ReactNode }) {
     setOrg: (id) => { storage.orgId = id; setOrgId(id); },
     t: (k) => translate(locale, k),
     can: (p) => can(roles, p),
+    hasModule: (m) => modules.includes(m),
     refresh,
     logout: async () => {
       await api("/v1/auth/logout", { body: {} }).catch(() => undefined);

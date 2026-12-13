@@ -9,7 +9,7 @@
  * record is approved except Vesa's last class, which stays pending.
  */
 import pg from 'pg';
-import { END_OF_COURSE_QUESTIONS, grossEarningCents } from '@edu/shared';
+import { END_OF_COURSE_QUESTIONS, enabledModules, grossEarningCents, periodEnd } from '@edu/shared';
 import type { SeedIds } from './seed';
 import type { Db } from './db';
 import { ensureLeaveTypes } from './services/hr';
@@ -305,6 +305,29 @@ export async function seedHistory(adminUrl: string, ids: SeedIds, today = new Da
         }
       }
     }
+    // DEMO subscription (49): the second school is a paying-style customer on Professional with illustrative invoices
+    // (pricing not approved) and an open request to move to Business with WhatsApp. Scantech stays a pilot.
+    {
+      const monthStart = `${iso(today).slice(0, 7)}-01`;
+      const prevStart = iso(first);
+      const pe = (start: string) => periodEnd(start, 'monthly');
+      await client.query(
+        `UPDATE subscriptions SET plan_code = 'professional', status = 'active', addons = '{}', enabled_modules = $2, price_cents = 14900, addon_prices = '{}',
+           illustrative = true, current_period_start = $3, current_period_end = $4, processed_on = $5 WHERE org_id = $1`,
+        [ids.orgB, enabledModules('active', ['payroll', 'analytics'], []), monthStart, pe(monthStart), iso(today)]);
+      for (const [n, start] of [[1, prevStart], [2, monthStart]] as const) {
+        await client.query(
+          `INSERT INTO subscription_invoices (org_id, number, period_start, period_end, issued_on, due_on, lines, total_cents, status, created_at)
+           VALUES ($1, $2, $3, $4, $3, $3::date + 14, $5, 14900, 'illustrative', now())`,
+          [ids.orgB, `SUB-ADD-0000${n}`, start, pe(start), JSON.stringify([{ description: 'Professional (monthly)', amountCents: 14900 }])]);
+      }
+      await client.query(`INSERT INTO org_counters (org_id, key, value) VALUES ($1, 'subscription_invoice', 2)`, [ids.orgB]);
+      await client.query(
+        `INSERT INTO subscription_change_requests (org_id, plan_code, interval, addons, note, requested_by, created_at)
+         VALUES ($1, 'business', 'monthly', '{}', 'DEMO: duam WhatsApp dhe asistentin për prindërit.', $2, now())`,
+        [ids.orgB, ids.users.adminB]);
+    }
+
     // DEMO attendance for last month's held classes, so branch analytics (48) and dashboards show a realistic rate.
     // Deterministic: roughly 1 in 10 absent and 1 in 10 late.
     await client.query(

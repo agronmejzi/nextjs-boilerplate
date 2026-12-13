@@ -10,6 +10,9 @@ export interface Membership {
   orgName: string;
   orgSlug: string;
   roles: Role[];
+  /** Optional modules switched on by the subscription (requirement 49). */
+  modules?: string[];
+  subscriptionStatus?: string | null;
 }
 
 export interface Me {

@@ -1,3 +1,4 @@
+import { assertWithinLimit } from './billing';
 import type {
   CreateGuardianLinkInput,
   CreateStudentInput,
@@ -48,6 +49,7 @@ export async function createStudent(
   db: Db,
   p: Principal,
   input: CreateStudentInput,
+  now: Date = new Date(),
 ): Promise<{ student: StudentSummary } | { duplicates: DuplicateCandidate[] }> {
   const campus = await maybeOne(db, 'SELECT id FROM campuses WHERE id = $1', [input.campusId]);
   if (!campus) throw notFound('Campus');
@@ -55,6 +57,8 @@ export async function createStudent(
     const duplicates = await findDuplicates(db, input);
     if (duplicates.length) return { duplicates };
   }
+  // Plan limit (requirement 49): pilot schools are not limited.
+  await assertWithinLimit(db, 'students', now);
   const org = await one<{ code: string }>(db, 'SELECT code FROM organizations WHERE id = $1', [p.orgId]);
   const n = await nextCounter(db, p.orgId, 'student');
   const studentNumber = `${org.code}-${String(n).padStart(5, '0')}`;

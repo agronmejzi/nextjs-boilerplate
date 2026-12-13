@@ -432,3 +432,24 @@ includedMinutes?, overtimeRateCents?, shareBasisPoints?, revenueBasis, lateCance
 Bases: `per_60_min`, `per_45_min`, `per_session`, `per_eligible_student` (valued at approval) and `per_day`,
 `per_month`, `base_plus_overtime`, `revenue_share`, `per_completed_course` (valued per month; start on the 1st,
 else `400 period_basis_month_start`). Statements gain `periodLines[]` (`kind: period | late_cancellation`).
+
+
+### Subscriptions (49)
+
+| Method | Path | Notes |
+|---|---|---|
+| GET | /v1/subscription | School view: subscription, plan, usage, invoices, requests, catalog (subscription.manage) |
+| POST | /v1/subscription/requests | `{ planCode, interval, addons[], note? }`; one open request at a time |
+| POST | /v1/subscription/requests/:id/withdraw | |
+| GET | /v1/platform/billing/catalog | Plans and add-ons with pricing status (platform owner) |
+| POST / PATCH | /v1/platform/billing/plans, /plans/:code | Price edits reset approval |
+| PATCH | /v1/platform/billing/addons/:code | |
+| POST | /v1/platform/billing/plans/:code/approve-pricing, /addons/:code/approve-pricing | `{ confirm: "APPROVE PRICING", note? }` |
+| GET | /v1/platform/billing/subscriptions | One row per school |
+| GET | /v1/platform/organizations/:id/subscription | Detail with events |
+| POST | /v1/platform/organizations/:id/subscription/change | `{ planCode, interval, addons, when: now|period_end, graceDays?, requestId? }` -> `{ scheduled }` |
+| POST | .../subscription/extend-trial, .../subscription/cancel, .../subscription/process | |
+| POST | /v1/platform/organizations/:id/invoices/:invoiceId/payment, .../void | Sandbox payment `{ reference }`; illustrative invoices refuse payment |
+| POST | /v1/platform/organizations/:id/subscription-requests/:requestId/decline | `{ reason }` |
+
+Gated paths return 403 `module_not_enabled` (`/v1/assistant`, `/v1/pay-periods|pay-adjustments|pay-disbursements`, `/v1/analytics`, and future `/v1/transport`, `/v1/careers`, `/v1/site`). Limits return 409 `plan_limit`. `/v1/me` memberships carry `modules` and `subscriptionStatus`. Events `subscription_invoice`, `subscription_status` (school administrators).

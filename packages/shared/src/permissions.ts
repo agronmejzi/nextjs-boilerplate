@@ -80,6 +80,8 @@ export const PERMISSIONS = [
   'quality.participate',
   /** Surveys, results, complaint handling, actions and branch trends (requirement 44). */
   'quality.manage',
+  /** The school's own subscription: plan, modules, usage, invoices and change requests (requirement 49). Administrators only. */
+  'subscription.manage',
 ] as const;
 export type Permission = (typeof PERMISSIONS)[number];
 

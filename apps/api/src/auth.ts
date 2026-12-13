@@ -1,7 +1,7 @@
 import { randomBytes, scrypt as scryptCb, timingSafeEqual, createHash } from 'node:crypto';
 import { promisify } from 'node:util';
 import type { FastifyRequest } from 'fastify';
-import { can, type Permission, type Role } from '@edu/shared';
+import { can, moduleForPath, type Permission, type Role } from '@edu/shared';
 import type { Database, Db, TenantContext } from './db';
 import { ApiError, forbidden } from './errors';
 import type { Clock } from './clock';
@@ -133,6 +133,12 @@ export async function authenticate(req: FastifyRequest, database: Database, cloc
       }
     }
     await db.query("SELECT set_config('app.org_id', $1, true)", [chosen.org_id]);
+    // Optional modules (requirement 49): the subscription decides, checked on the server for every gated path.
+    const module = moduleForPath(req.url);
+    if (module) {
+      const on = await db.query(`SELECT 1 FROM subscriptions WHERE $1 = ANY(enabled_modules)`, [module]);
+      if (!on.rowCount) throw new ApiError(403, 'module_not_enabled', 'This module is not part of the school\'s subscription', { module });
+    }
     if (supportGrantId) {
       // Every request made under a support grant is recorded in the school's own audit log.
       await db.query(

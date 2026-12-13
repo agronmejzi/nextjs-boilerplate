@@ -6,6 +6,7 @@
 import pg from 'pg';
 import { hashPassword } from './auth';
 import { encryptSecret } from './mfa';
+import { ensureCatalog, startPilot } from './services/billing';
 
 export const DEMO_PASSWORD = 'Demo1234!';
 /** Synthetic TOTP secret of the demo platform owner (add it to any authenticator app). Never use in production. */
@@ -35,7 +36,7 @@ export interface SeedIds {
 }
 
 const TABLES = [
-  'morning_reports', 'feedback_events', 'feedback_items', 'survey_responses', 'survey_recipients', 'surveys', 'task_weekly_reports', 'task_files', 'task_comments', 'tasks', 'objectives', 'stock_movements', 'stock_items', 'asset_loans', 'asset_events', 'assets', 'certificates', 'certificate_templates', 'support_notes', 'support_corrections', 'support_flags', 'cohort_proposals', 'waitlist_entries', 'schedule_drafts', 'application_events', 'application_documents', 'enrollment_applications', 'contract_templates', 'lead_provider_events', 'lead_source_accounts', 'campaign_costs', 'lead_tasks', 'lead_activities', 'leads', 'group_costs', 'overhead_costs', 'teaching_explanations', 'missed_class_reviews', 'hr_case_attachments', 'hr_case_events', 'hr_cases', 'hr_reminders', 'staff_overtime_decisions', 'staff_shift_events',
+  'subscription_events', 'subscription_change_requests', 'subscription_invoices', 'subscriptions', 'billing_plans', 'billing_addons', 'morning_reports', 'feedback_events', 'feedback_items', 'survey_responses', 'survey_recipients', 'surveys', 'task_weekly_reports', 'task_files', 'task_comments', 'tasks', 'objectives', 'stock_movements', 'stock_items', 'asset_loans', 'asset_events', 'assets', 'certificates', 'certificate_templates', 'support_notes', 'support_corrections', 'support_flags', 'cohort_proposals', 'waitlist_entries', 'schedule_drafts', 'application_events', 'application_documents', 'enrollment_applications', 'contract_templates', 'lead_provider_events', 'lead_source_accounts', 'campaign_costs', 'lead_tasks', 'lead_activities', 'leads', 'group_costs', 'overhead_costs', 'teaching_explanations', 'missed_class_reviews', 'hr_case_attachments', 'hr_case_events', 'hr_cases', 'hr_reminders', 'staff_overtime_decisions', 'staff_shift_events',
   'substitutions', 'leave_delegations', 'leave_ledger', 'leave_documents', 'leave_request_events', 'leave_requests', 'leave_types',
   'teacher_qualifications', 'staff_records', 'staff_profiles',
   'pay_correction_requests', 'pay_disbursements', 'pay_adjustments', 'pay_statements', 'pay_periods',
@@ -187,6 +188,11 @@ export async function seed(adminUrl: string, opts: { truncate?: boolean } = {}):
          ($1, 'Diplomë', 'diploma', 'Diplomë', '{{student}} ka përfunduar programin {{program}} në {{school}}.', $4, NULL, $3, now(), now())`,
       [orgA, JSON.stringify([{ name: 'Blerta Hoxha', role: 'Drejtoreshë' }, { name: 'Arben Krasniqi', role: 'Mësues' }]), users.admin,
         JSON.stringify([{ name: 'Blerta Hoxha', role: 'Drejtoreshë' }])]);
+
+    // Subscriptions (49): illustrative catalog; both demo schools run as pilots (no invoices, every module on).
+    await ensureCatalog(client);
+    await startPilot(client, orgA, 'enterprise', ['branded_app', 'rfid'], new Date());
+    await startPilot(client, orgB, 'enterprise', ['branded_app', 'rfid'], new Date());
 
     await client.query('COMMIT');
     return {

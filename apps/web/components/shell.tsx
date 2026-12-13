@@ -7,13 +7,13 @@ import { LOCALES, type MessageKey, type Permission } from "@edu/shared";
 import { useSession } from "@/lib/session";
 import { Loading } from "./ui";
 
-const NAV: { href: string; label: MessageKey; perm: Permission }[] = [
+const NAV: { href: string; label: MessageKey; perm: Permission; module?: string }[] = [
   { href: "/app/dashboard", label: "nav.dashboard", perm: "dashboard.read" },
   { href: "/app/morning-report", label: "nav.morningReport", perm: "dashboard.read" },
-  { href: "/app/analytics", label: "nav.analytics", perm: "dashboard.read" },
+  { href: "/app/analytics", label: "nav.analytics", perm: "dashboard.read", module: "analytics" },
   { href: "/app/morning-report", label: "nav.morningReport", perm: "finance.read" },
-  { href: "/app/assistant", label: "nav.assistant", perm: "assistant.use" },
-  { href: "/app/assistant", label: "nav.assistant", perm: "leave.request" },
+  { href: "/app/assistant", label: "nav.assistant", perm: "assistant.use", module: "ai_assistant" },
+  { href: "/app/assistant", label: "nav.assistant", perm: "leave.request", module: "ai_assistant" },
   { href: "/app/students", label: "nav.students", perm: "students.read" },
   { href: "/app/schedule", label: "nav.schedule", perm: "schedule.write" },
   { href: "/app/schedule-generator", label: "nav.generator", perm: "schedule.write" },
@@ -27,7 +27,7 @@ const NAV: { href: string; label: MessageKey; perm: Permission }[] = [
   { href: "/app/learning", label: "nav.learning", perm: "learning.read_all" },
   { href: "/app/approvals", label: "nav.approvals", perm: "teaching.approve" },
   { href: "/app/exceptions", label: "nav.exceptions", perm: "teaching.approve" },
-  { href: "/app/payroll", label: "nav.payroll", perm: "compensation.read_all" },
+  { href: "/app/payroll", label: "nav.payroll", perm: "compensation.read_all", module: "payroll" },
   { href: "/app/my-work", label: "nav.myWork", perm: "leave.request" },
   { href: "/app/leave", label: "nav.leave", perm: "leave.request" },
   { href: "/app/hr", label: "nav.hr", perm: "hr.read" },
@@ -45,6 +45,7 @@ const NAV: { href: string; label: MessageKey; perm: Permission }[] = [
   { href: "/app/quality", label: "nav.quality", perm: "quality.manage" },
   { href: "/app/feedback", label: "nav.feedback", perm: "quality.participate" },
   { href: "/app/support", label: "nav.support", perm: "support.approve" },
+  { href: "/app/subscription", label: "nav.subscription", perm: "subscription.manage" },
   { href: "/app/campus", label: "nav.campus", perm: "campus.attendance" },
   { href: "/app/notifications", label: "nav.notifyCenter", perm: "notifications.read_all" },
   { href: "/app/announcements", label: "nav.announcements", perm: "announcements.write" },
@@ -65,7 +66,7 @@ export function LocaleSwitch() {
 }
 
 export function AppShell({ children }: { children: ReactNode }) {
-  const { me, loading, t, can, roles, orgId, setOrg, logout } = useSession();
+  const { me, loading, t, can, hasModule, roles, orgId, setOrg, logout } = useSession();
   const path = usePathname();
   if (loading) return <div className="p-6"><Loading /></div>;
   if (!me) {
@@ -73,13 +74,15 @@ export function AppShell({ children }: { children: ReactNode }) {
     return null;
   }
   const items = [
-    ...NAV.filter((n, i) => can(n.perm) && NAV.findIndex((x) => x.href === n.href && can(x.perm)) === i)
+    ...NAV.filter((n, i) => can(n.perm) && (!n.module || hasModule(n.module)) && NAV.findIndex((x) => x.href === n.href && can(x.perm)) === i)
       // Students share the linked-timeline permission but have no children of their own.
       .filter((n) => n.href !== "/app/guardian" || roles.includes("guardian")),
     ...(me.memberships.length ? [{ href: "/app/inbox", label: "nav.inbox" as MessageKey }] : []),
-    ...(me.isPlatformAdmin ? [{ href: "/app/platform", label: "nav.platform" as MessageKey }] : []),
+    ...(me.isPlatformAdmin ? [{ href: "/app/platform", label: "nav.platform" as MessageKey }, { href: "/app/platform/billing", label: "nav.platformBilling" as MessageKey }] : []),
     { href: "/app/security", label: "nav.security" as MessageKey },
   ];
+  // The most specific matching item is the current page ("/app/platform/billing" over "/app/platform").
+  const isActive = (href: string) => path === href || (path.startsWith(`${href}/`) && !items.some((x) => x.href !== href && x.href.startsWith(`${href}/`) && (path === x.href || path.startsWith(`${x.href}/`))));
   return (
     <div className="min-h-screen">
       <header className="border-b border-slate-200 bg-white">
@@ -103,8 +106,8 @@ export function AppShell({ children }: { children: ReactNode }) {
         </div>
         <nav aria-label="Main" className="mx-auto flex max-w-6xl gap-1 overflow-x-auto px-4 lg:flex-wrap lg:overflow-visible">
           {items.map((n) => (
-            <Link key={n.href} href={n.href} aria-current={(path === n.href || path.startsWith(`${n.href}/`)) ? "page" : undefined}
-              className={`whitespace-nowrap border-b-2 px-3 py-2 text-sm ${(path === n.href || path.startsWith(`${n.href}/`)) ? "border-blue-700 font-semibold text-blue-800" : "border-transparent text-slate-700 hover:text-slate-900"}`}>
+            <Link key={n.href} href={n.href} aria-current={isActive(n.href) ? "page" : undefined}
+              className={`whitespace-nowrap border-b-2 px-3 py-2 text-sm ${isActive(n.href) ? "border-blue-700 font-semibold text-blue-800" : "border-transparent text-slate-700 hover:text-slate-900"}`}>
               {t(n.label)}
             </Link>
           ))}

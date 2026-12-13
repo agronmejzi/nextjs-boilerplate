@@ -366,3 +366,17 @@ shared costs are split by classes held and any part with no classes is reported 
 in each campus they study in, and once in the school total, with the overlap shown. Money columns need finance.read; a
 manager with dashboard.read sees the operational comparison only. Rejected: a materialised analytics table (stale data
 and a second truth for the pilot's volume).
+
+**D-047 Subscriptions: illustrative until approved, entitlements stored, core never switched off.** The spec's example
+prices seed the catalog with `pricing_status = illustrative`. Invoices issued from an illustrative price are
+`illustrative`: visible for planning, never payable, never make a school past due. Only the platform owner's typed
+approval ("APPROVE PRICING", audited in the platform log) makes a price commercial, and editing an approved price
+resets it. Subscriptions snapshot prices when a plan is chosen. Enabled modules are stored on the subscription and
+recomputed on every state change, so each gated request is one indexed lookup in `authenticate`. Trials include every
+module; restricted (unpaid past grace) and cancelled subscriptions lose add-on modules only, never the core or the
+school's records. Billing days are UTC dates; upgrades are prorated by whole days left (rounded down, in the school's
+favour); downgrades wait for the period end. Payments are recorded manually by the owner (sandbox); there is no card
+provider. The catalog is platform data guarded by a trigger (owner staff only; system may only add missing rows);
+subscription rows are tenant data reached by the owner only through the school's tenant context after an owner check.
+The demo pilot schools are `pilot` (no invoices); `pnpm db:reset` turns the second demo school into an active
+Professional customer with illustrative invoices and an open request.

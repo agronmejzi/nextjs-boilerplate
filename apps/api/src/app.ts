@@ -45,6 +45,7 @@ import { registerTaskRoutes } from './routes/tasks';
 import { registerQualityRoutes } from './routes/quality';
 import { registerMorningReportRoutes } from './routes/morning-report';
 import { registerAnalyticsRoutes } from './routes/analytics';
+import { registerBillingRoutes } from './routes/billing';
 import { redeemInvitation } from './services/invitations';
 import { decryptSecret, encryptSecret, newTotpSecret, otpauthUrl, verifyTotp } from './mfa';
 import * as calendar from './services/calendar';
@@ -918,6 +919,7 @@ export async function buildApp(opts: AppOptions): Promise<FastifyInstance> {
   registerQualityRoutes(app, { database, clock, today });
   registerMorningReportRoutes(app, { database, clock, today });
   registerAnalyticsRoutes(app, { database, clock, today });
+  registerBillingRoutes(app, { database, clock });
   registerCertificateRoutes(app, { database, clock, today, secret: process.env.CERTIFICATE_SECRET ?? `certificates:${fileLinkSecret}` });
 
   return app;
@@ -933,5 +935,7 @@ async function loadMe(db: import('./db').Db, userId: string): Promise<S.Me> {
     [userId],
   );
   const pa = await maybeOne(db, `SELECT is_platform_admin() AS ok`);
-  return { userId: u.id, email: u.email, fullName: u.full_name, locale: u.locale, memberships: ms, isPlatformAdmin: !!pa?.ok };
+  const mods = new Map((await many(db, `SELECT * FROM my_org_modules()`)).map((r) => [r.org_id as string, r]));
+  const memberships = ms.map((m) => ({ ...m, modules: (mods.get(m.orgId)?.modules as string[] | undefined) ?? [], subscriptionStatus: (mods.get(m.orgId)?.status as string | undefined) ?? null }));
+  return { userId: u.id, email: u.email, fullName: u.full_name, locale: u.locale, memberships, isPlatformAdmin: !!pa?.ok };
 }
