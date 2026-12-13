@@ -11,11 +11,13 @@
 import {
   allocateProportional, breakEvenStudents, profitability, recognizedCents,
   type CourseProfitRow,
+  toCsv,
 } from '@edu/shared';
 import { many, maybeOne, one, type Db } from '../db';
 import { notFound } from '../errors';
 import type { Principal } from '../auth';
 import { audit } from './audit';
+import { renderXlsx, type Cell } from '../docs/xlsx';
 
 const monthEnd = (ym: string) => {
   const [y, m] = ym.split('-').map(Number) as [number, number];
@@ -210,4 +212,33 @@ export async function setRoomCost(db: Db, p: Principal, roomId: string, hourlyCo
   if (!r) throw notFound('Room');
   await audit(db, p.orgId, p.userId, 'cost.room_rate_set', 'room', roomId, { hourlyCostCents });
   return { id: roomId, hourlyCostCents };
+}
+
+// ------------------------------------------------------------------ export (CSV and Excel)
+type Report = Awaited<ReturnType<typeof courseProfitability>>;
+const money = (c: number | null) => (c == null ? null : Math.round(c) / 100);
+const margin = (b: number | null) => (b == null ? null : b / 100);
+
+function groupRows(r: Report): Cell[][] {
+  const c = r.currency;
+  const head = ['Program', 'Group', 'Campus', 'Students', 'Capacity', 'Classes held', 'Hours held', `Billed (${c})`, `Earned (${c})`, `Collected (${c})`, `Receivable (${c})`,
+    `Teaching (${c})`, `Rooms (${c})`, `Materials (${c})`, `Overhead (${c})`, `Total cost (${c})`, `Estimated profit (${c})`, 'Margin %', `Cost per student (${c})`, 'Break-even students', 'Unapproved classes'];
+  return [head, ...r.groups.map((g) => [g.programName, g.groupName, g.campusName, g.students, g.capacity, g.classesHeld, g.heldHours, money(g.billedCents), money(g.earnedCents),
+    money(g.collectedCents), money(g.receivableCents), money(g.teachingCents), money(g.roomCents), money(g.materialCents), money(g.overheadCents), money(g.totalCostCents),
+    money(g.estimatedProfitCents), margin(g.marginBasisPoints), money(g.costPerStudentCents), g.breakEvenStudents, g.unapprovedClasses])];
+}
+
+export function profitabilityCsv(r: Report) {
+  return toCsv(groupRows(r) as (string | number | null)[][]);
+}
+
+export function profitabilityXlsx(r: Report) {
+  const c = r.currency;
+  const branches: Cell[][] = [['Campus', 'Groups', 'Students', `Earned (${c})`, `Collected (${c})`, `Total cost (${c})`, `Estimated profit (${c})`, 'Margin %'],
+    ...r.campuses.map((b) => [b.campusName, b.groups, b.students, money(b.earnedCents), money(b.collectedCents), money(b.totalCostCents), money(b.estimatedProfitCents), margin(b.marginBasisPoints)]),
+    ['Total', r.groups.length, r.totals.students, money(r.totals.earnedCents), money(r.totals.collectedCents), money(r.totals.totalCostCents), money(r.totals.estimatedProfitCents), margin(r.totals.marginBasisPoints)]];
+  const notes: Cell[][] = [['Basis', 'Accrual: profit = earned income - costs; receivable = earned - collected'], ['Period', `${r.period.from} - ${r.period.to}`],
+    ['Overhead not allocated to any group', money(r.unallocatedOverheadCents)], ['Invoices not linked to a group', r.unlinkedInvoices], [`Their billed amount (${c})`, money(r.unlinkedBilledCents)],
+    ['Invoices in another currency (not included)', r.otherCurrencyInvoices], ['Teaching cost of unapproved classes is not included', r.groups.reduce((a, g) => a + g.unapprovedClasses, 0)]];
+  return renderXlsx([{ name: 'Groups', rows: groupRows(r) }, { name: 'Branches', rows: branches }, { name: 'Notes', rows: notes }]);
 }

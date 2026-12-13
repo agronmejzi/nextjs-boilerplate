@@ -29,8 +29,8 @@ Mobile: type-checked; last Android bundle check was in phase 1.
 Backup: `/mnt/project-files/code/edu-platform-phase1.bundle` (`git clone <bundle> edu-platform`).
 
 **Next runnable tasks (in order):**
-1. Phase 4 is complete (34-39, 42-44). Phase 5 is complete (40, 41 sandbox wallet, 45-50); next: small leftovers (mobile session verification, profitability export) and the partial rows 01-18 and 25 in the matrix.
-   Phase 3 small leftovers: mobile Today screen sending verification (19); profitability export (24).
+1. Phase 4 is complete (34-39, 42-44). Phase 5 is complete (40, 41 sandbox wallet, 45-50); next: small leftovers (mobile session verification) and the partial rows 01-18 and 25 in the matrix.
+   Phase 3 small leftovers: mobile Today screen sending verification (19).
    Then the 01/07/11 leftovers below.
 2. Requirement 01 leftovers: siblings view, document deletion/retention, an S3-compatible storage driver.
 3. Requirement 07 leftovers: edit an assessment after creation, certificate issuing, timed exams.

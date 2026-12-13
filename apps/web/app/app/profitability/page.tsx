@@ -2,7 +2,7 @@
 
 import { useState, type FormEvent } from "react";
 import type { CourseProfitRow } from "@edu/shared";
-import { api } from "@/lib/api";
+import { api, download } from "@/lib/api";
 import { useApi, useSession } from "@/lib/session";
 import { Badge, Button, Card, ErrorBox, Field, Input, Loading, Money, PageTitle, Select, Table } from "@/components/ui";
 
@@ -34,6 +34,7 @@ export default function ProfitabilityPage() {
   const costs = useApi<Costs>(`/v1/profitability/costs?from=${from}&to=${to}`);
   const reload = () => { report.reload(); costs.reload(); };
   const r = report.data;
+  const [exportError, setExportError] = useState<string | null>(null);
   const cur = r?.currency ?? "EUR";
   const margin = (bp: number | null) => (bp == null ? <span title={t("prof.marginUndefinedHint")}>{t("prof.undefined")}</span> : `${(bp / 100).toFixed(1)}%`);
   return (
@@ -43,7 +44,10 @@ export default function ProfitabilityPage() {
         <Input type="month" aria-label={t("excp.from")} value={from} onChange={(e) => setFrom(e.target.value)} />
         <Input type="month" aria-label={t("excp.to")} value={to} onChange={(e) => setTo(e.target.value)} />
         <Badge tone="blue">{t("prof.basis")}</Badge>
+        <Button variant="secondary" onClick={() => void download(`/v1/profitability.xlsx?from=${from}&to=${to}`, `profitability-${from}-${to}.xlsx`).catch((e: Error) => setExportError(e.message))}>{t("an.excel")}</Button>
+        <Button variant="secondary" onClick={() => void download(`/v1/profitability.csv?from=${from}&to=${to}`, `profitability-${from}-${to}.csv`).catch((e: Error) => setExportError(e.message))}>CSV</Button>
       </div>
+      {exportError && <ErrorBox message={exportError} />}
       {report.loading && !r && <Loading />}
       {report.error && <ErrorBox message={report.error} onRetry={reload} />}
       {r && (

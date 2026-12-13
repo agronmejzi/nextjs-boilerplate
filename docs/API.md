@@ -546,3 +546,4 @@ Employer-only accounts get 403 `employer_scope` on every other path. Events `car
 | POST | /v1/public/demo-requests | `DemoRequestInput` (consent required, honeypot) -> 202 |
 | GET | /v1/platform/demo-requests; POST /:id/status | Platform owner only |
 
+Profitability export (24): `GET /v1/profitability.csv?from=&to=` and `GET /v1/profitability.xlsx?from=&to=` (finance.read + compensation.read_all), same figures as `/v1/profitability`.

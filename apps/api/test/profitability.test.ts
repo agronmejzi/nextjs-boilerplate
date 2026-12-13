@@ -46,6 +46,13 @@ describe('course profitability', () => {
     expect((await teacher.post(`/v1/groups/${ids.groupPython}/costs`, { kind: 'other', amountCents: 100, incurredOn: '2027-01-12', note: 'nope' })).status).toBe(403);
 
     const r = (await finance.get('/v1/profitability?from=2027-01&to=2027-01')).body;
+    // Export: CSV with one row per group, Excel workbook; same permissions as the report.
+    expect((await manager.get('/v1/profitability.csv?from=2027-01&to=2027-01')).status).toBe(403);
+    const csv = await ctx.app.inject({ method: 'GET', url: '/v1/profitability.csv?from=2027-01&to=2027-01', headers: { authorization: `Bearer ${finance.token}` } });
+    expect(csv.headers['content-type']).toMatch(/text\/csv/);
+    expect(csv.payload.split('\n')[0]).toMatch(/^Program,Group,Campus,Students/);
+    const xlsx = await ctx.app.inject({ method: 'GET', url: '/v1/profitability.xlsx?from=2027-01&to=2027-01', headers: { authorization: `Bearer ${finance.token}` } });
+    expect(xlsx.rawPayload.subarray(0, 2).toString()).toBe('PK');
     expect(r.basis).toBe('accrual');
     expect(r.currency).toBe('EUR');
     const py = r.groups.find((g: any) => g.groupId === ids.groupPython);

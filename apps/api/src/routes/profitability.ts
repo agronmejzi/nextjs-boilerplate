@@ -38,6 +38,20 @@ export function registerProfitabilityRoutes(app: FastifyInstance, deps: Deps) {
     return tenant(p, (db) => pf.courseProfitability(db, from, to));
   });
 
+  app.get('/v1/profitability.csv', async (req, reply) => {
+    const p = await reader(req);
+    const { from, to } = range(req);
+    const r = await tenant(p, (db) => pf.courseProfitability(db, from, to));
+    return reply.header('content-type', 'text/csv; charset=utf-8').header('content-disposition', `attachment; filename="profitability-${from}-${to}.csv"`).send(pf.profitabilityCsv(r));
+  });
+  app.get('/v1/profitability.xlsx', async (req, reply) => {
+    const p = await reader(req);
+    const { from, to } = range(req);
+    const r = await tenant(p, (db) => pf.courseProfitability(db, from, to));
+    return reply.header('content-type', 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet')
+      .header('content-disposition', `attachment; filename="profitability-${from}-${to}.xlsx"`).send(pf.profitabilityXlsx(r));
+  });
+
   app.get('/v1/profitability/costs', async (req) => {
     const p = await reader(req);
     const { from, to } = range(req);
