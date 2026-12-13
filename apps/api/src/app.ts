@@ -36,6 +36,7 @@ import { registerProfitabilityRoutes } from './routes/profitability';
 import { registerHrCaseRoutes } from './routes/hr-cases';
 import { registerAdmissionsRoutes } from './routes/admissions';
 import { registerEnrollmentRoutes } from './routes/enrollment';
+import { registerScheduleGeneratorRoutes } from './routes/schedule-generator';
 import { redeemInvitation } from './services/invitations';
 import { decryptSecret, encryptSecret, newTotpSecret, otpauthUrl, verifyTotp } from './mfa';
 import * as calendar from './services/calendar';
@@ -115,6 +116,7 @@ export async function buildApp(opts: AppOptions): Promise<FastifyInstance> {
       return reply.status(429).send({ error: { code: 'rate_limited', message: 'Too many attempts. Try again shortly.' } });
     }
     req.log.error(err);
+    if (process.env.DEBUG_ERRORS) console.error(err);
     if (process.env.DEBUG_ERRORS) console.error(err);
     return reply.status(500).send({ error: { code: 'internal', message: 'Unexpected error' } });
   });
@@ -900,6 +902,7 @@ export async function buildApp(opts: AppOptions): Promise<FastifyInstance> {
   registerHrCaseRoutes(app, { database, clock, storage });
   registerAdmissionsRoutes(app, { database, clock, today, webhookSecret: opts.sandboxWebhookSecret });
   registerEnrollmentRoutes(app, { database, clock, today, storage });
+  registerScheduleGeneratorRoutes(app, { database, clock, today });
 
   return app;
 }

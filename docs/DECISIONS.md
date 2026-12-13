@@ -278,3 +278,16 @@ else can be linked to that new record); for an existing student the link stays p
 A possible existing student (same date of birth with the same name or contact) or a full group goes to review.
 The same student and course in another open or completed application, or an active enrollment in the course, is
 refused. Card payment is the sandbox provider only. Max 6 installments in the pilot.
+
+**D-038 Timetable generator is a draft, not a writer.** The solver lives in `@edu/shared` (pure TypeScript, no
+database) so it can be tested and benchmarked alone. It builds a weekly pattern (weekday + start time) on a
+30-minute grid: each class gets a domain of (teacher, room, start) options filtered by every hard rule, the most
+constrained class is placed first, conflicts are repaired by bounded backtracking with restarts, and a local
+search improves the soft score until a time budget (default 3 s, max 20 s) runs out. A class with no option is
+reported with the reasons that emptied its domain rather than forcing a broken placement. Existing classes in the
+period are busy blocks; groups that already have classes in the period are skipped (reported) so the generator
+never moves classes students already know about. The result is a draft that staff can edit; every edit is
+re-validated with the same validator, and publishing is refused while any hard rule is broken. Publishing creates
+ordinary class series, so attendance, payroll and notifications work unchanged. Teacher qualifications edited here
+replace the teacher's program list. The solver is a heuristic, not an optimal solver: fast and explainable over
+proven optimal.

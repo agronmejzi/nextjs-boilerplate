@@ -288,6 +288,23 @@ Staff (admissions.manage): `GET /v1/applications?status`, `GET /v1/applications/
 `POST /v1/applications/:id/reject { reason }`, `GET/POST /v1/contract-templates { title, body }` (publish needs students.write).
 Notification events `enrollment_confirmed` (account holder, in-app + email) and `application_review` (managers).
 
+## Schedule generator (requirement 36)
+
+All need `schedule.write`.
+
+| Method | Path | Purpose |
+|---|---|---|
+| GET | /v1/schedule/generator/resources | Settings, rooms (equipment), teachers (programs, availability, max minutes, avoided days), groups (sessions per week, minutes, equipment, preferred window, fixed teacher, has upcoming classes) |
+| PUT | /v1/schedule/generator/settings | `{ days[1-7], dayStart, dayEnd, travelMinutes }` |
+| PUT | /v1/rooms/:id/scheduling | `{ equipment[] }` |
+| PUT | /v1/teachers/:id/scheduling | `{ programIds[], availability { weekday: [{from,to}] }, maxWeeklyMinutes?, avoidWeekdays[] }` |
+| PUT | /v1/groups/:id/scheduling | `{ sessionsPerWeek, sessionMinutes, requiredEquipment[], preferredWindows[], teacherId? }` |
+| GET / POST | /v1/schedule/drafts | List / generate `{ name, effectiveFrom, effectiveTo, groupIds[], timeBudgetMs? }` |
+| GET | /v1/schedule/drafts/:id | Draft with placements, unscheduled (reasons), skipped groups, violations, score, names |
+| PUT | /v1/schedule/drafts/:id/placements/:index | `{ weekday, start, teacherId, roomId }` (re-validated) |
+| POST | /v1/schedule/drafts/:id/publish | Creates class series; `409 draft_has_violations` |
+| POST | /v1/schedule/drafts/:id/discard | Discards the draft |
+
 ## Pay bases (requirement 20)
 
 `POST /v1/compensation/rates` takes `{ teacherId, groupId?, basis, rateCents, effectiveFrom, breakPaid, rounding,

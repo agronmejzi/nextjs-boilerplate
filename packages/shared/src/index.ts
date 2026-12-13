@@ -17,3 +17,4 @@ export * from './verification';
 export * from './exceptions';
 export * from './admissions';
 export * from './enrollment';
+export * from './scheduler';

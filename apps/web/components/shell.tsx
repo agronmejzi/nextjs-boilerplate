@@ -13,6 +13,7 @@ const NAV: { href: string; label: MessageKey; perm: Permission }[] = [
   { href: "/app/assistant", label: "nav.assistant", perm: "leave.request" },
   { href: "/app/students", label: "nav.students", perm: "students.read" },
   { href: "/app/schedule", label: "nav.schedule", perm: "schedule.write" },
+  { href: "/app/schedule-generator", label: "nav.generator", perm: "schedule.write" },
   { href: "/app/verification", label: "nav.verification", perm: "schedule.write" },
   { href: "/app/teacher", label: "nav.teacher", perm: "sessions.operate_own" },
   { href: "/app/teacher-info", label: "nav.teacherInfo", perm: "sessions.operate_own" },
