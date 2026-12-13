@@ -16,6 +16,8 @@ const APPEND_ONLY = [
   'teaching_earnings',
   'teaching_session_events',
   'teaching_explanations',
+  'group_costs',
+  'overhead_costs',
   'timeline_events',
   'occurrence_changes',
   'campus_presence_events',

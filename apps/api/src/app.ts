@@ -32,6 +32,7 @@ import { registerHrRoutes } from './routes/hr';
 import { registerStaffAttendanceRoutes } from './routes/staff-attendance';
 import { registerVerificationRoutes } from './routes/verification';
 import { registerExceptionRoutes } from './routes/exceptions';
+import { registerProfitabilityRoutes } from './routes/profitability';
 import { registerHrCaseRoutes } from './routes/hr-cases';
 import { redeemInvitation } from './services/invitations';
 import { decryptSecret, encryptSecret, newTotpSecret, otpauthUrl, verifyTotp } from './mfa';
@@ -889,6 +890,7 @@ export async function buildApp(opts: AppOptions): Promise<FastifyInstance> {
   registerStaffAttendanceRoutes(app, { database, clock, today });
   registerVerificationRoutes(app, { database, clock });
   registerExceptionRoutes(app, { database, clock, today });
+  registerProfitabilityRoutes(app, { database, clock, today });
   registerHrCaseRoutes(app, { database, clock, storage });
 
   return app;

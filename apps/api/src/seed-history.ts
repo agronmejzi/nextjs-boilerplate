@@ -69,6 +69,37 @@ export async function seedHistory(adminUrl: string, ids: SeedIds, today = new Da
         }
       }
     }
+    // Course profitability demo (requirement 24): last month's Python group as a one-month course. Three of the
+    // seeded students are enrolled at the group fee, two have paid (one in part), plus room rates and cost entries.
+    const fee = Number((await client.query(`SELECT fee_cents FROM groups WHERE id = $1`, [ids.groupPython])).rows[0].fee_cents);
+    const students = (await client.query(`SELECT id FROM students WHERE org_id = $1 ORDER BY student_number LIMIT 3`, [ids.orgA])).rows;
+    for (const [i, st] of students.entries()) {
+      const enr = (await client.query(
+        `INSERT INTO enrollments (org_id, student_id, group_id, status, start_date, end_date) VALUES ($1, $2, $3, 'completed', $4, $5) RETURNING id`,
+        [ids.orgA, st.id, ids.groupPython, iso(first), iso(last)])).rows[0].id;
+      const inv = (await client.query(
+        `INSERT INTO invoices (org_id, number, student_id, enrollment_id, description, issue_date, due_date, total_cents)
+         VALUES ($1, $2, $3, $4, 'Python Fillestar A (demo)', $5, $6, $7) RETURNING id`,
+        [ids.orgA, `DEMO-${String(i + 1).padStart(4, '0')}`, st.id, enr, iso(first), iso(last), fee])).rows[0].id;
+      await client.query(`INSERT INTO invoice_installments (org_id, invoice_id, seq, due_date, amount_cents) VALUES ($1, $2, 1, $3, $4)`, [ids.orgA, inv, iso(last), fee]);
+      const paid = i === 0 ? fee : i === 1 ? Math.round(fee / 2) : 0;
+      if (paid) {
+        const pay = (await client.query(
+          `INSERT INTO payments (org_id, student_id, kind, amount_cents, method, received_on, idempotency_key, recorded_by)
+           VALUES ($1, $2, 'payment', $3, 'bank_transfer', $4, $5, $6) RETURNING id`,
+          [ids.orgA, st.id, paid, iso(new Date(first.getTime() + 9 * 86_400_000)), `seed-pay-${inv}`, ids.users.finance])).rows[0].id;
+        await client.query(`INSERT INTO payment_allocations (org_id, payment_id, invoice_id, amount_cents) VALUES ($1, $2, $3, $4)`, [ids.orgA, pay, inv, paid]);
+      }
+    }
+    await client.query(`UPDATE rooms SET hourly_cost_cents = 600 WHERE id = $1`, [ids.roomA1]);
+    await client.query(`UPDATE rooms SET hourly_cost_cents = 400 WHERE id = $1`, [ids.roomA2]);
+    await client.query(
+      `INSERT INTO group_costs (org_id, group_id, kind, amount_cents, incurred_on, note, created_by, created_at) VALUES ($1, $2, 'material', 4500, $3, 'Arduino starter kits', $4, now())`,
+      [ids.orgA, ids.groupPython, iso(first), ids.users.finance]);
+    await client.query(
+      `INSERT INTO overhead_costs (org_id, month, campus_id, amount_cents, note, created_by, created_at) VALUES ($1, $2, NULL, 40000, 'Rent and utilities share (demo)', $3, now())`,
+      [ids.orgA, iso(first), ids.users.finance]);
+
     // Leave: 20 annual days for this year and next for every staff member with a profile, plus 3 carried days for the teachers.
     await ensureLeaveTypes(client as unknown as Db, ids.orgA);
     const annual = (await client.query(`SELECT id FROM leave_types WHERE org_id = $1 AND code = 'annual'`, [ids.orgA])).rows[0].id as string;

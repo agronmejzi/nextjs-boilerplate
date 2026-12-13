@@ -236,3 +236,13 @@ In `require` mode a failed check returns `409 verification_failed` (details: `re
 | POST | /v1/occurrences/:id/missed-review | `{ outcome: not_taught/excused/makeup_planned/taught_unrecorded, note }`, once | teaching.approve, not own class |
 
 Notification event `teaching_reminder` (staff, in-app) reaches the teacher once per class and kind.
+
+## Course profitability (requirement 24)
+
+| Method | Path | Purpose | Access |
+|---|---|---|---|
+| GET | /v1/profitability?from=YYYY-MM&to=YYYY-MM | Groups, branches, totals; `basis: "accrual"`; margins in basis points (null = undefined) | finance.read + compensation.read_all |
+| GET | /v1/profitability/costs?from&to | Cost entries in the period and room hourly costs | finance.read + compensation.read_all |
+| POST | /v1/groups/:id/costs | `{ kind: material/other, amountCents (signed), incurredOn, note }` | finance.write |
+| POST | /v1/overhead-costs | `{ month, campusId (null = school), amountCents (signed), note }` | finance.write |
+| PUT | /v1/rooms/:id/cost | `{ hourlyCostCents }` | finance.write |

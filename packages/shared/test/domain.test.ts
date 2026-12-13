@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import {
-  can, divRoundHalfUp, grossEarningCents, invoiceOutstanding, parseMoneyToCents, payableMinutes, profitability, replaySession,
+  allocateProportional, breakEvenStudents, can, recognizedCents, divRoundHalfUp, grossEarningCents, invoiceOutstanding, parseMoneyToCents, payableMinutes, profitability, replaySession,
 } from '../src';
 
 const at = (hhmm: string) => new Date(`2027-01-08T${hhmm}:00Z`);
@@ -65,5 +65,19 @@ describe('permissions', () => {
     expect(can(['teacher'], 'compensation.read_all')).toBe(false);
     expect(can(['finance'], 'compensation.read_all')).toBe(true);
     expect(can(['guardian'], 'students.read')).toBe(false);
+  });
+});
+
+describe('course profitability helpers (requirement 24)', () => {
+  it('allocates overhead exactly, earns fees as classes are held, and computes break-even', () => {
+    expect(allocateProportional(10000, [1, 1, 1])).toEqual([3334, 3333, 3333]);
+    expect(allocateProportional(10000, [3, 1]).reduce((a, b) => a + b, 0)).toBe(10000);
+    expect(allocateProportional(-500, [1, 1])).toEqual([-250, -250]);
+    expect(allocateProportional(1000, [0, 0])).toEqual([0, 0]);
+    expect(recognizedCents(30000, 4, 12)).toBe(10000);
+    expect(recognizedCents(30000, 0, 12)).toBe(0);
+    expect(recognizedCents(30000, 3, 0)).toBe(0);
+    expect(breakEvenStudents(95000, 20000)).toBe(5);
+    expect(breakEvenStudents(95000, 0)).toBeNull();
   });
 });

@@ -227,3 +227,15 @@ recorded) is a note; if a class was held without a record, pay is added as a doc
 Teachers get one in-app reminder per class and kind (not started, left open, explanation requested) and add
 explanations that are append-only. Teaching during the teacher's own approved leave is flagged as overlapping work
 but not blocked, because the leave may have been taken back informally; a person decides.
+
+**D-034 Course profitability basis.** The report is accrual-based and says so. An enrollment's invoice is earned
+evenly over the group's planned (not cancelled) classes from the enrollment start, as each class is held; a course
+with no planned classes earns nothing yet. Collections are payment allocations by received date (reversals are
+negative). Teaching cost is approved teaching pay by class date (unapproved records are counted and shown, not
+estimated). Room cost is booked hours of held classes times the room's hourly cost. Material and other costs are
+append-only entries per group; overhead is entered per month for the school or a campus and split by held hours
+with largest-remainder rounding, so the parts add up to the entry; overhead with no classes to carry it is shown
+as unallocated. Receivable follows the brief (earned - collected; negative = prepaid). Margin is undefined at zero
+revenue. Only invoices in the school currency are included; others are counted and left out (no conversion).
+The report needs `finance.read` and `compensation.read_all`, because a group's teaching cost can reveal one
+teacher's pay.
