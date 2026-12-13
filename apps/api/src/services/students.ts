@@ -13,6 +13,7 @@ import { conflict, forbidden, notFound } from '../errors';
 import type { Principal } from '../auth';
 import { audit, enqueue, nextCounter } from './audit';
 import { createEnrollmentInvoice } from './finance';
+import { inviteIfNoPassword } from './invitations';
 
 const studentCols = `s.id, s.student_number AS "studentNumber", s.first_name AS "firstName", s.last_name AS "lastName",
   to_char(s.date_of_birth, 'YYYY-MM-DD') AS "dateOfBirth", s.status, s.campus_id AS "campusId"`;
@@ -165,6 +166,8 @@ export async function verifyGuardian(db: Db, p: Principal, linkId: string, input
       method: input.method,
       note: input.note ?? null,
     });
+    // A guardian without an account password receives a single-use setup link (simulated email).
+    await inviteIfNoPassword(db, p.orgId, link.guardian_user_id, p.userId, now);
   }
   return getGuardianLink(db, linkId);
 }

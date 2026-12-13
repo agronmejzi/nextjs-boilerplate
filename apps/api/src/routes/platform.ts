@@ -8,6 +8,7 @@ import { many, maybeOne, type Database } from '../db';
 import { ApiError, conflict, forbidden, notFound } from '../errors';
 import { authenticate, authenticateUser, requirePermission, tenantOf } from '../auth';
 import { audit } from '../services/audit';
+import { inviteIfNoPassword } from '../services/invitations';
 
 const grantCols = `g.id, g.org_id AS "orgId", u.full_name AS "platformUserName", g.reason, g.requested_minutes AS "requestedMinutes",
   g.status, g.approved_at AS "approvedAt", g.expires_at AS "expiresAt", g.created_at AS "createdAt"`;
@@ -46,6 +47,11 @@ export function registerPlatformRoutes(app: FastifyInstance, deps: { database: D
         input.slug, input.name, input.code, input.campusName, input.timezone, input.adminEmail, input.adminName,
       ]);
       return r.id as string;
+    });
+    // The first administrator gets a password setup link, sent inside the new institution's tenant.
+    await database.withTenant({ orgId: id, userId: u.userId }, async (db) => {
+      const admin = await maybeOne(db, `SELECT user_id FROM memberships WHERE org_id = $1 AND role = 'org_admin' LIMIT 1`, [id]);
+      if (admin) await inviteIfNoPassword(db, id, admin.user_id, u.userId, clock.now());
     });
     return reply.status(201).send({ id });
   });

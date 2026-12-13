@@ -16,6 +16,11 @@ export const LoginInput = z.object({
 
 export const MfaCodeInput = z.object({ code: z.string().regex(/^\d{6}$/, 'Enter the 6-digit code') });
 
+export const SetPasswordInput = z.object({
+  token: z.string().min(20).max(200),
+  password: z.string().min(10, 'Use at least 10 characters').max(200),
+});
+
 export const StudentStatus = z.enum(['active', 'suspended', 'withdrawn', 'graduated']);
 
 export const CreateStudentInput = z.object({

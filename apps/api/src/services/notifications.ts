@@ -55,7 +55,20 @@ async function processItem(db: Db, outboxId: number): Promise<void> {
   const templateKey = item.event_type === 'payment.recorded' ? 'payment_recorded' : item.event_type;
   const template = TEXT[templateKey];
   const studentId = payload.studentId as string | undefined;
-  if (template && studentId) {
+  if (item.event_type === 'invitation') {
+    const u = await maybeOne(db, `SELECT u.full_name, u.locale, o.name AS org FROM users u, organizations o WHERE u.id = $1 AND o.id = $2`, [payload.userId, item.org_id]);
+    if (u) {
+      const sq = u.locale !== 'en';
+      await db.query(
+        `INSERT INTO notifications (org_id, recipient_user_id, channel, event_type, event_key, locale, subject, body, status)
+         VALUES ($1, $2, 'email', 'invitation', $3, $4, $5, $6, 'simulated_sent') ON CONFLICT DO NOTHING`,
+        [item.org_id, payload.userId, item.dedupe_key, sq ? 'sq' : 'en',
+          sq ? `Ftesë nga ${u.org}` : `Invitation from ${u.org}`,
+          sq ? `Përshëndetje ${u.full_name}. Vendosni fjalëkalimin tuaj këtu (vlen 72 orë, një herë): ${payload.url}`
+             : `Hello ${u.full_name}. Set your password here (valid 72 hours, single use): ${payload.url}`],
+      );
+    }
+  } else if (template && studentId) {
     const ctx = await maybeOne(
       db,
       `SELECT s.first_name AS child, g.name AS "group", r.name AS room, c.timezone
@@ -108,7 +121,7 @@ export async function drainOutbox(database: Database, limit = 200): Promise<numb
   return pending.length;
 }
 
-export async function listNotifications(db: Db, recipientUserId: string | null): Promise<NotificationView[]> {
+export async function listNotifications(db: Db, recipientUserId: string | null, viewerUserId: string): Promise<NotificationView[]> {
   const rows = await many(
     db,
     `SELECT n.id, u.full_name AS "recipientName", n.recipient_user_id AS "recipientUserId", n.channel, n.event_type AS "eventType",
@@ -118,7 +131,12 @@ export async function listNotifications(db: Db, recipientUserId: string | null):
      ORDER BY n.created_at DESC, n.channel LIMIT 300`,
     [recipientUserId],
   );
-  return rows.map((r) => ({ ...r, createdAt: r.createdAt.toISOString() }));
+  // Staff browsing all deliveries never see someone else's sign-in link.
+  return rows.map((r) => ({
+    ...r,
+    body: r.eventType === 'invitation' && r.recipientUserId !== viewerUserId ? r.body.replace(/https?:\/\/\S+/g, '[link hidden]') : r.body,
+    createdAt: r.createdAt.toISOString(),
+  }));
 }
 
 export async function studentTimeline(db: Db, studentId: string): Promise<TimelineEvent[]> {

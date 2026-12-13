@@ -25,6 +25,7 @@ import * as finance from './services/finance';
 import * as compensation from './services/compensation';
 import * as notifications from './services/notifications';
 import { registerPlatformRoutes } from './routes/platform';
+import { redeemInvitation } from './services/invitations';
 import { decryptSecret, encryptSecret, newTotpSecret, otpauthUrl, verifyTotp } from './mfa';
 import * as calendar from './services/calendar';
 
@@ -176,6 +177,12 @@ export async function buildApp(opts: AppOptions): Promise<FastifyInstance> {
       await db.query(`UPDATE auth_sessions SET revoked_at = $3 WHERE user_id = $1 AND id <> $2 AND revoked_at IS NULL`, [sr.userId, sr.sessionId, clock.now()]);
       return { ok: true };
     });
+  });
+
+  app.post('/v1/auth/set-password', { config: { rateLimit: { max: 10, timeWindow: '1 minute' } } }, async (req) => {
+    const input = parse(S.SetPasswordInput, req.body);
+    await database.withUser(null, (db) => redeemInvitation(db, input.token, input.password, clock.now()));
+    return { ok: true };
   });
 
   app.get('/v1/auth/sessions', async (req) => {
@@ -518,7 +525,7 @@ export async function buildApp(opts: AppOptions): Promise<FastifyInstance> {
   app.get('/v1/notifications', async (req) => {
     const p = await auth(req);
     const all = hasPermission(p, 'notifications.read_all') && (req.query as { scope?: string }).scope === 'all';
-    return tenant(p, (db) => notifications.listNotifications(db, all ? null : p.userId));
+    return tenant(p, (db) => notifications.listNotifications(db, all ? null : p.userId, p.userId));
   });
 
   app.get('/v1/audit', async (req) => {
