@@ -216,6 +216,26 @@ const BUILT_IN: Record<string, Record<Locale, { subject: string; body: string }>
     sq: { subject: 'Mesazh i ri cilësie: {title}', body: 'U dorëzua një ankesë, sugjerim ose falënderim i ri ({title}). Hapeni te Cilësia.' },
     en: { subject: 'New quality feedback: {title}', body: 'A new complaint, suggestion or compliment was submitted ({title}). Open it in Quality.' },
   },
+  transport_boarded: {
+    sq: { subject: '{child} hipi në autobus', body: '{child} hipi në autobusin e linjës {title} në stacionin {reason}, ora {time}.' },
+    en: { subject: '{child} boarded the bus', body: '{child} boarded the {title} bus at {reason}, {time}.' },
+  },
+  transport_dropped: {
+    sq: { subject: '{child} zbriti nga autobusi', body: '{child} zbriti nga autobusi i linjës {title} në stacionin {reason}, ora {time}.' },
+    en: { subject: '{child} left the bus', body: '{child} left the {title} bus at {reason}, {time}.' },
+  },
+  transport_approaching: {
+    sq: { subject: 'Autobusi po afrohet', body: 'Autobusi i linjës {title} pritet në stacionin {reason} rreth orës {time} ({child}).' },
+    en: { subject: 'The bus is approaching', body: 'The {title} bus is expected at {reason} around {time} ({child}).' },
+  },
+  transport_cancelled: {
+    sq: { subject: 'Linja {title} sot nuk qarkullon', body: 'Udhëtimi i sotëm i linjës {title} u anulua. {reason} ({child}).' },
+    en: { subject: '{title} is not running today', body: 'Today\'s {title} trip was cancelled. {reason} ({child}).' },
+  },
+  transport_not_alighted: {
+    sq: { subject: 'Kontroll: nxënës pa zbritje të regjistruar', body: 'Udhëtimi {title} përfundoi me {reason} nxënës që hipën por pa zbritje të regjistruar. Kontrolloni autobusin menjëherë.' },
+    en: { subject: 'Check: riders without a drop-off', body: 'The {title} trip ended with {reason} riders who boarded but have no recorded drop-off. Check the bus now.' },
+  },
   subscription_invoice: {
     sq: { subject: 'Faturë abonimi {title}', body: 'U lëshua fatura e abonimit {title} për {amount}. Gjendja: {reason} (ilustruese = vetëm për planifikim, nuk paguhet). Shihni Abonimi.' },
     en: { subject: 'Subscription invoice {title}', body: 'Subscription invoice {title} for {amount} was issued. Status: {reason} (illustrative = for planning only, not payable). See Subscription.' },
@@ -248,7 +268,7 @@ const EVENT_MAP: Record<string, string> = {
   hr_reminder: 'hr_reminder', hr_case_update: 'hr_case_update', teaching_reminder: 'teaching_reminder',
   lead_assigned: 'lead_assigned', lead_task_due: 'lead_task_due', enrollment_confirmed: 'enrollment_confirmed', application_review: 'application_review', certificate_expiring: 'certificate_expiring', inventory_alerts: 'inventory_alerts',
   task_assigned: 'task_assigned', task_comment: 'task_comment', task_overdue: 'task_overdue', tasks_weekly_report: 'tasks_weekly_report',
-  morning_report: 'morning_report', subscription_invoice: 'subscription_invoice', subscription_status: 'subscription_status', survey_open: 'survey_open', feedback_update: 'feedback_update', feedback_received: 'feedback_received',
+  morning_report: 'morning_report', subscription_invoice: 'subscription_invoice', transport_boarded: 'transport_boarded', transport_dropped: 'transport_dropped', transport_approaching: 'transport_approaching', transport_cancelled: 'transport_cancelled', transport_not_alighted: 'transport_not_alighted', subscription_status: 'subscription_status', survey_open: 'survey_open', feedback_update: 'feedback_update', feedback_received: 'feedback_received',
   leave_requested: 'leave_requested', leave_decided: 'leave_decided', substitution_offer: 'substitution_offer', substitute_assigned: 'substitute_assigned',
 };
 

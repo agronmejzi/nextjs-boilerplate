@@ -84,6 +84,8 @@ export const PERMISSIONS = [
   'subscription.manage',
   /** Institution template, terminology, guardianship rule and year structure (requirement 50). Administrators only. */
   'organization.configure',
+  /** Vehicles, drivers, routes, assignments, trips and fares (requirement 40). Drivers operate their own trips without it. */
+  'transport.manage',
 ] as const;
 export type Permission = (typeof PERMISSIONS)[number];
 
@@ -92,6 +94,7 @@ const ALL = [...PERMISSIONS];
 export const ROLE_PERMISSIONS: Record<Role, readonly Permission[]> = {
   org_admin: ALL.filter((p) => !['sessions.operate_own', 'attendance.confirm_own', 'timeline.read_linked', 'compensation.read_own', 'learning.teach', 'learning.submit'].includes(p)),
   manager: [
+    'transport.manage',
     'admissions.manage',
     'support.manage',
     'certificates.manage',

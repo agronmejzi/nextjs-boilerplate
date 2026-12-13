@@ -47,6 +47,7 @@ import { registerMorningReportRoutes } from './routes/morning-report';
 import { registerAnalyticsRoutes } from './routes/analytics';
 import { registerBillingRoutes } from './routes/billing';
 import { registerTemplateRoutes } from './routes/templates';
+import { registerTransportRoutes } from './routes/transport';
 import { redeemInvitation } from './services/invitations';
 import { decryptSecret, encryptSecret, newTotpSecret, otpauthUrl, verifyTotp } from './mfa';
 import * as calendar from './services/calendar';
@@ -922,6 +923,7 @@ export async function buildApp(opts: AppOptions): Promise<FastifyInstance> {
   registerAnalyticsRoutes(app, { database, clock, today });
   registerBillingRoutes(app, { database, clock });
   registerTemplateRoutes(app, { database, clock });
+  registerTransportRoutes(app, { database, clock, today });
   registerCertificateRoutes(app, { database, clock, today, secret: process.env.CERTIFICATE_SECRET ?? `certificates:${fileLinkSecret}` });
 
   return app;

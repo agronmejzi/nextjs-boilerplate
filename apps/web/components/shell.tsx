@@ -48,6 +48,8 @@ const NAV: { href: string; label: MessageKey; perm: Permission; module?: string 
   { href: "/app/subscription", label: "nav.subscription", perm: "subscription.manage" },
   { href: "/app/institution", label: "nav.institution", perm: "organization.configure" },
   { href: "/app/campus", label: "nav.campus", perm: "campus.attendance" },
+  { href: "/app/transport", label: "nav.transport", perm: "transport.manage", module: "transport" },
+  { href: "/app/my-transport", label: "nav.myTransport", perm: "timeline.read_linked", module: "transport" },
   { href: "/app/notifications", label: "nav.notifyCenter", perm: "notifications.read_all" },
   { href: "/app/announcements", label: "nav.announcements", perm: "announcements.write" },
 ];
@@ -77,7 +79,7 @@ export function AppShell({ children }: { children: ReactNode }) {
   const items = [
     ...NAV.filter((n, i) => can(n.perm) && (!n.module || hasModule(n.module)) && NAV.findIndex((x) => x.href === n.href && can(x.perm)) === i)
       // Students share the linked-timeline permission but have no children of their own.
-      .filter((n) => n.href !== "/app/guardian" || roles.includes("guardian")),
+      .filter((n) => (n.href !== "/app/guardian" && n.href !== "/app/my-transport") || roles.includes("guardian")),
     ...(me.memberships.length ? [{ href: "/app/inbox", label: "nav.inbox" as MessageKey }] : []),
     ...(me.isPlatformAdmin ? [{ href: "/app/platform", label: "nav.platform" as MessageKey }, { href: "/app/platform/billing", label: "nav.platformBilling" as MessageKey }] : []),
     { href: "/app/security", label: "nav.security" as MessageKey },

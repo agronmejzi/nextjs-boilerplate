@@ -23,7 +23,7 @@ function normalize(kind: CredKind, value: string) {
   // Card UIDs come as "04:A2:..." or "04a2..." depending on the reader.
   return kind === 'qr' ? value.trim() : value.replace(/[\s:-]/g, '').toUpperCase();
 }
-const credentialHash = (orgId: string, kind: CredKind, value: string) => sha256(`${orgId}:${kind}:${normalize(kind, value)}`);
+export const credentialHash = (orgId: string, kind: CredKind, value: string) => sha256(`${orgId}:${kind}:${normalize(kind, value)}`);
 
 // ------------------------------------------------------------------ devices
 

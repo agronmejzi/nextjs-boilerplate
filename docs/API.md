@@ -464,3 +464,21 @@ Gated paths return 403 `module_not_enabled` (`/v1/assistant`, `/v1/pay-periods|p
 | PUT | /v1/organization/template | `{ template, settings: { terms?: { sq?, en? }, period?, billing?, guardianship? }, applyGrading }` -> `{ template, gradingScale }` |
 
 `/v1/me` memberships carry `template` and `labels.{sq,en}`; `/v1/students` rows carry `guardianMissing`. Platform onboarding accepts `template`.
+
+
+### School transport (40)
+
+| Method | Path | Notes |
+|---|---|---|
+| GET | /v1/transport/setup | Vehicles, drivers, routes with stops, assignments (transport.manage) |
+| POST | /v1/transport/vehicles, /drivers, /routes, /assignments | Route body includes `stops[{ name, offsetMinutes, lat?, lng? }]` |
+| POST | /v1/transport/assignments/:id/end | `{ validTo }` |
+| POST | /v1/transport/fares | `{ month, dueDate }` -> `{ created }` (transport.manage + finance.write) |
+| GET | /v1/transport/trips?date= | Manager: all; driver: own routes (others 403) |
+| GET | /v1/transport/trips/:id | Stops with planned/estimated/arrived, roster with scans, last position |
+| POST | /v1/transport/trips/:id/actions | `{ action: start|arrive_stop|end|cancel, stopId?, reason?, idempotencyKey }`; end returns `{ notAlighted }` |
+| POST | /v1/transport/trips/:id/location | `{ lat, lng, at? }` while in progress |
+| POST | /v1/transport/trips/:id/scans | `{ credential?|studentId?, kind: board|alight, source: qr|rfid|manual, stopId?, idempotencyKey }` -> `{ duplicate, studentId }` |
+| GET | /v1/transport/my-children?date= | Guardian view; `location` null outside the window |
+
+Events `transport_boarded`, `transport_dropped`, `transport_approaching`, `transport_cancelled` (guardians), `transport_not_alighted` (managers).

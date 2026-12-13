@@ -328,6 +328,24 @@ export async function seedHistory(adminUrl: string, ids: SeedIds, today = new Da
         [ids.orgB, ids.users.adminB]);
     }
 
+    // DEMO transport (40): one afternoon route home from the Prishtinë campus, driven by Arben, with two riders.
+    {
+      const veh = (await client.query(`INSERT INTO transport_vehicles (org_id, plate, capacity, notes, created_at) VALUES ($1, '01-DEMO-01', 18, 'DEMO minibus', now()) RETURNING id`, [ids.orgA])).rows[0].id;
+      const drv = (await client.query(`INSERT INTO transport_drivers (org_id, name, phone, user_id, created_at) VALUES ($1, 'Arben Krasniqi', '+383 44 000 001', $2, now()) RETURNING id`, [ids.orgA, ids.users.teacher])).rows[0].id;
+      const route = (await client.query(
+        `INSERT INTO transport_routes (org_id, name, campus_id, direction, vehicle_id, driver_id, departure_time, weekdays, monthly_fare_cents, created_at)
+         VALUES ($1, 'Linja Veternik (pasdite)', $2, 'from_school', $3, $4, '17:00', '{1,2,3,4,5,6,7}', 2500, now()) RETURNING id`,
+        [ids.orgA, ids.campusPristina, veh, drv])).rows[0].id;
+      const stopIds: string[] = [];
+      for (const [i, [name, off]] of ([['Kampusi Prishtinë', 0], ['Dardania', 12], ['Veternik', 25]] as const).entries()) {
+        stopIds.push((await client.query(`INSERT INTO transport_stops (org_id, route_id, position, name, offset_minutes) VALUES ($1,$2,$3,$4,$5) RETURNING id`, [ids.orgA, route, i + 1, name, off])).rows[0].id);
+      }
+      for (const [student, stop] of [[ids.studentElira, stopIds[1]], [ids.studentDren, stopIds[2]]] as const) {
+        await client.query(`INSERT INTO transport_assignments (org_id, student_id, route_id, stop_id, valid_from, fare_cents, created_by, created_at) VALUES ($1,$2,$3,$4,$5,2500,$6,now())`,
+          [ids.orgA, student, route, stop, iso(first), ids.users.admin]);
+      }
+    }
+
     // DEMO attendance for last month's held classes, so branch analytics (48) and dashboards show a realistic rate.
     // Deterministic: roughly 1 in 10 absent and 1 in 10 late.
     await client.query(

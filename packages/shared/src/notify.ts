@@ -91,6 +91,12 @@ export const NOTIFICATION_EVENTS: EventDefinition[] = [
   { type: 'feedback_received', audience: 'managers', channels: ['in_app'], urgency: 'normal', escalateAfterMinutes: null, emitted: true, placeholders: ['title'] },
   // Director's morning report (requirement 46): counts only; amounts and names stay behind sign-in.
   { type: 'morning_report', audience: 'staff', channels: ['in_app', 'email'], urgency: 'normal', escalateAfterMinutes: null, emitted: true, placeholders: ['title', 'reason'] },
+  // School transport (requirement 40): to the guardians of the child concerned; the safety check to managers.
+  { type: 'transport_boarded', audience: 'guardians', channels: PARENT, urgency: 'normal', escalateAfterMinutes: null, emitted: true, placeholders: ['child', 'time', 'title', 'reason'] },
+  { type: 'transport_dropped', audience: 'guardians', channels: PARENT, urgency: 'normal', escalateAfterMinutes: null, emitted: true, placeholders: ['child', 'time', 'title', 'reason'] },
+  { type: 'transport_approaching', audience: 'guardians', channels: PARENT, urgency: 'normal', escalateAfterMinutes: null, emitted: true, placeholders: ['child', 'time', 'title', 'reason'] },
+  { type: 'transport_cancelled', audience: 'guardians', channels: PARENT, urgency: 'high', escalateAfterMinutes: null, emitted: true, placeholders: ['child', 'title', 'reason'] },
+  { type: 'transport_not_alighted', audience: 'managers', channels: STAFF, urgency: 'high', escalateAfterMinutes: null, emitted: true, placeholders: ['title', 'reason'] },
   // Subscription (requirement 49): to the school's administrators only.
   { type: 'subscription_invoice', audience: 'staff', channels: ['in_app', 'email'], urgency: 'normal', escalateAfterMinutes: null, emitted: true, placeholders: ['title', 'amount', 'reason'] },
   { type: 'subscription_status', audience: 'staff', channels: ['in_app', 'email'], urgency: 'high', escalateAfterMinutes: null, emitted: true, placeholders: ['title', 'reason'] },

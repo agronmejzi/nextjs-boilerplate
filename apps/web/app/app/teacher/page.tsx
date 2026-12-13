@@ -6,6 +6,7 @@ import { api, ApiRequestError, newKey } from "@/lib/api";
 import { useApi, useSession } from "@/lib/session";
 import { Badge, Button, Card, Empty, ErrorBox, Input, Loading, PageTitle, Select, useFormat } from "@/components/ui";
 import { SubstitutionOffers } from "@/components/substitution-offers";
+import { DriverTrips } from "@/components/transport";
 
 export default function TeacherToday() {
   const { t } = useSession();
@@ -18,6 +19,7 @@ export default function TeacherToday() {
   return (
     <div>
       <PageTitle>{t("teacher.today")}</PageTitle>
+      <DriverTrips />
       <SubstitutionOffers />
       <div className="mb-4"><Input type="date" value={date} onChange={(e) => setDate(e.target.value)} aria-label={t("common.date")} /></div>
       {list.loading && !list.data && <Loading />}

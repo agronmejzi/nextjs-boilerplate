@@ -389,3 +389,12 @@ only the default grading scale for new assessments changes (and a 5-10 scale is 
 the interface through `/v1/me` labels that overlay translations. Only the professional academy is marked ready; the
 others are previews until validated with a real school of that kind. Year structure and billing model are recorded for
 the onboarding conversation and later automation; they do not yet change scheduling or invoicing.
+
+**D-049 Transport: trip-scoped positions, driver-scoped operation, no fabricated connector.** Positions are stored on
+trips (last position plus an append-only event log), never on people, and are shown to guardians only for their own
+children's running trips within 30 minutes of departure/arrival. Drivers are ordinary staff accounts linked to a driver
+record; they operate only their own routes, so no new role was added. Scans reuse campus credentials (QR/RFID) and are
+idempotent by key and by (trip, student, kind), so retries and double taps never send a second alert. Estimates use the
+delay seen at the last stop reached and never move earlier than the plan. Fares become ordinary school invoices (one
+per rider and month) so payments, reminders and reversals reuse finance. The SCAN Ride & Delivery connector is not built
+because no verified API was supplied; the trip and scan endpoints are the integration point when it is.
