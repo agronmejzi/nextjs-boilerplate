@@ -45,7 +45,7 @@ export default function InboxPage() {
                     <span className="font-semibold">{n.subject}</span>
                     <span className="ml-auto text-xs text-slate-600">{all ? `${n.recipientName} · ` : ""}{fmt.dateTime(n.createdAt)}</span>
                   </div>
-                  <p className="mt-1 text-slate-800">{n.body}</p>
+                  <p className="mt-1 text-slate-800">{fmt.inText(n.body)}</p>
                   {unread && <Button className="mt-2" variant="secondary" onClick={() => void read(n.id)}>{t("inbox.markRead")}</Button>}
                 </li>
               );

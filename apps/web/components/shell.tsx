@@ -7,6 +7,7 @@ import { LOCALES, type MessageKey, type Permission } from "@edu/shared";
 import { useSession } from "@/lib/session";
 import { Loading } from "./ui";
 import { BrandMark, Icon, type IconName } from "./icons";
+import { GlobalSearch } from "./global-search";
 
 type Group = "overview" | "mySpace" | "students" | "teaching" | "hr" | "finance" | "operations" | "communication" | "admin" | "platform";
 const GROUPS: Group[] = ["overview", "mySpace", "students", "teaching", "hr", "finance", "operations", "communication", "admin", "platform"];
@@ -272,15 +273,17 @@ export function AppShell({ children }: { children: ReactNode }) {
               className="grid size-10 place-items-center rounded-lg text-slate-700 hover:bg-slate-100 lg:hidden">
               <Icon name="menu" size={22} />
             </button>
-            <div className="flex min-w-0 flex-1 items-center gap-3">
+            <div className="flex min-w-0 flex-1 items-center gap-2 sm:gap-3">
               {me.memberships.length > 1 ? (
                 <select aria-label={t("nav.organization")} value={orgId ?? ""} onChange={(e) => { setOrg(e.target.value); window.location.href = "/app"; }}
                   className="min-h-10 max-w-[60vw] truncate rounded-lg border border-line bg-white px-3 text-sm font-semibold text-slate-900">
                   {me.memberships.map((m) => <option key={m.orgId} value={m.orgId}>{m.orgName}</option>)}
                 </select>
               ) : (
-                <strong className="truncate text-[15px] text-slate-900">{orgName}</strong>
+                // The sidebar shows the school on wide screens; narrow screens keep it here.
+                <strong className="min-w-0 flex-1 truncate text-[15px] text-slate-900 lg:hidden">{orgName}</strong>
               )}
+              <GlobalSearch pages={items.map((x) => ({ href: x.href, label: t(x.label), group: t(`nav.group.${x.group}` as MessageKey), icon: x.icon }))} />
             </div>
             <div className="hidden sm:block"><LocaleSwitch /></div>
             {me.memberships.length > 0 && (

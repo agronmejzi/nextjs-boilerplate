@@ -62,3 +62,66 @@ e2e script edits: `e2e-walkthrough.mjs`, `e2e-records.mjs` and `e2e-templates.mj
 ## Rollback
 
 All changes are in the commits after `bfe511a` on this branch. To roll back, do not merge the branch, or `git revert` those commits. No data or schema migration is involved. UI preferences in `localStorage` (`edu.ui.*`) are harmless if left behind.
+
+---
+
+# Brief v2 (schedule generator, SQ dates, dashboard, header search)
+
+Commits after `458d3c4` on the same branch. Same rules: no API, schema, permission or calculation changes; no new endpoints.
+
+## Schedule generator (`/app/schedule-generator`)
+
+Files: `app/app/schedule-generator/page.tsx` (rewritten), `components/generator-draft.tsx` (new).
+
+- Five steps: 01 Cilësimet, 02 Grupet, 03 Profesorët, 04 Sallat dhe pajisjet, 05 Gjenerimi dhe kontrolli. Stepper with `aria-current="step"`, any step reachable; phones show "Hapi N nga 5" with a progress bar. Summary panel (sticky on wide screens, collapsible below). Fixed footer: Prapa, unsaved count, save school rules, Vazhdo.
+- One page-level form state. Moving between steps writes nothing (checked: 0 requests). Edits stay when leaving a step and coming back (draft name, dates, start time, a group's sessions per week, a teacher's Monday time were all kept). The browser warns before leaving with unsaved edits.
+- Separate save scopes, exactly as before: school rules, each group, each teacher, each room. Each record shows saving / saved / failed. Request bodies are unchanged.
+- Teachers: day grid (from, to, derived status text, "Shmang" preference). "Kopjo orët te ditë të tjera" copies one day to the chosen days and asks before overwriting days that already have times. No leave is created here (note in the editor).
+- Rooms: grouped by campus; warns when a group needs equipment that no room at its campus has, with a link to that group.
+- Step 5: review rows (each with "Shko te hapi"), missing fields, stale inputs, then generate. Generate is disabled while edits are unsaved or fields are missing, and fires once (a double click sent exactly 1 POST). After an error it re-reads the draft list and opens a draft that was created anyway.
+- Draft: placed/total, week view (day columns on desktop, agenda on phones) and list view, filters by group, teacher and room, unscheduled reasons with a link to the step that fixes them, skipped groups, violations. Drafts whose inputs changed after generation are marked stale.
+- "Publiko orarin" opens a confirmation listing name, period, groups and number of weekly series, and says no notifications are sent. Cancel writes nothing (checked). Discard has its own confirmation.
+
+### Field-to-control checklist
+
+Every label of the old page is still on the new page (only the old subtitle `gen.sub` was replaced).
+
+| Saved field (unchanged request) | Step | Control |
+| --- | --- | --- |
+| Draft name, effective from/to | 01 | text, `DateInput` × 2 (draft only, not saved until Generate) |
+| School days, day start/end, travel minutes | 01 | day checkboxes, `TimeInput` × 2, number; "Ruaj rregullat e shkollës" |
+| Groups included in the draft | 02 | checkbox per group, search, campus filter, select visible eligible, clear |
+| Group sessions/week, minutes, needed equipment, preferred from/to, fixed teacher | 02 | per-group editor, "Ruaj" per group |
+| Teacher programs, max hours/week | 03 | checkboxes, decimal field |
+| Teacher availability per day (from/to), avoid days | 03 | day grid with `TimeInput`, "Shmang" checkbox, copy days; "Ruaj" per teacher |
+| Room equipment | 04 | comma list per room, "Ruaj" per room |
+| Generate (uses the saved rules) | 05 | "Gjenero draftin" (once) |
+| Move a placement | 05 | edit form in the draft (day, start `TimeInput`, room) |
+| Publish / discard | 05 | buttons with confirmation dialogs |
+
+### Pre-existing behaviour kept (not changed)
+
+- Teacher availability: if a teacher has no time window on any day, the solver treats them as available all day, every school day. As soon as one day has a window, only days with windows are available. The old label "bosh = gjithë ditën" suggested each empty day means all day; the new grid shows the real rule per day ("Gjithë ditën" / "Jo e planifikuar"). The saved data and solver are unchanged.
+- A day with only "from" or only "to" is not saved (as before); the grid now says so.
+- Generation uses the saved school rules, as before; that is why Generate waits for unsaved edits.
+
+## Dates and times (section 4)
+
+- `useFormat().date` in Albanian is now numeric `14.12.2026`; times were already 24-hour.
+- New inputs in `components/ui.tsx`: `DateInput`, `TimeInput`, `DateTimeInput`, `MonthInput`. They show `14.12.2026`, `08:00`, `14.12.2026 08:00`, `12.2026` (English `14/12/2026`) regardless of the browser locale, accept typing (also ISO), keep a calendar picker button, and still send ISO values. They replace all 52 `type="date"`, 16 `type="time"`, 7 `type="datetime-local"` and 14 `type="month"` inputs.
+- Notification bodies in the inbox show ISO dates in the interface format (display only).
+- Not changed: assistant example questions contain ISO dates (the rule planner reads them), and stored document texts (e.g. the enrollment contract) keep the text they were signed with.
+
+## Dashboard (section 5)
+
+- Comparison period: a whole calendar month compares with the whole previous month; any other range, month to date included, moves both ends back one month (1-14 December vs 1-14 November; 31 March vs 28/29 February). It is a second call to the same `/v1/dashboard` with the same branch/program filters. The period is printed next to every comparison.
+- Each priority KPI shows the change. A zero baseline shows the absolute difference ("+4 (baza ishte 0)"), never a percentage. Attendance shows percentage points. Missing data says "Pa krahasim".
+- New enrollments: the existing `enrollments_active.detail.new` (enrollments created in the period), with the same comparison.
+- Expenses and estimated profit: from course profitability through `/v1/analytics/branches` for the calendar month (finance.read and the analytics module, as on the analytics page). Previous month shown for reference only, because the current month is incomplete. Unallocated overhead is named when present. Without permission or module the card says why instead of showing a number.
+- Quick actions: links to existing pages, each shown only with that page's permission (max 6).
+
+## Header (section 6)
+
+- The institution name in the top bar is replaced by a search field on wide screens (the sidebar still shows the school). Phones keep the school name and get a search button.
+- Ctrl+K / Cmd+K opens it; arrows move, Enter opens, Escape closes and returns focus. Sources: the pages this user can open (same filter as the sidebar) and, only with `students.read`, students from the existing tenant-scoped `/v1/students?q=` after 2 typed characters (first 6, name and number only). Nothing is preloaded. Without `students.read` the field is labelled "Kërkim në module".
+- Branch selector: not added. There is no app-wide branch context; pages that filter by branch (dashboard, analytics, students) have their own filter, and a second header selector would compete with them. Needs a product decision (and probably an API-side default) before adding.

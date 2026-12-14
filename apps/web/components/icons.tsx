@@ -55,6 +55,9 @@ const P = {
   upload: "M12 16V4M7 9l5-5 5 5M4 20h16",
   plus: "M12 5v14M5 12h14",
   info: "M12 3a9 9 0 1 0 .01 0M12 11v6M12 7.5v.5",
+  search: "M11 4a7 7 0 1 0 .01 0M20 20l-3.8-3.8",
+  trendUp: "M3 17l6-6 4 4 8-8M15 7h6v6",
+  trendDown: "M3 7l6 6 4-4 8 8M15 17h6v-6",
 } as const;
 
 export type IconName = keyof typeof P;

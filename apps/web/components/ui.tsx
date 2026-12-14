@@ -89,10 +89,10 @@ export function DateInput({ value, onChange, className = "", required, min, max,
         aria-invalid={text.trim() !== "" && !parseLocalDate(text) ? true : undefined}
         onChange={(e) => commit(e.target.value)}
         onBlur={(e) => { const iso = parseLocalDate(e.target.value); if (iso) setText(show(iso)); rest.onBlur?.(e); }}
-        className={`${inputCls} w-full min-w-[9.5rem] pr-10 tabular-nums`} />
+        className={`${inputCls} w-full min-w-[7.5rem] pl-2.5 pr-9 tabular-nums`} />
       <button type="button" tabIndex={-1} disabled={disabled} aria-label={t("date.pick")} title={t("date.pick")}
         onClick={() => { try { picker.current?.showPicker(); } catch { picker.current?.focus(); } }}
-        className="absolute top-1/2 right-1.5 grid size-8 -translate-y-1/2 place-items-center rounded-md text-slate-500 hover:bg-slate-100 hover:text-slate-800">
+        className="absolute top-1/2 right-1 grid size-7 -translate-y-1/2 place-items-center rounded-md text-slate-500 hover:bg-slate-100 hover:text-slate-800">
         <Icon name="calendar" size={17} />
       </button>
       <input ref={picker} type="date" tabIndex={-1} aria-hidden="true" value={value} min={min} max={max}
@@ -156,10 +156,10 @@ export function DateTimeInput({ value, onChange, className = "", required, disab
         aria-invalid={text.trim() !== "" && !parseLocalDateTime(text) ? true : undefined}
         onChange={(e) => commit(e.target.value)}
         onBlur={(e) => { const v = parseLocalDateTime(e.target.value); if (v) setText(show(v)); rest.onBlur?.(e); }}
-        className={`${inputCls} w-full min-w-[12.5rem] pr-10 tabular-nums`} />
+        className={`${inputCls} w-full min-w-[11rem] pr-9 tabular-nums`} />
       <button type="button" tabIndex={-1} disabled={disabled} aria-label={t("date.pick")} title={t("date.pick")}
         onClick={() => { try { picker.current?.showPicker(); } catch { picker.current?.focus(); } }}
-        className="absolute top-1/2 right-1.5 grid size-8 -translate-y-1/2 place-items-center rounded-md text-slate-500 hover:bg-slate-100 hover:text-slate-800">
+        className="absolute top-1/2 right-1 grid size-7 -translate-y-1/2 place-items-center rounded-md text-slate-500 hover:bg-slate-100 hover:text-slate-800">
         <Icon name="calendar" size={17} />
       </button>
       <input ref={picker} type="datetime-local" tabIndex={-1} aria-hidden="true" value={value}
@@ -199,10 +199,10 @@ export function MonthInput({ value, onChange, className = "", required, disabled
         aria-invalid={text.trim() !== "" && !parseLocalMonth(text) ? true : undefined}
         onChange={(e) => commit(e.target.value)}
         onBlur={(e) => { const v = parseLocalMonth(e.target.value); if (v) setText(show(v)); rest.onBlur?.(e); }}
-        className={`${inputCls} w-full min-w-[8rem] pr-10 tabular-nums`} />
+        className={`${inputCls} w-full min-w-[7rem] pr-9 tabular-nums`} />
       <button type="button" tabIndex={-1} disabled={disabled} aria-label={t("date.pick")} title={t("date.pick")}
         onClick={() => { try { picker.current?.showPicker(); } catch { picker.current?.focus(); } }}
-        className="absolute top-1/2 right-1.5 grid size-8 -translate-y-1/2 place-items-center rounded-md text-slate-500 hover:bg-slate-100 hover:text-slate-800">
+        className="absolute top-1/2 right-1 grid size-7 -translate-y-1/2 place-items-center rounded-md text-slate-500 hover:bg-slate-100 hover:text-slate-800">
         <Icon name="calendar" size={17} />
       </button>
       <input ref={picker} type="month" tabIndex={-1} aria-hidden="true" value={value}
@@ -305,8 +305,8 @@ export function PageTitle({ children, sub, actions }: { children: ReactNode; sub
 }
 
 /** Priority figure on a dashboard. Never shows a trend unless one is passed. */
-export function KpiCard({ label, value, icon, color, footer, href, linkLabel }: {
-  label: string; value: ReactNode; icon: IconName; color: string; footer?: ReactNode; href?: string | null; linkLabel?: string;
+export function KpiCard({ label, value, icon, color, footer, href, linkLabel, compare }: {
+  label: string; value: ReactNode; icon: IconName; color: string; footer?: ReactNode; href?: string | null; linkLabel?: string; compare?: ReactNode;
 }) {
   return (
     <section className="flex min-w-0 flex-col rounded-[15px] border border-line bg-white p-4 shadow-sm sm:p-5">
@@ -315,6 +315,7 @@ export function KpiCard({ label, value, icon, color, footer, href, linkLabel }: 
         <h2 className="min-w-0 font-medium leading-snug">{label}</h2>
       </div>
       <div className="mt-3 mb-2 text-[22px] font-bold leading-none tracking-[-0.03em] text-slate-900 tabular-nums sm:text-[27px]">{value}</div>
+      {compare && <div className="mb-2 text-xs">{compare}</div>}
       <div className="mt-auto flex flex-wrap items-center justify-between gap-2 text-xs text-slate-600">
         <span className="min-w-0">{footer}</span>
         {href && <Link href={href} className="font-medium text-blue-800 hover:underline">{linkLabel}</Link>}
@@ -406,6 +407,8 @@ export function useFormat() {
       if (locale === "sq") { const [y, m, d] = isoDate.split("-"); return sqDate(y!, Number(m), Number(d)); }
       return new Intl.DateTimeFormat(loc, { dateStyle: "medium", timeZone: "UTC" }).format(new Date(`${isoDate}T00:00:00Z`));
     },
+    /** ISO dates inside server-written text (notification bodies) in the interface format. */
+    inText: (text: string) => text.replace(/\b(\d{4})-(\d{2})-(\d{2})\b/g, (_, y: string, m: string, d: string) => (locale === "en" ? `${d}/${m}/${y}` : `${d}.${m}.${y}`)),
     minutes: (m: number) => `${Math.floor(m / 60)}h ${String(m % 60).padStart(2, "0")}m`,
     /** Minutes as decimal hours with the locale's separator: 165 -> "2,75" (sq) / "2.75" (en). */
     hours: (m: number) => { const v = (m / 60).toFixed(2); return locale === "en" ? v : v.replace(".", ","); },

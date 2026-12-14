@@ -101,7 +101,7 @@ function ResultView({ r, answerId, index, onError }: { r: AssistantResult; answe
     if (v === null || v === undefined || v === "") return "–";
     if (type === "money") return <Money cents={Number(v)} />;
     if (type === "date") return fmt.date(String(v));
-    if (type === "month") return fmt.date(`${v}-01`).replace(/^1 /, "");
+    if (type === "month") return fmt.month(String(v));
     if (r.tool === "room_availability" && typeof v === "string" && (v === "free" || v.startsWith("busy: "))) {
       return v === "free" ? <Badge tone="green">{t("ast.free")}</Badge> : <span><Badge tone="amber">{t("ast.busy")}</Badge> {v.slice(6)}</span>;
     }

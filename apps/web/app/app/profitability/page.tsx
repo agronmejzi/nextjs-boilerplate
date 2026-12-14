@@ -146,7 +146,7 @@ function CostEntry({ report, costs, onSaved }: { report: Report; costs: Costs | 
         <form onSubmit={addGroup} className="flex flex-col gap-2" aria-label={t("prof.addGroupCost")}>
           <h3 className="text-sm font-semibold">{t("prof.addGroupCost")}</h3>
           <Field label={t("prof.course")}><Select value={g.groupId} onChange={(e) => setG({ ...g, groupId: e.target.value })}>{report.groups.map((x) => <option key={x.groupId} value={x.groupId}>{x.groupName}</option>)}</Select></Field>
-          <div className="grid grid-cols-3 gap-2">
+          <div className="grid grid-cols-2 gap-2 sm:grid-cols-3 [&>*:last-child]:col-span-2 sm:[&>*:last-child]:col-span-1">
             <Field label={t("prof.kind")}><Select value={g.kind} onChange={(e) => setG({ ...g, kind: e.target.value })}><option value="material">{t("prof.material")}</option><option value="other">{t("prof.other")}</option></Select></Field>
             <Field label={t("prof.amount")}><Input inputMode="decimal" value={g.amount} onChange={(e) => setG({ ...g, amount: e.target.value })} placeholder="20,00" /></Field>
             <Field label={t("common.date")}><DateInput value={g.incurredOn} onChange={(e) => setG({ ...g, incurredOn: e.target.value })} /></Field>
