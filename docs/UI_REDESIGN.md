@@ -125,3 +125,15 @@ Every label of the old page is still on the new page (only the old subtitle `gen
 - The institution name in the top bar is replaced by a search field on wide screens (the sidebar still shows the school). Phones keep the school name and get a search button.
 - Ctrl+K / Cmd+K opens it; arrows move, Enter opens, Escape closes and returns focus. Sources: the pages this user can open (same filter as the sidebar) and, only with `students.read`, students from the existing tenant-scoped `/v1/students?q=` after 2 typed characters (first 6, name and number only). Nothing is preloaded. Without `students.read` the field is labelled "Kërkim në module".
 - Branch selector: not added. There is no app-wide branch context; pages that filter by branch (dashboard, analytics, students) have their own filter, and a second header selector would compete with them. Needs a product decision (and probably an API-side default) before adding.
+
+## v2 verification (2026-12-14)
+
+- Typecheck web/api/mobile: pass. `pnpm test`: shared 64/64, api 125/125. `next build`: pass.
+- Sweep (6 roles × 360/390/768/1024/1366/1440, browser locale en-US, time zone America/New_York): no page errors; no ISO dates or AM/PM times in page text except assistant example questions and one inbox body (both handled above); one overflow on profitability at 360/390 fixed and re-checked.
+- Generator: values kept across steps, 0 writes while navigating, generate disabled with unsaved edits, double click = 1 POST, publish cancel = 0 writes, no overflow at 1366/390. Same e2e run on the old UI (`bfe511a`) and the new UI stored identical drafts, group settings and published series.
+- Search: Ctrl+K opens, Escape closes and returns focus to the trigger, arrows + Enter open a student page; checked at 1366 and 390.
+- e2e: 26 of 30 pass. `e2e-hr`, `e2e-infocenters`, `e2e-learning`, `e2e-notifications` fail at the same step on the old UI too. Edited (no assertions removed): `e2e-generator.mjs` (walks the steps), `e2e-groups.mjs` (opens step 02 before looking for the new groups).
+
+## v2 rollback
+
+Revert the v2 commits (`51db429` onwards) or do not merge. No data or schema change.
