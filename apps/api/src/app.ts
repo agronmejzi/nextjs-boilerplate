@@ -91,7 +91,9 @@ export async function buildApp(opts: AppOptions): Promise<FastifyInstance> {
   const clock = opts.clock ?? systemClock;
   // Behind a reverse proxy set TRUST_PROXY to the proxy addresses (e.g. "loopback,uniquelocal" or "10.0.0.0/8")
   // so req.ip is the client's address, which the school-network verification method relies on.
-  const trustProxy: string | boolean = process.env.TRUST_PROXY || false;
+  // "true"/"false" are booleans (e.g. one platform proxy in front, as on Render); anything else is an address list.
+  const tp = (process.env.TRUST_PROXY ?? '').trim();
+  const trustProxy: string | boolean = tp === '' || tp === 'false' ? false : tp === 'true' ? true : tp;
   const app = Fastify({ logger: opts.logger ?? false, bodyLimit: 1_000_000, maxParamLength: 400, trustProxy });
 
   await app.register(cors, {
