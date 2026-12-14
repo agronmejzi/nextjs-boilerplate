@@ -9,6 +9,9 @@ demo, not production: free tiers sleep, and uploaded files live on the container
 | API (Fastify + worker) | Render, `render.yaml` blueprint, `Dockerfile.api` | Free plan sleeps after ~15 min idle; the first request then takes about a minute |
 | PostgreSQL 16 | Neon (e.g. through Vercel → Storage → Neon) | Use the owner's **unpooled** connection string as `DATABASE_ADMIN_URL` |
 
+Current demo: web https://scantech-demo.vercel.app (Vercel domain bound to branch `phase-1-foundation`),
+API https://edu-platform-api-gbcg.onrender.com.
+
 ## Steps
 
 1. **Database.** Create a Neon Postgres database (Vercel → Storage → Create → Neon, or neon.tech). Copy the owner's
