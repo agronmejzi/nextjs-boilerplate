@@ -8,3 +8,4 @@ apps/web
 apps/mobile
 docs
 scripts
+**/dist
