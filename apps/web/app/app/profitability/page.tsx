@@ -4,7 +4,7 @@ import { useState, type FormEvent } from "react";
 import type { CourseProfitRow } from "@edu/shared";
 import { api, download } from "@/lib/api";
 import { useApi, useSession } from "@/lib/session";
-import { Badge, Button, Card, ErrorBox, Field, Input, Loading, Money, PageTitle, Select, Table } from "@/components/ui";
+import { Badge, Button, Card, ErrorBox, Field, Input, Loading, Money, PageTitle, Select, Table, DateInput, MonthInput } from "@/components/ui";
 
 interface Totals {
   students: number; billedCents: number; earnedCents: number; collectedCents: number; receivableCents: number;
@@ -41,8 +41,8 @@ export default function ProfitabilityPage() {
     <div>
       <PageTitle sub={t("prof.sub")}>{t("prof.title")}</PageTitle>
       <div className="mb-3 flex flex-wrap items-center gap-2 text-sm">
-        <Input type="month" aria-label={t("excp.from")} value={from} onChange={(e) => setFrom(e.target.value)} />
-        <Input type="month" aria-label={t("excp.to")} value={to} onChange={(e) => setTo(e.target.value)} />
+        <MonthInput aria-label={t("excp.from")} value={from} onChange={(e) => setFrom(e.target.value)} />
+        <MonthInput aria-label={t("excp.to")} value={to} onChange={(e) => setTo(e.target.value)} />
         <Badge tone="blue">{t("prof.basis")}</Badge>
         <Button variant="secondary" onClick={() => void download(`/v1/profitability.xlsx?from=${from}&to=${to}`, `profitability-${from}-${to}.xlsx`).catch((e: Error) => setExportError(e.message))}>{t("an.excel")}</Button>
         <Button variant="secondary" onClick={() => void download(`/v1/profitability.csv?from=${from}&to=${to}`, `profitability-${from}-${to}.csv`).catch((e: Error) => setExportError(e.message))}>CSV</Button>
@@ -149,7 +149,7 @@ function CostEntry({ report, costs, onSaved }: { report: Report; costs: Costs | 
           <div className="grid grid-cols-3 gap-2">
             <Field label={t("prof.kind")}><Select value={g.kind} onChange={(e) => setG({ ...g, kind: e.target.value })}><option value="material">{t("prof.material")}</option><option value="other">{t("prof.other")}</option></Select></Field>
             <Field label={t("prof.amount")}><Input inputMode="decimal" value={g.amount} onChange={(e) => setG({ ...g, amount: e.target.value })} placeholder="20,00" /></Field>
-            <Field label={t("common.date")}><Input type="date" value={g.incurredOn} onChange={(e) => setG({ ...g, incurredOn: e.target.value })} /></Field>
+            <Field label={t("common.date")}><DateInput value={g.incurredOn} onChange={(e) => setG({ ...g, incurredOn: e.target.value })} /></Field>
           </div>
           <Field label={t("prof.note")} hint={t("prof.negativeHint")}><Input value={g.note} onChange={(e) => setG({ ...g, note: e.target.value })} /></Field>
           <Button type="submit" disabled={!g.amount || g.note.trim().length < 3}>{t("prof.add")}</Button>
@@ -157,7 +157,7 @@ function CostEntry({ report, costs, onSaved }: { report: Report; costs: Costs | 
         <form onSubmit={addOverhead} className="flex flex-col gap-2" aria-label={t("prof.addOverhead")}>
           <h3 className="text-sm font-semibold">{t("prof.addOverhead")}</h3>
           <div className="grid grid-cols-2 gap-2">
-            <Field label={t("payroll.month")}><Input type="month" value={o.month} onChange={(e) => setO({ ...o, month: e.target.value })} /></Field>
+            <Field label={t("payroll.month")}><MonthInput value={o.month} onChange={(e) => setO({ ...o, month: e.target.value })} /></Field>
             <Field label={t("prof.branch")}><Select value={o.campusId} onChange={(e) => setO({ ...o, campusId: e.target.value })}>
               <option value="">{t("prof.wholeSchool")}</option>
               {report.campuses.map((c) => <option key={c.campusId} value={c.campusId}>{c.campusName}</option>)}

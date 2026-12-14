@@ -4,7 +4,7 @@ import { useState, type FormEvent } from "react";
 import { RATE_BASES, ROUNDING_RULES, isPeriodBasis, type MessageKey } from "@edu/shared";
 import { api } from "@/lib/api";
 import { useApi, useSession } from "@/lib/session";
-import { Badge, Button, Card, ErrorBox, Field, Input, Money, Select, Table, useFormat } from "@/components/ui";
+import { Badge, Button, Card, ErrorBox, Field, Input, Money, Select, Table, useFormat, DateInput } from "@/components/ui";
 
 interface RateVersion {
   id: string; groupId: string | null; groupName: string | null; basis: string; rateCents: number; effectiveFrom: string;
@@ -77,7 +77,7 @@ export function RatesCard({ teacherId, canWrite }: { teacherId: string; canWrite
               </Select>
             </Field>
             {f.basis !== "revenue_share" && <Field label={t(`rate.amount.${f.basis}` as MessageKey)}><Input inputMode="decimal" value={f.rate} onChange={(e) => setF({ ...f, rate: e.target.value })} placeholder="15,00" /></Field>}
-            <Field label={t("rate.from")} hint={periodic ? t("rate.monthStart") : undefined}><Input type="date" value={f.effectiveFrom} onChange={(e) => setF({ ...f, effectiveFrom: e.target.value })} /></Field>
+            <Field label={t("rate.from")} hint={periodic ? t("rate.monthStart") : undefined}><DateInput value={f.effectiveFrom} onChange={(e) => setF({ ...f, effectiveFrom: e.target.value })} /></Field>
           </div>
           {f.basis === "base_plus_overtime" && (
             <div className="grid gap-2 sm:grid-cols-2">

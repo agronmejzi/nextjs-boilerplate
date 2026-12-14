@@ -5,7 +5,7 @@ import { useState, type FormEvent } from "react";
 import { ACTIVITY_KINDS, LEAD_SOURCES, LEAD_STAGES, type AdmissionsReport, type LeadDetail, type LeadRow, type MessageKey } from "@edu/shared";
 import { api, ApiRequestError } from "@/lib/api";
 import { useApi, useSession } from "@/lib/session";
-import { Badge, Button, Card, Empty, ErrorBox, Field, Input, Loading, Money, PageTitle, Select, Table, useFormat } from "@/components/ui";
+import { Badge, Button, Card, Empty, ErrorBox, Field, Input, Loading, Money, PageTitle, Select, Table, useFormat, DateInput, DateTimeInput, MonthInput } from "@/components/ui";
 import { Applications } from "@/components/applications";
 
 interface Catalog { campuses: { id: string; name: string }[]; programs: { id: string; name: string }[]; groups: { id: string; name: string; programName: string; campusId: string; capacity: number; enrolledCount: number }[] }
@@ -256,7 +256,7 @@ function LeadPanel({ id, catalog, staff, onChanged, onClose }: { id: string; cat
               }); }}>
                 <Select aria-label={t("adm.addTask")} value={task.kind} onChange={(e) => setTask({ ...task, kind: e.target.value })}><option value="reminder">{t("adm.task.reminder")}</option><option value="appointment">{t("adm.task.appointment")}</option></Select>
                 <Input required aria-label={t("adm.taskTitle")} placeholder={t("adm.taskTitle")} value={task.title} onChange={(e) => setTask({ ...task, title: e.target.value })} />
-                <Input required type="datetime-local" aria-label={t("adm.due")} value={task.dueAt} onChange={(e) => setTask({ ...task, dueAt: e.target.value })} />
+                <DateTimeInput required  aria-label={t("adm.due")} value={task.dueAt} onChange={(e) => setTask({ ...task, dueAt: e.target.value })} />
                 <Button type="submit">{t("adm.add")}</Button>
               </form>
             )}
@@ -314,13 +314,13 @@ function Convert({ lead, catalog, onDone }: { lead: LeadDetail; catalog: Catalog
       <p className="text-xs text-slate-600">{t("adm.convertHint")}</p>
       <div className="grid grid-cols-2 gap-2">
         <Field label={t("adm.lastName")}><Input required value={v.lastName} onChange={(e) => setV({ ...v, lastName: e.target.value })} /></Field>
-        <Field label={t("adm.dob")}><Input required type="date" value={v.dateOfBirth} onChange={(e) => setV({ ...v, dateOfBirth: e.target.value })} /></Field>
+        <Field label={t("adm.dob")}><DateInput required  value={v.dateOfBirth} onChange={(e) => setV({ ...v, dateOfBirth: e.target.value })} /></Field>
         <Field label={t("adm.campus")}><Select value={v.campusId} onChange={(e) => setV({ ...v, campusId: e.target.value, groupId: "" })}>{catalog.campuses.map((c) => <option key={c.id} value={c.id}>{c.name}</option>)}</Select></Field>
         {can("enrollments.write") && (
           <Field label={t("adm.group")}><Select value={v.groupId} onChange={(e) => setV({ ...v, groupId: e.target.value })}><option value="">{t("adm.none")}</option>{groups.map((g) => <option key={g.id} value={g.id}>{g.name} ({g.enrolledCount}/{g.capacity})</option>)}</Select></Field>
         )}
         {v.groupId && <>
-          <Field label={t("adm.startDate")}><Input type="date" value={v.startDate} onChange={(e) => setV({ ...v, startDate: e.target.value })} /></Field>
+          <Field label={t("adm.startDate")}><DateInput value={v.startDate} onChange={(e) => setV({ ...v, startDate: e.target.value })} /></Field>
           <Field label={t("adm.installments")}><Input type="number" min={1} max={12} value={v.installments} onChange={(e) => setV({ ...v, installments: e.target.value })} /></Field>
         </>}
       </div>
@@ -346,8 +346,8 @@ function Report() {
   return (
     <div className="flex flex-col gap-4">
       <div className="flex gap-2">
-        <Input type="month" aria-label={t("excp.from")} value={from} onChange={(e) => setFrom(e.target.value)} />
-        <Input type="month" aria-label={t("excp.to")} value={to} onChange={(e) => setTo(e.target.value)} />
+        <MonthInput aria-label={t("excp.from")} value={from} onChange={(e) => setFrom(e.target.value)} />
+        <MonthInput aria-label={t("excp.to")} value={to} onChange={(e) => setTo(e.target.value)} />
       </div>
       {r.loading && !r.data && <Loading />}
       {r.error && <ErrorBox message={r.error} onRetry={r.reload} />}
@@ -424,7 +424,7 @@ function Intake() {
         </form>
       </Card>
       <Card title={t("adm.costs")}>
-        <div className="mb-2 flex items-center gap-2 text-sm"><span>{t("excp.from")}</span><Input type="month" aria-label={t("excp.from")} value={from} onChange={(e) => setFrom(e.target.value)} /></div>
+        <div className="mb-2 flex items-center gap-2 text-sm"><span>{t("excp.from")}</span><MonthInput aria-label={t("excp.from")} value={from} onChange={(e) => setFrom(e.target.value)} /></div>
         <Table head={[t("adm.month"), t("adm.source"), t("adm.campaign"), t("adm.amount"), t("adm.note"), ""]}>
           {(costs.data ?? []).map((c) => (
             <tr key={c.id}>
@@ -443,7 +443,7 @@ function Intake() {
         }); }}>
           <Field label={t("adm.source")}><Select value={cost.source} onChange={(e) => setCost({ ...cost, source: e.target.value })}>{LEAD_SOURCES.map((x) => <option key={x} value={x}>{t(`adm.source.${x}` as MessageKey)}</option>)}</Select></Field>
           <Field label={t("adm.campaign")}><Input value={cost.campaign} onChange={(e) => setCost({ ...cost, campaign: e.target.value })} /></Field>
-          <Field label={t("adm.month")}><Input type="month" value={cost.month} onChange={(e) => setCost({ ...cost, month: e.target.value })} /></Field>
+          <Field label={t("adm.month")}><MonthInput value={cost.month} onChange={(e) => setCost({ ...cost, month: e.target.value })} /></Field>
           <Field label={t("adm.amount")} hint={t("adm.negativeHint")}><Input required inputMode="decimal" value={cost.amount} onChange={(e) => setCost({ ...cost, amount: e.target.value })} placeholder="120,00" /></Field>
           <Field label={t("adm.note")}><Input required value={cost.note} onChange={(e) => setCost({ ...cost, note: e.target.value })} /></Field>
           <div className="flex items-end"><Button type="submit">{t("adm.add")}</Button></div>

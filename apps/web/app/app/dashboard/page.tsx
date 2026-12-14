@@ -4,7 +4,7 @@ import Link from "next/link";
 import { useState } from "react";
 import { formatMoney, type Campus, type MessageKey, type Occurrence } from "@edu/shared";
 import { useApi, useSession } from "@/lib/session";
-import { Badge, Card, Empty, ErrorBox, Field, Input, KpiCard, Loading, Money, PageTitle, Select, useFormat } from "@/components/ui";
+import { Badge, Card, Empty, ErrorBox, Field, Input, KpiCard, Loading, Money, PageTitle, Select, useFormat, DateInput } from "@/components/ui";
 import { AreaChart, Donut } from "@/components/charts";
 import { Icon, type IconName } from "@/components/icons";
 
@@ -104,8 +104,8 @@ export default function DashboardPage() {
         <h2 className="sr-only">{t("dash.title")}</h2>
         <p className="text-[13px] text-slate-600">{t("dash.explain")}</p>
         <div className="grid grid-cols-2 gap-3 sm:flex sm:flex-wrap sm:items-end">
-          <Field label={t("dash.from")}><Input type="date" value={range.from} onChange={(e) => setRange({ ...range, from: e.target.value })} /></Field>
-          <Field label={t("dash.to")}><Input type="date" value={range.to} onChange={(e) => setRange({ ...range, to: e.target.value })} /></Field>
+          <Field label={t("dash.from")}><DateInput value={range.from} onChange={(e) => setRange({ ...range, from: e.target.value })} /></Field>
+          <Field label={t("dash.to")}><DateInput value={range.to} onChange={(e) => setRange({ ...range, to: e.target.value })} /></Field>
           <Field label={t("students.campus")}>
             <Select value={campusId} onChange={(e) => setCampusId(e.target.value)}>
               <option value="">{t("dash.allCampuses")}</option>

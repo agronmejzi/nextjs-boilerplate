@@ -5,7 +5,7 @@ import Link from "next/link";
 import type { ExceptionRow, MessageKey } from "@edu/shared";
 import { api } from "@/lib/api";
 import { useApi, useSession } from "@/lib/session";
-import { Badge, Button, Card, Empty, ErrorBox, Input, Loading, PageTitle, Select, useFormat } from "@/components/ui";
+import { Badge, Button, Card, Empty, ErrorBox, Input, Loading, PageTitle, Select, useFormat, DateInput } from "@/components/ui";
 
 const today = () => new Intl.DateTimeFormat("en-CA", { timeZone: "Europe/Belgrade" }).format(new Date());
 
@@ -20,8 +20,8 @@ export default function ExceptionsPage() {
     <div>
       <PageTitle sub={t("excp.sub")}>{t("excp.title")}</PageTitle>
       <div className="mb-3 flex flex-wrap items-center gap-2 text-sm">
-        <Input type="date" aria-label={t("excp.from")} value={from} onChange={(e) => setFrom(e.target.value)} />
-        <Input type="date" aria-label={t("excp.to")} value={to} onChange={(e) => setTo(e.target.value)} />
+        <DateInput aria-label={t("excp.from")} value={from} onChange={(e) => setFrom(e.target.value)} />
+        <DateInput aria-label={t("excp.to")} value={to} onChange={(e) => setTo(e.target.value)} />
         <label className="flex items-center gap-2"><input type="checkbox" checked={onlyOpen} onChange={(e) => setOnlyOpen(e.target.checked)} /> {t("excp.onlyOpen")}</label>
       </div>
       {rows.loading && !rows.data && <Loading />}

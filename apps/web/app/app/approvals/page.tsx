@@ -4,7 +4,7 @@ import { useState } from "react";
 import type { ApprovalRow, MessageKey } from "@edu/shared";
 import { api } from "@/lib/api";
 import { useApi, useSession } from "@/lib/session";
-import { Badge, Button, Card, Empty, ErrorBox, Input, Loading, Money, PageTitle, Select, Table, useFormat } from "@/components/ui";
+import { Badge, Button, Card, Empty, ErrorBox, Input, Loading, Money, PageTitle, Select, Table, useFormat, MonthInput } from "@/components/ui";
 
 interface Catalog { teachers: { id: string; displayName: string }[]; groups: { id: string; name: string }[] }
 interface BulkResult { approved: number; skipped: number; results: { teachingSessionId: string; ok: boolean; code?: string; message?: string }[] }
@@ -48,7 +48,7 @@ export default function ApprovalsPage() {
           <option value="">{t("approvals.allGroups")}</option>
           {catalog.data?.groups.map((x) => <option key={x.id} value={x.id}>{x.name}</option>)}
         </Select>
-        <Input type="month" aria-label={t("payroll.month")} value={month} onChange={(e) => setMonth(e.target.value)} />
+        <MonthInput aria-label={t("payroll.month")} value={month} onChange={(e) => setMonth(e.target.value)} />
       </div>
       {open.length > 0 && (
         <div className="mb-3 flex flex-wrap items-center gap-3 rounded-[10px] border border-line bg-white p-3 text-sm">

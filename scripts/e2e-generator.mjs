@@ -36,16 +36,22 @@ await page.waitForURL(/\/app\//);
 await page.getByRole('link', { name: 'Gjeneruesi i orarit' }).click();
 await page.getByRole('heading', { name: 'Gjeneruesi i orarit' }).waitFor();
 
-// Two sessions a week for Python Fillestar A, then generate.
-const groupRow = page.locator('tr').filter({ hasText: 'Python Fillestar A' });
-await groupRow.getByLabel('Python Fillestar A Takime në javë').fill('2');
-await groupRow.getByRole('button', { name: 'Ruaj' }).click();
-await page.waitForTimeout(800);
+// Five-step workflow (UI brief v2). Step 2: two sessions a week for Python Fillestar A, saved on its own.
+const steps = page.getByRole('navigation', { name: 'Hapat e gjeneruesit' });
+await steps.getByRole('button', { name: /Grupet/ }).click();
+const groupItem = page.locator('li').filter({ hasText: 'Python Fillestar A' }).first();
+await groupItem.getByRole('button', { name: 'Ndrysho', exact: true }).click();
+await groupItem.getByLabel('Python Fillestar A Takime në javë').fill('2');
+await groupItem.getByRole('button', { name: 'Ruaj' }).click();
+await groupItem.getByText('U ruajt').waitFor();
 
+// Step 1: the draft's name and dates; step 5: generate.
+await steps.getByRole('button', { name: /Cilësimet/ }).click();
+await page.getByLabel('Emri i draftit').fill('Orari i pranverës');
+await page.getByLabel('Nga', { exact: true }).fill(from);
+await page.getByLabel('Deri', { exact: true }).fill(to);
+await steps.getByRole('button', { name: /Gjenerimi/ }).click();
 const form = page.getByRole('form', { name: 'Gjenero draftin' });
-await form.getByLabel('Emri i draftit').fill('Orari i pranverës');
-await form.getByLabel('Nga').fill(from);
-await form.getByLabel('Deri').fill(to);
 await form.getByRole('button', { name: 'Gjenero draftin' }).click();
 await page.getByRole('status').filter({ hasText: 'Asnjë shkelje rregulli' }).waitFor();
 await page.getByText('2 të vendosura').first().waitFor();
@@ -60,7 +66,8 @@ await page.getByText('17:00–19:00').waitFor();
 await page.getByRole('status').filter({ hasText: 'Asnjë shkelje rregulli' }).waitFor();
 await shot('generator-edited');
 
-await page.getByRole('button', { name: 'Publiko orarin' }).click();
+await page.getByRole('button', { name: 'Publiko orarin' }).click(); // opens the confirmation
+await page.getByRole('alertdialog').getByRole('button', { name: 'Publiko orarin' }).click();
 await page.getByText('Publikuar').first().waitFor();
 await shot('generator-published');
 

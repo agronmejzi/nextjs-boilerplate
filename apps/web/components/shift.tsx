@@ -4,7 +4,7 @@ import { useState } from "react";
 import type { MessageKey } from "@edu/shared";
 import { api } from "@/lib/api";
 import { useApi, useSession } from "@/lib/session";
-import { Badge, Button, Card, Empty, ErrorBox, Field, Input, Loading, Table, useFormat } from "@/components/ui";
+import { Badge, Button, Card, Empty, ErrorBox, Field, Input, Loading, Table, useFormat, TimeInput } from "@/components/ui";
 
 export interface StaffDay {
   userId: string; date: string; status: string; plannedStart: string | null; plannedEnd: string | null;
@@ -155,8 +155,8 @@ export function ShiftSettingsCard({ userId, tracks, times, grace, onSaved }: { u
       <label className="flex items-center gap-2 text-sm"><input type="checkbox" checked={on} onChange={(e) => setOn(e.target.checked)} />{t("shift.tracks")}</label>
       {on && (
         <div className="mt-2 grid gap-2 sm:grid-cols-3">
-          <Field label={t("shift.start")}><Input type="time" value={start} onChange={(e) => setStart(e.target.value)} /></Field>
-          <Field label={t("shift.end")}><Input type="time" value={end} onChange={(e) => setEnd(e.target.value)} /></Field>
+          <Field label={t("shift.start")}><TimeInput value={start} onChange={(e) => setStart(e.target.value)} /></Field>
+          <Field label={t("shift.end")}><TimeInput value={end} onChange={(e) => setEnd(e.target.value)} /></Field>
           <Field label={t("shift.grace")}><Input inputMode="numeric" value={g} onChange={(e) => setG(e.target.value)} /></Field>
           <div className="flex flex-wrap gap-2 text-sm sm:col-span-3">
             {["1", "2", "3", "4", "5", "6", "7"].map((d) => (

@@ -4,7 +4,7 @@ import { useState, type FormEvent } from "react";
 import type { Campus, MessageKey, StudentSummary } from "@edu/shared";
 import { api, API_URL } from "@/lib/api";
 import { useApi, useSession } from "@/lib/session";
-import { Badge, Button, Card, Empty, ErrorBox, Field, Input, Loading, PageTitle, Select, useFormat } from "@/components/ui";
+import { Badge, Button, Card, Empty, ErrorBox, Field, Input, Loading, PageTitle, Select, useFormat, DateInput, TimeInput } from "@/components/ui";
 
 interface PresenceEvent {
   id: string; direction: "entry" | "exit"; source: string; occurredAt: string; receivedAt: string; deviceName: string | null;
@@ -38,7 +38,7 @@ export default function CampusPage() {
             {catalog.data?.campuses.map((c) => <option key={c.id} value={c.id}>{c.name}</option>)}
           </Select>
         </Field>
-        <Field label={t("campus.date")}><Input type="date" value={date} onChange={(e) => setDate(e.target.value)} /></Field>
+        <Field label={t("campus.date")}><DateInput value={date} onChange={(e) => setDate(e.target.value)} /></Field>
       </div>
       <div className="grid gap-4 lg:grid-cols-[1fr_340px]">
         <PresenceList presence={presence.data} loading={presence.loading} error={presence.error} reload={presence.reload} />
@@ -147,7 +147,7 @@ function ManualEntry({ campusId, onDone }: { campusId: string; onDone: () => voi
             <option value="exit">{t("campus.exit")}</option>
           </Select>
         </Field>
-        <Field label={t("campus.time")}><Input type="time" value={form.time} onChange={(e) => setForm({ ...form, time: e.target.value })} /></Field>
+        <Field label={t("campus.time")}><TimeInput value={form.time} onChange={(e) => setForm({ ...form, time: e.target.value })} /></Field>
         <Field label={t("campus.note")}><Input value={form.note} onChange={(e) => setForm({ ...form, note: e.target.value })} /></Field>
         {error && <ErrorBox message={error} />}
         <Button type="submit">{t("campus.record")}</Button>

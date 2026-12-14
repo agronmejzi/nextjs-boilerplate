@@ -16,6 +16,7 @@ export function SiteView({ data, locale, assetUrl, hrefFor, langHref }: {
   const t = L[locale];
   const s = data.settings;
   const tx = (v: { sq: string; en?: string } | undefined) => pick(v, locale);
+  const day = (iso: string) => { const [y, m, d] = iso.slice(0, 10).split("-"); return locale === "en" ? `${d}/${m}/${y}` : `${d}.${m}.${y}`; };
   const money = (c: number) => formatMoney(c, "EUR", locale === "en" ? "en-GB" : "de-DE");
   const paragraphs = tx(data.page.body).split(/\n{2,}/).filter(Boolean);
   return (
@@ -51,7 +52,7 @@ export function SiteView({ data, locale, assetUrl, hrefFor, langHref }: {
                       <li key={g.id} className="border-t border-slate-100 pt-2">
                         <span className="font-medium">{g.name}</span> · {g.campusName}
                         <div>{g.slots.map((x) => `${t.days[x.weekday]} ${x.start}–${x.end}`).join(", ")}</div>
-                        <div>{g.startsOn && `${t.starts} ${g.startsOn} · `}<strong>{money(g.feeCents)}</strong> {t.per} · {g.seatsLeft > 0 ? `${g.seatsLeft} ${t.seats}` : t.full}</div>
+                        <div>{g.startsOn && `${t.starts} ${day(g.startsOn)} · `}<strong>{money(g.feeCents)}</strong> {t.per} · {g.seatsLeft > 0 ? `${g.seatsLeft} ${t.seats}` : t.full}</div>
                       </li>
                     ))}
                   </ul>
@@ -82,7 +83,7 @@ export function SiteView({ data, locale, assetUrl, hrefFor, langHref }: {
             <div className="flex flex-col gap-4">
               {data.news.map((n) => (
                 <article key={n.id} className="rounded-lg border border-line p-4">
-                  <p className="text-xs text-slate-600">{n.date}</p>
+                  <p className="text-xs text-slate-600">{n.date && day(n.date)}</p>
                   <h3 className="text-lg font-semibold">{tx(n.title)}</h3>
                   {n.imageAssetId && <img src={assetUrl(n.imageAssetId)} alt="" className="my-2 max-h-64 rounded object-cover" />}
                   <p className="whitespace-pre-line text-slate-700">{tx(n.body)}</p>

@@ -4,7 +4,7 @@ import { useState, type FormEvent } from "react";
 import { FEEDBACK_CATEGORIES, FEEDBACK_KINDS, FEEDBACK_STATUSES, QUESTION_TOPICS, QUESTION_TYPES, SURVEY_AUDIENCES, SURVEY_KINDS, type MessageKey, type SurveyQuestionT } from "@edu/shared";
 import { api } from "@/lib/api";
 import { useApi, useSession } from "@/lib/session";
-import { Badge, Button, Card, Empty, ErrorBox, Field, Input, Loading, PageTitle, Select, Table, useFormat } from "@/components/ui";
+import { Badge, Button, Card, Empty, ErrorBox, Field, Input, Loading, PageTitle, Select, Table, useFormat, DateInput } from "@/components/ui";
 import { FEEDBACK_STATUS_TONE, QuestionResultView, type QuestionAggregate } from "@/components/quality";
 
 interface Options { campuses: { id: string; name: string }[]; groups: { id: string; name: string; campusId: string }[]; managers: { id: string; name: string }[]; staff: { id: string; name: string }[]; endOfCourseQuestions: SurveyQuestionT[] }
@@ -105,8 +105,8 @@ function SurveyForm({ options, onDone }: { options: Options; onDone: (id?: strin
           <Field label={t("qa.s.audience")}><Select value={v.audience} onChange={(e) => setV({ ...v, audience: e.target.value })}>{SURVEY_AUDIENCES.map((k) => <option key={k} value={k}>{t(`qa.aud.${k}` as MessageKey)}</option>)}</Select></Field>
           <Field label={t("qa.fb.campus")}><Select value={v.campusId} onChange={(e) => setV({ ...v, campusId: e.target.value, groupId: "" })}><option value="">{t("qa.wholeSchool")}</option>{options.campuses.map((c) => <option key={c.id} value={c.id}>{c.name}</option>)}</Select></Field>
           <Field label={t("qa.fb.group")}><Select value={v.groupId} onChange={(e) => setV({ ...v, groupId: e.target.value })}><option value="">—</option>{options.groups.filter((g) => !v.campusId || g.campusId === v.campusId).map((g) => <option key={g.id} value={g.id}>{g.name}</option>)}</Select></Field>
-          <Field label={t("qa.s.opens")}><Input type="date" required value={v.opensOn} onChange={(e) => setV({ ...v, opensOn: e.target.value })} /></Field>
-          <Field label={t("qa.s.closes")}><Input type="date" required value={v.closesOn} onChange={(e) => setV({ ...v, closesOn: e.target.value })} /></Field>
+          <Field label={t("qa.s.opens")}><DateInput required value={v.opensOn} onChange={(e) => setV({ ...v, opensOn: e.target.value })} /></Field>
+          <Field label={t("qa.s.closes")}><DateInput required value={v.closesOn} onChange={(e) => setV({ ...v, closesOn: e.target.value })} /></Field>
           <Field label={t("qa.s.threshold")}><Input type="number" min={3} max={50} value={v.minResponses} onChange={(e) => setV({ ...v, minResponses: e.target.value })} /></Field>
           <Field label={t("qa.s.repeat")}><Select value={v.repeat} onChange={(e) => setV({ ...v, repeat: e.target.value })}><option value="">{t("qa.s.noRepeat")}</option>{[1, 3, 6, 12].map((m) => <option key={m} value={m}>{t("qa.s.every")} {m} {t("qa.s.months")}</option>)}</Select></Field>
         </div>
@@ -147,7 +147,7 @@ function ActionForm({ url, staff, onDone }: { url: string; staff: { id: string; 
     }}>
       <div className="md:col-span-2"><Field label={t("qa.a.title")}><Input required minLength={3} value={v.title} onChange={(e) => setV({ ...v, title: e.target.value })} /></Field></div>
       <Field label={t("tasks.assignee")}><Select required value={v.assigneeUserId} onChange={(e) => setV({ ...v, assigneeUserId: e.target.value })}><option value="">—</option>{staff.map((s) => <option key={s.id} value={s.id}>{s.name}</option>)}</Select></Field>
-      <Field label={t("tasks.due")}><Input type="date" required value={v.dueOn} onChange={(e) => setV({ ...v, dueOn: e.target.value })} /></Field>
+      <Field label={t("tasks.due")}><DateInput required value={v.dueOn} onChange={(e) => setV({ ...v, dueOn: e.target.value })} /></Field>
       {error && <div className="md:col-span-4"><ErrorBox message={error} /></div>}
       <div><Button type="submit" variant="secondary">{t("qa.a.add")}</Button></div>
     </form>

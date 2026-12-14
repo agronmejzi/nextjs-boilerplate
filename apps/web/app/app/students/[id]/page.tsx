@@ -5,7 +5,7 @@ import type { Group, InvoiceView, MessageKey, StudentDetail } from "@edu/shared"
 import { api } from "@/lib/api";
 import { useApi, useSession } from "@/lib/session";
 import { EmergencyContacts, StudentCredentials, StudentDocuments } from "@/components/records";
-import { Badge, Button, Card, Empty, ErrorBox, Field, Input, Loading, Money, PageTitle, Select, Table, useFormat } from "@/components/ui";
+import { Badge, Button, Card, Empty, ErrorBox, Field, Input, Loading, Money, PageTitle, Select, Table, useFormat, DateInput } from "@/components/ui";
 
 export default function StudentPage({ params }: { params: Promise<{ id: string }> }) {
   const { id } = use(params);
@@ -121,7 +121,7 @@ function Enrollments({ student, reload, canEdit }: { student: StudentDetail; rel
               ))}
             </Select>
           </Field>
-          <Field label={t("enroll.start")}><Input type="date" required value={form.startDate} onChange={(e) => setForm({ ...form, startDate: e.target.value })} /></Field>
+          <Field label={t("enroll.start")}><DateInput required value={form.startDate} onChange={(e) => setForm({ ...form, startDate: e.target.value })} /></Field>
           <Field label={t("enroll.installments")}><Input type="number" min={1} max={12} value={form.installments} onChange={(e) => setForm({ ...form, installments: Number(e.target.value) })} /></Field>
           {error && <div className="sm:col-span-3"><ErrorBox message={error} /></div>}
           <div className="sm:col-span-3"><Button type="submit">{t("enroll.action")}</Button></div>

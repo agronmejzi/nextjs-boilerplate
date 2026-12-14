@@ -7,7 +7,7 @@ import { api, download } from "@/lib/api";
 import { toBase64 } from "@/components/records";
 import { useApi, useSession } from "@/lib/session";
 import { ShiftSettingsCard } from "@/components/shift";
-import { Badge, Button, Card, Empty, ErrorBox, Field, Input, Loading, PageTitle, Select, Table, useFormat } from "@/components/ui";
+import { Badge, Button, Card, Empty, ErrorBox, Field, Input, Loading, PageTitle, Select, Table, useFormat, DateInput } from "@/components/ui";
 
 interface StaffRow { userId: string; fullName: string; role: string; staffType: string | null; department: string | null; jobTitle: string | null; managerName: string | null; contractEnd: string | null; probationEnd: string | null; teacherId: string | null; onLeaveToday: boolean }
 interface StaffDetail {
@@ -107,7 +107,7 @@ function Detail({ userId, staff, onChange }: { userId: string; staff: StaffRow[]
                 {staff.filter((s) => s.userId !== userId).map((s) => <option key={s.userId} value={s.userId}>{s.fullName}</option>)}
               </Select>
             </Field>
-            <Field label={t("staff.contractEnd")}><Input type="date" value={contractEnd ?? x.contractEnd ?? ""} onChange={(e) => setContractEnd(e.target.value)} /></Field>
+            <Field label={t("staff.contractEnd")}><DateInput value={contractEnd ?? x.contractEnd ?? ""} onChange={(e) => setContractEnd(e.target.value)} /></Field>
             <Field label={t("staff.dayHours")} hint={t("staff.dayHoursHint")}><Input inputMode="decimal" value={dayHours ?? String(x.dayMinutes / 60)} onChange={(e) => setDayHours(e.target.value)} /></Field>
             <div className="self-end">
               <Button onClick={() => void run(() => {
@@ -159,7 +159,7 @@ function Detail({ userId, staff, onChange }: { userId: string; staff: StaffRow[]
               </Select>
             </Field>
             <Field label={t("staff.recordTitle")}><Input value={rTitle} onChange={(e) => setRTitle(e.target.value)} /></Field>
-            <Field label={t("staff.validUntil")}><Input type="date" value={validUntil} onChange={(e) => setValidUntil(e.target.value)} /></Field>
+            <Field label={t("staff.validUntil")}><DateInput value={validUntil} onChange={(e) => setValidUntil(e.target.value)} /></Field>
             <div><Button disabled={!rTitle} onClick={() => void run(() => api(`/v1/staff/${userId}/records`, { body: { kind, title: rTitle, validUntil: validUntil || undefined } }).then(() => setRTitle("")))}>{t("staff.addRecord")}</Button></div>
           </div>
         )}

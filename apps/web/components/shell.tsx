@@ -252,7 +252,7 @@ export function AppShell({ children }: { children: ReactNode }) {
   };
 
   return (
-    <div className="min-h-screen bg-canvas">
+    <div className="min-h-screen bg-canvas" style={{ ["--sidebar-w" as string]: compact ? "76px" : "222px" }}>
       <aside className={`fixed inset-y-0 left-0 z-30 hidden bg-navy lg:block ${compact ? "w-[76px]" : "w-[222px]"}`}>
         {sidebar(false)}
       </aside>

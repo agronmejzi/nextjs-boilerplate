@@ -5,7 +5,7 @@ import type { CertificateRow } from "@edu/shared";
 import { api, download } from "@/lib/api";
 import { useApi, useSession } from "@/lib/session";
 import { certStatus } from "@/components/certificates";
-import { Badge, Button, Card, Empty, ErrorBox, Field, Input, Loading, PageTitle, Select, Table, useFormat } from "@/components/ui";
+import { Badge, Button, Card, Empty, ErrorBox, Field, Input, Loading, PageTitle, Select, Table, useFormat, DateInput } from "@/components/ui";
 
 interface Template {
   id: string; name: string; kind: "certificate" | "diploma"; title: string; body: string; signatories: { name: string; role: string }[];
@@ -77,7 +77,7 @@ function Issued() {
                     <form onSubmit={submit} aria-label={t(action.kind === "revoke" ? "cert.revoke" : "cert.renew")} className="mt-2 flex flex-wrap items-end gap-2">
                       {action.kind === "revoke"
                         ? <Field label={t("cert.revokeReason")}><Input required minLength={3} value={value} onChange={(e) => setValue(e.target.value)} /></Field>
-                        : <Field label={t("cert.renewOn")}><Input required type="date" value={value} onChange={(e) => setValue(e.target.value)} /></Field>}
+                        : <Field label={t("cert.renewOn")}><DateInput required  value={value} onChange={(e) => setValue(e.target.value)} /></Field>}
                       <Button type="submit">{t("cert.confirm")}</Button>
                       <Button type="button" variant="ghost" onClick={() => setAction(null)}>{t("cert.cancel")}</Button>
                     </form>
@@ -116,7 +116,7 @@ function Issue({ onDone }: { onDone: () => void }) {
         <div className="grid gap-2 md:grid-cols-4">
           <Field label={t("cert.template")}><Select value={tid} onChange={(e) => setV({ ...v, templateId: e.target.value })}>{active.map((x) => <option key={x.id} value={x.id}>{x.name}</option>)}</Select></Field>
           <Field label={t("cert.group")}><Select value={gid} onChange={(e) => setV({ ...v, groupId: e.target.value })}>{catalog.data.groups.map((g) => <option key={g.id} value={g.id}>{g.name} ({g.programName})</option>)}</Select></Field>
-          <Field label={t("cert.issued")}><Input required type="date" value={v.issuedOn} onChange={(e) => setV({ ...v, issuedOn: e.target.value })} /></Field>
+          <Field label={t("cert.issued")}><DateInput required  value={v.issuedOn} onChange={(e) => setV({ ...v, issuedOn: e.target.value })} /></Field>
           <Field label={t("cert.hours")}><Input value={v.hours} onChange={(e) => setV({ ...v, hours: e.target.value })} /></Field>
         </div>
         <p className="text-sm text-slate-700">{t("cert.issueNote")}</p>

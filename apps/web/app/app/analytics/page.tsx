@@ -4,7 +4,7 @@ import Link from "next/link";
 import { useState } from "react";
 import { download } from "@/lib/api";
 import { useApi, useSession } from "@/lib/session";
-import { Button, Card, ErrorBox, Field, Input, Loading, Money, PageTitle, Select, Table, useFormat } from "@/components/ui";
+import { Button, Card, ErrorBox, Field, Input, Loading, Money, PageTitle, Select, Table, useFormat, MonthInput } from "@/components/ui";
 
 interface MoneyBlock { billedCents: number; earnedCents: number; collectedCents: number; costCents: number; profitCents: number; marginBasisPoints: number | null }
 interface Row {
@@ -50,8 +50,8 @@ export default function AnalyticsPage() {
       <PageTitle sub={t("an.sub")}>{t("an.title")}</PageTitle>
       <Card>
         <div className="flex flex-wrap items-end gap-3">
-          <Field label={t("an.from")}><Input type="month" value={from} onChange={(e) => setFrom(e.target.value)} /></Field>
-          <Field label={t("an.to")}><Input type="month" value={to} onChange={(e) => setTo(e.target.value)} /></Field>
+          <Field label={t("an.from")}><MonthInput value={from} onChange={(e) => setFrom(e.target.value)} /></Field>
+          <Field label={t("an.to")}><MonthInput value={to} onChange={(e) => setTo(e.target.value)} /></Field>
           <Field label={t("qa.fb.campus")}><Select value={campusId} onChange={(e) => setCampusId(e.target.value)}><option value="">{t("an.allCampuses")}</option>{catalog.data?.campuses.map((c) => <option key={c.id} value={c.id}>{c.name}</option>)}</Select></Field>
           <Field label={t("an.program")}><Select value={programId} onChange={(e) => setProgramId(e.target.value)}><option value="">{t("an.allPrograms")}</option>{catalog.data?.programs.map((p) => <option key={p.id} value={p.id}>{p.name}</option>)}</Select></Field>
           <Button variant="secondary" onClick={() => void download(`/v1/analytics/branches.xlsx?${qs}`, `branches-${from}-${to}.xlsx`).catch((e: Error) => setError(e.message))}>{t("an.excel")}</Button>

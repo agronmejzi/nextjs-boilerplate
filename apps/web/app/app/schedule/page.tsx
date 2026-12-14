@@ -5,7 +5,7 @@ import type { Group, MessageKey, Occurrence, Room, ScheduleConflict, Teacher } f
 import { api, ApiRequestError } from "@/lib/api";
 import { useApi, useSession } from "@/lib/session";
 import type { Campus } from "@edu/shared";
-import { Badge, Button, Card, Disclosure, Empty, ErrorBox, Field, Input, Loading, PageTitle, Select, Table, Tabs, useFormat } from "@/components/ui";
+import { Badge, Button, Card, Disclosure, Empty, ErrorBox, Field, Input, Loading, PageTitle, Select, Table, Tabs, useFormat, DateInput, TimeInput } from "@/components/ui";
 import { ClosureCard, MakeupButton } from "@/components/closures";
 
 interface Preview { timezone: string; occurrences: { localDate: string; startsAt: string; endsAt: string }[]; conflicts: ScheduleConflict[] }
@@ -40,7 +40,7 @@ export default function SchedulePage() {
       <Card>
         <div className="mb-4 flex flex-wrap items-center gap-2">
           <Button variant="secondary" onClick={() => setWeekStart(plusDays(weekStart, -7))} aria-label="−7">‹</Button>
-          <Input type="date" value={weekStart} onChange={(e) => setWeekStart(e.target.value)} aria-label={t("schedule.from")} />
+          <DateInput value={weekStart} onChange={(e) => setWeekStart(e.target.value)} aria-label={t("schedule.from")} />
           <Button variant="secondary" onClick={() => setWeekStart(plusDays(weekStart, 7))} aria-label="+7">›</Button>
           {weekStart !== today && <Button variant="ghost" onClick={() => setWeekStart(today)}>{t("schedule.today")}</Button>}
           <span className="ml-auto text-[13px] text-slate-600 tabular-nums">{fmt.date(days[0]!)} – {fmt.date(days[6]!)}</span>
@@ -160,12 +160,12 @@ function SeriesForm({ groups, rooms, teachers, onPublished }: { groups: Group[];
         <Field label={t("schedule.teacher")}><Select value={form.teacherId} onChange={set("teacherId")}>{teachers.map((x) => <option key={x.id} value={x.id}>{x.displayName}</option>)}</Select></Field>
         <Field label={t("schedule.room")}><Select value={form.roomId} onChange={set("roomId")}>{rooms.map((r) => <option key={r.id} value={r.id}>{r.name} ({r.capacity})</option>)}</Select></Field>
         <Field label={t("schedule.weekday")}><Select value={form.weekday} onChange={set("weekday", true)}>{[1, 2, 3, 4, 5, 6, 7].map((d) => <option key={d} value={d}>{t(`weekday.${d}` as MessageKey)}</option>)}</Select></Field>
-        <Field label={t("schedule.start")}><Input type="time" value={form.startTime} onChange={set("startTime")} /></Field>
-        <Field label={t("schedule.end")}><Input type="time" value={form.endTime} onChange={set("endTime")} /></Field>
+        <Field label={t("schedule.start")}><TimeInput value={form.startTime} onChange={set("startTime")} /></Field>
+        <Field label={t("schedule.end")}><TimeInput value={form.endTime} onChange={set("endTime")} /></Field>
         <Field label={t("schedule.break")}><Input type="number" min={0} max={120} value={form.plannedBreakMinutes} onChange={set("plannedBreakMinutes", true)} /></Field>
         <div />
-        <Field label={t("schedule.from")}><Input type="date" value={form.effectiveFrom} onChange={set("effectiveFrom")} /></Field>
-        <Field label={t("schedule.to")}><Input type="date" value={form.effectiveTo} onChange={set("effectiveTo")} /></Field>
+        <Field label={t("schedule.from")}><DateInput value={form.effectiveFrom} onChange={set("effectiveFrom")} /></Field>
+        <Field label={t("schedule.to")}><DateInput value={form.effectiveTo} onChange={set("effectiveTo")} /></Field>
         {error && <div className="sm:col-span-2"><ErrorBox message={error} /></div>}
         {preview && (
           <div className="sm:col-span-2 rounded-md border border-line bg-slate-50 p-3 text-sm">

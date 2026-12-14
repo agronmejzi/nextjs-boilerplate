@@ -7,7 +7,7 @@ import {
 } from "@edu/shared";
 import { API_URL, ApiRequestError } from "@/lib/api";
 import { useSession } from "@/lib/session";
-import { Badge, Button, Card, ErrorBox, Field, Input, Money, Select, useFormat } from "@/components/ui";
+import { Badge, Button, Card, ErrorBox, Field, Input, Money, Select, useFormat, DateInput, TimeInput } from "@/components/ui";
 import { LocaleSwitch } from "@/components/shell";
 
 type Step = "student" | "guardian" | "course" | "documents" | "contract" | "payment" | "done";
@@ -189,7 +189,7 @@ function StudentStep({ app, onSave }: { app: ApplicationView; onSave: (s: NonNul
         <div className="grid gap-2 md:grid-cols-2">
           <Field label={t("adm.firstName")}><Input required value={v.firstName} onChange={(e) => setV({ ...v, firstName: e.target.value })} /></Field>
           <Field label={t("adm.lastName")}><Input required value={v.lastName} onChange={(e) => setV({ ...v, lastName: e.target.value })} /></Field>
-          <Field label={t("adm.dob")}><Input required type="date" value={v.dateOfBirth} onChange={(e) => setV({ ...v, dateOfBirth: e.target.value })} /></Field>
+          <Field label={t("adm.dob")}><DateInput required  value={v.dateOfBirth} onChange={(e) => setV({ ...v, dateOfBirth: e.target.value })} /></Field>
           <Field label={`${t("adm.email")} (${t("adm.none")})`}><Input type="email" value={v.email ?? ""} onChange={(e) => setV({ ...v, email: e.target.value })} /></Field>
         </div>
         {minor !== null && <p className="mt-2 text-sm text-slate-700">{minor ? t("enr.minorNote") : t("enr.adultNote")}</p>}
@@ -247,8 +247,8 @@ function CourseStep({ app, options, onSave, onBack }: { app: ApplicationView; op
           {slots.map((s, i) => (
             <div key={i} className="mt-1 flex items-center gap-2">
               <Select aria-label={`${t("enr.availability")} ${i + 1}`} value={s.weekday} onChange={(e) => setSlots(slots.map((x, j) => (j === i ? { ...x, weekday: Number(e.target.value) } : x)))}>{wd.map((n, k) => <option key={k} value={k + 1}>{n}</option>)}</Select>
-              <Input type="time" aria-label="from" value={s.from} onChange={(e) => setSlots(slots.map((x, j) => (j === i ? { ...x, from: e.target.value } : x)))} />
-              <Input type="time" aria-label="to" value={s.to} onChange={(e) => setSlots(slots.map((x, j) => (j === i ? { ...x, to: e.target.value } : x)))} />
+              <TimeInput aria-label="from" value={s.from} onChange={(e) => setSlots(slots.map((x, j) => (j === i ? { ...x, from: e.target.value } : x)))} />
+              <TimeInput aria-label="to" value={s.to} onChange={(e) => setSlots(slots.map((x, j) => (j === i ? { ...x, to: e.target.value } : x)))} />
               <Button type="button" variant="ghost" onClick={() => setSlots(slots.filter((_, j) => j !== i))}>{t("enr.remove")}</Button>
             </div>
           ))}

@@ -4,7 +4,7 @@ import { useState, type FormEvent } from "react";
 import type { CareerSnapshot, MessageKey } from "@edu/shared";
 import { api } from "@/lib/api";
 import { useApi, useSession } from "@/lib/session";
-import { Badge, Button, Card, Empty, ErrorBox, Field, Input, Loading, PageTitle, Select } from "@/components/ui";
+import { Badge, Button, Card, Empty, ErrorBox, Field, Input, Loading, PageTitle, Select, DateInput } from "@/components/ui";
 import { AppStatus, SnapshotView, VacancyFacts, type Vacancy } from "@/components/careers";
 
 interface Home { employer: { id: string; name: string; sector: string; website: string | null; description: string; status: string }; vacancies: Vacancy[] }
@@ -73,7 +73,7 @@ function Applications({ vacancyId, onChanged }: { vacancyId: string; onChanged: 
           <SnapshotView s={a.snapshot} />
           {NEXT[a.status] && (
             <div className="mt-3 flex flex-wrap items-end gap-2">
-              {NEXT[a.status]!.includes("hired") && <Field label={t("car.startDate")}><Input type="date" value={start} onChange={(e) => setStart(e.target.value)} /></Field>}
+              {NEXT[a.status]!.includes("hired") && <Field label={t("car.startDate")}><DateInput value={start} onChange={(e) => setStart(e.target.value)} /></Field>}
               {NEXT[a.status]!.map((s) => <Button key={s} variant={s === "rejected" ? "secondary" : "primary"} disabled={s === "hired" && !start} onClick={() => move(a.id, s)}>{t(`car.move.${s}` as MessageKey)}</Button>)}
             </div>
           )}
@@ -103,7 +103,7 @@ function VacancyForm({ onDone }: { onDone: () => void }) {
       <div className="sm:col-span-3"><Field label={t("car.description")}><textarea className="rounded-md border border-slate-300 px-3 py-2 text-sm" rows={3} value={f.description} onChange={(e) => setF({ ...f, description: e.target.value })} required minLength={10} /></Field></div>
       <Field label={t("car.skillsComma")}><Input value={f.skills} onChange={(e) => setF({ ...f, skills: e.target.value })} /></Field>
       <Field label={t("car.minAge")} hint={t("car.minAgeHint")}><Input type="number" min={15} max={21} value={f.minAge} onChange={(e) => setF({ ...f, minAge: e.target.value })} /></Field>
-      <Field label={t("car.closesOn")}><Input type="date" value={f.closesOn} onChange={(e) => setF({ ...f, closesOn: e.target.value })} required /></Field>
+      <Field label={t("car.closesOn")}><DateInput value={f.closesOn} onChange={(e) => setF({ ...f, closesOn: e.target.value })} required /></Field>
       <Field label={t("car.hoursWeek")}><Input type="number" min={1} max={48} value={f.hoursPerWeek} onChange={(e) => setF({ ...f, hoursPerWeek: e.target.value })} /></Field>
       <label className="flex items-center gap-2 text-sm"><input type="checkbox" checked={f.paid} onChange={(e) => setF({ ...f, paid: e.target.checked })} />{t("car.paid")}</label>
       <div className="flex items-end gap-2"><Button type="submit">{t("car.publish")}</Button></div>

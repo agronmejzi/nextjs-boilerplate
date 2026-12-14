@@ -5,7 +5,7 @@ import { TASK_PRIORITIES, TASK_STATUSES, type MessageKey, type RecurrenceT, type
 import { api, download } from "@/lib/api";
 import { useApi, useSession } from "@/lib/session";
 import { toBase64 } from "@/components/records";
-import { Badge, Button, Card, Empty, ErrorBox, Field, Input, Loading, PageTitle, Select, Table, useFormat } from "@/components/ui";
+import { Badge, Button, Card, Empty, ErrorBox, Field, Input, Loading, PageTitle, Select, Table, useFormat, DateInput } from "@/components/ui";
 
 interface Staff { id: string; name: string }
 interface Objective { id: string; title: string; description: string; ownerUserId: string | null; ownerName: string | null; dueOn: string | null; status: string; tasks: number; done: number; overdue: number }
@@ -169,7 +169,7 @@ function TaskFields({ v, setV, options, manager }: { v: Form; setV: (x: Form) =>
           <option value="">{t("tasks.unassigned")}</option>{options.staff.map((s) => <option key={s.id} value={s.id}>{s.name}</option>)}</Select></Field>}
         <Field label={t("tasks.priority")}><Select value={v.priority} onChange={(e) => setV({ ...v, priority: e.target.value })}>
           {TASK_PRIORITIES.map((p) => <option key={p} value={p}>{t(`tasks.pr.${p}` as MessageKey)}</option>)}</Select></Field>
-        <Field label={t("tasks.due")}><Input type="date" value={v.dueOn} onChange={(e) => setV({ ...v, dueOn: e.target.value })} /></Field>
+        <Field label={t("tasks.due")}><DateInput value={v.dueOn} onChange={(e) => setV({ ...v, dueOn: e.target.value })} /></Field>
         <Field label={t("tasks.objective")}><Select value={v.objectiveId} onChange={(e) => setV({ ...v, objectiveId: e.target.value })}>
           <option value="">—</option>{options.objectives.filter((o) => o.status === "active" || o.id === v.objectiveId).map((o) => <option key={o.id} value={o.id}>{o.title}</option>)}</Select></Field>
         <Field label={t("tasks.repeat")}><div className="flex gap-1">
@@ -357,7 +357,7 @@ function Objectives({ manager }: { manager: boolean }) {
           <Field label={t("tasks.objTitle")}><Input required value={v.title} onChange={(e) => setV({ ...v, title: e.target.value })} /></Field>
           <Field label={t("tasks.owner")}><Select value={v.ownerUserId} onChange={(e) => setV({ ...v, ownerUserId: e.target.value })}><option value="">—</option>
             {options.data?.staff.map((s) => <option key={s.id} value={s.id}>{s.name}</option>)}</Select></Field>
-          <Field label={t("tasks.due")}><Input type="date" value={v.dueOn} onChange={(e) => setV({ ...v, dueOn: e.target.value })} /></Field>
+          <Field label={t("tasks.due")}><DateInput value={v.dueOn} onChange={(e) => setV({ ...v, dueOn: e.target.value })} /></Field>
           <Field label={t("tasks.status")}><Select value={v.status} onChange={(e) => setV({ ...v, status: e.target.value })}>
             {["active", "achieved", "dropped"].map((s) => <option key={s} value={s}>{t(`tasks.obj.${s}` as MessageKey)}</option>)}</Select></Field>
           <div className="md:col-span-4"><Field label={t("tasks.description")}><Input value={v.description} onChange={(e) => setV({ ...v, description: e.target.value })} /></Field></div>

@@ -4,7 +4,7 @@ import { useState, type FormEvent } from "react";
 import type { MessageKey, SupportFlagDetail, SupportFlagRow, SupportSettings } from "@edu/shared";
 import { api } from "@/lib/api";
 import { useApi, useSession } from "@/lib/session";
-import { Badge, Button, Card, Empty, ErrorBox, Field, Input, Loading, PageTitle, Select, Table, useFormat } from "@/components/ui";
+import { Badge, Button, Card, Empty, ErrorBox, Field, Input, Loading, PageTitle, Select, Table, useFormat, DateInput, DateTimeInput } from "@/components/ui";
 
 type Tone = "slate" | "green" | "amber" | "blue";
 const TONE: Record<string, Tone> = { open: "amber", in_follow_up: "blue", resolved: "green", dismissed: "slate", cleared: "slate" };
@@ -160,13 +160,13 @@ function NoteForm({ id, run }: { id: string; run: (fn: () => Promise<unknown>) =
       <div className="text-sm font-semibold">{t("sup.addNote")}</div>
       <div className="grid gap-2 md:grid-cols-3">
         <Field label={t("sup.kindLabel")}><Select value={v.kind} onChange={(e) => setV({ ...v, kind: e.target.value })}>{["meeting", "note", "follow_up"].map((k) => <option key={k} value={k}>{t(`sup.kind.${k}` as MessageKey)}</option>)}</Select></Field>
-        <Field label={t("sup.when")}><Input required type="datetime-local" value={v.at} onChange={(e) => setV({ ...v, at: e.target.value })} /></Field>
+        <Field label={t("sup.when")}><DateTimeInput required  value={v.at} onChange={(e) => setV({ ...v, at: e.target.value })} /></Field>
         <Field label={t("sup.participants")}><Input value={v.participants} onChange={(e) => setV({ ...v, participants: e.target.value })} /></Field>
       </div>
       <Field label={t("sup.summary")}><Input required minLength={3} value={v.summary} onChange={(e) => setV({ ...v, summary: e.target.value })} /></Field>
       <div className="grid gap-2 md:grid-cols-3">
         <Field label={t("sup.nextStep")}><Input value={v.nextStep} onChange={(e) => setV({ ...v, nextStep: e.target.value })} /></Field>
-        <Field label={t("sup.followUpOn")}><Input type="date" value={v.followUpOn} onChange={(e) => setV({ ...v, followUpOn: e.target.value })} /></Field>
+        <Field label={t("sup.followUpOn")}><DateInput value={v.followUpOn} onChange={(e) => setV({ ...v, followUpOn: e.target.value })} /></Field>
         <Field label={t("sup.outcome")}><Select value={v.outcome} onChange={(e) => setV({ ...v, outcome: e.target.value })}><option value="">—</option>{["improving", "no_change", "resolved", "referred"].map((k) => <option key={k} value={k}>{t(`sup.out.${k}` as MessageKey)}</option>)}</Select></Field>
       </div>
       <div><Button type="submit">{t("sup.saveNote")}</Button></div>

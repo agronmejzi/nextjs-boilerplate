@@ -1,6 +1,6 @@
 "use client";
 
-import { createContext, useContext, type ButtonHTMLAttributes, type InputHTMLAttributes, type ReactNode, type SelectHTMLAttributes } from "react";
+import { createContext, useContext, useEffect, useRef, useState, type ButtonHTMLAttributes, type InputHTMLAttributes, type ReactNode, type SelectHTMLAttributes } from "react";
 import Link from "next/link";
 import { formatMoney } from "@edu/shared";
 import { useSession } from "@/lib/session";
@@ -35,6 +35,181 @@ const inputCls = "min-h-10 rounded-lg border border-line bg-white px-3 py-2 text
 
 export function Input(props: InputHTMLAttributes<HTMLInputElement>) {
   return <input {...props} className={`${inputCls} ${props.className ?? ""}`} />;
+}
+
+type ValueChange = { target: { value: string } };
+type LocalInputProps = Omit<InputHTMLAttributes<HTMLInputElement>, "value" | "onChange" | "type"> & { value: string; onChange?: (e: ValueChange) => void };
+
+/** "14.12.2026" (sq, de), "14/12/2026" (en), or ISO typed directly -> "2026-12-14"; null when not a real date. */
+export function parseLocalDate(text: string): string | null {
+  const s = text.trim();
+  let y: number, m: number, d: number;
+  const iso = /^(\d{4})-(\d{1,2})-(\d{1,2})$/.exec(s);
+  const loc = /^(\d{1,2})[./-](\d{1,2})[./-](\d{4})$/.exec(s);
+  if (iso) { y = +iso[1]!; m = +iso[2]!; d = +iso[3]!; } else if (loc) { d = +loc[1]!; m = +loc[2]!; y = +loc[3]!; } else return null;
+  const dt = new Date(Date.UTC(y, m - 1, d));
+  if (dt.getUTCFullYear() !== y || dt.getUTCMonth() !== m - 1 || dt.getUTCDate() !== d) return null;
+  return `${String(y).padStart(4, "0")}-${String(m).padStart(2, "0")}-${String(d).padStart(2, "0")}`;
+}
+/** "8:5", "0800", "08.00" or "08:00" -> "08:00"; null when not a 24-hour time. */
+export function parseLocalTime(text: string): string | null {
+  const s = text.trim().replace(".", ":");
+  const m = /^(\d{1,2}):?(\d{2})$/.exec(s);
+  if (!m) return null;
+  const h = +m[1]!, mi = +m[2]!;
+  if (h > 23 || mi > 59) return null;
+  return `${String(h).padStart(2, "0")}:${String(mi).padStart(2, "0")}`;
+}
+
+/**
+ * Date field that shows the interface language's format whatever the browser locale
+ * (sq/de 14.12.2026, en 14/12/2026). Keyboard entry plus the native calendar picker.
+ * Value in and out stays ISO "YYYY-MM-DD" (date-only, no time zone shift).
+ */
+export function DateInput({ value, onChange, className = "", required, min, max, disabled, ...rest }: LocalInputProps & { min?: string; max?: string }) {
+  const { locale, t } = useSession();
+  const sep = locale === "en" ? "/" : ".";
+  const show = (iso: string) => { const [y, m, d] = iso.split("-"); return iso ? `${d}${sep}${m}${sep}${y}` : ""; };
+  const [text, setText] = useState(show(value));
+  const picker = useRef<HTMLInputElement>(null);
+  const self = useRef<HTMLInputElement>(null);
+  useEffect(() => { if (parseLocalDate(text) !== value) setText(show(value)); /* eslint-disable-next-line react-hooks/exhaustive-deps */ }, [value, locale]);
+  const commit = (next: string) => {
+    setText(next);
+    const iso = parseLocalDate(next);
+    const bad = next.trim() !== "" && (!iso || (min && iso < min) || (max && iso > max));
+    self.current?.setCustomValidity(bad ? t("date.invalid") : "");
+    if (iso && !bad) onChange?.({ target: { value: iso } });
+    else if (next.trim() === "") onChange?.({ target: { value: "" } });
+  };
+  return (
+    <span className={`relative inline-flex min-w-0 ${className}`}>
+      <input {...rest} ref={self} type="text" inputMode="numeric" autoComplete="off" required={required} disabled={disabled}
+        placeholder={locale === "en" ? "dd/mm/yyyy" : "dd.mm.yyyy"} value={text}
+        aria-invalid={text.trim() !== "" && !parseLocalDate(text) ? true : undefined}
+        onChange={(e) => commit(e.target.value)}
+        onBlur={(e) => { const iso = parseLocalDate(e.target.value); if (iso) setText(show(iso)); rest.onBlur?.(e); }}
+        className={`${inputCls} w-full min-w-[9.5rem] pr-10 tabular-nums`} />
+      <button type="button" tabIndex={-1} disabled={disabled} aria-label={t("date.pick")} title={t("date.pick")}
+        onClick={() => { try { picker.current?.showPicker(); } catch { picker.current?.focus(); } }}
+        className="absolute top-1/2 right-1.5 grid size-8 -translate-y-1/2 place-items-center rounded-md text-slate-500 hover:bg-slate-100 hover:text-slate-800">
+        <Icon name="calendar" size={17} />
+      </button>
+      <input ref={picker} type="date" tabIndex={-1} aria-hidden="true" value={value} min={min} max={max}
+        onChange={(e) => { if (e.target.value) commit(show(e.target.value)); }}
+        className="pointer-events-none absolute right-0 bottom-0 size-px opacity-0" />
+    </span>
+  );
+}
+
+/** 24-hour time field ("08:00", "21:00") regardless of browser locale. Value stays "HH:MM". */
+export function TimeInput({ value, onChange, className = "", required, disabled, ...rest }: LocalInputProps & { step?: number }) {
+  const { t } = useSession();
+  const [text, setText] = useState(value);
+  const self = useRef<HTMLInputElement>(null);
+  useEffect(() => { if (parseLocalTime(text) !== value) setText(value); /* eslint-disable-next-line react-hooks/exhaustive-deps */ }, [value]);
+  const { step: _step, ...inputRest } = rest as typeof rest & { step?: number };
+  return (
+    <input {...inputRest} ref={self} type="text" inputMode="numeric" autoComplete="off" required={required} disabled={disabled}
+      placeholder="hh:mm" maxLength={5} value={text}
+      aria-invalid={text.trim() !== "" && !parseLocalTime(text) ? true : undefined}
+      onChange={(e) => {
+        const next = e.target.value; setText(next);
+        const hm = parseLocalTime(next);
+        self.current?.setCustomValidity(next.trim() !== "" && !hm ? t("time.invalid") : "");
+        if (hm) onChange?.({ target: { value: hm } });
+        else if (next.trim() === "") onChange?.({ target: { value: "" } });
+      }}
+      onBlur={(e) => { const hm = parseLocalTime(e.target.value); if (hm) setText(hm); inputRest.onBlur?.(e); }}
+      className={`${inputCls} w-[5.75rem] tabular-nums ${className}`} />
+  );
+}
+
+/** "14.12.2026 08:00" or ISO "2026-12-14T08:00" -> "2026-12-14T08:00"; null otherwise. */
+export function parseLocalDateTime(text: string): string | null {
+  const m = /^(.+?)[\sT,]+(\S+)$/.exec(text.trim());
+  if (!m) return null;
+  const d = parseLocalDate(m[1]!), hm = parseLocalTime(m[2]!);
+  return d && hm ? `${d}T${hm}` : null;
+}
+
+/** Date + 24-hour time in one field ("14.12.2026 08:00"). Value in and out stays the datetime-local string "YYYY-MM-DDTHH:MM". */
+export function DateTimeInput({ value, onChange, className = "", required, disabled, ...rest }: LocalInputProps) {
+  const { locale, t } = useSession();
+  const sep = locale === "en" ? "/" : ".";
+  const show = (v: string) => { if (!v) return ""; const [d, hm = ""] = v.split("T"); const [y, m, dd] = d!.split("-"); return `${dd}${sep}${m}${sep}${y} ${hm.slice(0, 5)}`.trim(); };
+  const [text, setText] = useState(show(value));
+  const picker = useRef<HTMLInputElement>(null);
+  const self = useRef<HTMLInputElement>(null);
+  useEffect(() => { if (parseLocalDateTime(text) !== value) setText(show(value)); /* eslint-disable-next-line react-hooks/exhaustive-deps */ }, [value, locale]);
+  const commit = (next: string) => {
+    setText(next);
+    const v = parseLocalDateTime(next);
+    self.current?.setCustomValidity(next.trim() !== "" && !v ? t("date.invalid") : "");
+    if (v) onChange?.({ target: { value: v } });
+    else if (next.trim() === "") onChange?.({ target: { value: "" } });
+  };
+  return (
+    <span className={`relative inline-flex min-w-0 ${className}`}>
+      <input {...rest} ref={self} type="text" inputMode="numeric" autoComplete="off" required={required} disabled={disabled}
+        placeholder={locale === "en" ? "dd/mm/yyyy hh:mm" : "dd.mm.yyyy hh:mm"} value={text}
+        aria-invalid={text.trim() !== "" && !parseLocalDateTime(text) ? true : undefined}
+        onChange={(e) => commit(e.target.value)}
+        onBlur={(e) => { const v = parseLocalDateTime(e.target.value); if (v) setText(show(v)); rest.onBlur?.(e); }}
+        className={`${inputCls} w-full min-w-[12.5rem] pr-10 tabular-nums`} />
+      <button type="button" tabIndex={-1} disabled={disabled} aria-label={t("date.pick")} title={t("date.pick")}
+        onClick={() => { try { picker.current?.showPicker(); } catch { picker.current?.focus(); } }}
+        className="absolute top-1/2 right-1.5 grid size-8 -translate-y-1/2 place-items-center rounded-md text-slate-500 hover:bg-slate-100 hover:text-slate-800">
+        <Icon name="calendar" size={17} />
+      </button>
+      <input ref={picker} type="datetime-local" tabIndex={-1} aria-hidden="true" value={value}
+        onChange={(e) => { if (e.target.value) commit(show(e.target.value.slice(0, 16))); }}
+        className="pointer-events-none absolute right-0 bottom-0 size-px opacity-0" />
+    </span>
+  );
+}
+
+/** "12.2026", "12/2026" or ISO "2026-12" -> "2026-12"; null otherwise. */
+export function parseLocalMonth(text: string): string | null {
+  const s = text.trim();
+  const iso = /^(\d{4})-(\d{1,2})$/.exec(s), loc = /^(\d{1,2})[./-](\d{4})$/.exec(s);
+  const [y, m] = iso ? [+iso[1]!, +iso[2]!] : loc ? [+loc[2]!, +loc[1]!] : [0, 0];
+  return y && m >= 1 && m <= 12 ? `${y}-${String(m).padStart(2, "0")}` : null;
+}
+
+/** Month field shown as "12.2026" (en "12/2026") whatever the browser locale. Value stays "YYYY-MM". */
+export function MonthInput({ value, onChange, className = "", required, disabled, ...rest }: LocalInputProps) {
+  const { locale, t } = useSession();
+  const show = (v: string) => { if (!v) return ""; const [y, m] = v.split("-"); return `${m}${locale === "en" ? "/" : "."}${y}`; };
+  const [text, setText] = useState(show(value));
+  const picker = useRef<HTMLInputElement>(null);
+  const self = useRef<HTMLInputElement>(null);
+  useEffect(() => { if (parseLocalMonth(text) !== value) setText(show(value)); /* eslint-disable-next-line react-hooks/exhaustive-deps */ }, [value, locale]);
+  const commit = (next: string) => {
+    setText(next);
+    const v = parseLocalMonth(next);
+    self.current?.setCustomValidity(next.trim() !== "" && !v ? t("date.invalid") : "");
+    if (v) onChange?.({ target: { value: v } });
+    else if (next.trim() === "") onChange?.({ target: { value: "" } });
+  };
+  return (
+    <span className={`relative inline-flex min-w-0 ${className}`}>
+      <input {...rest} ref={self} type="text" inputMode="numeric" autoComplete="off" required={required} disabled={disabled}
+        placeholder={locale === "en" ? "mm/yyyy" : "mm.yyyy"} value={text}
+        aria-invalid={text.trim() !== "" && !parseLocalMonth(text) ? true : undefined}
+        onChange={(e) => commit(e.target.value)}
+        onBlur={(e) => { const v = parseLocalMonth(e.target.value); if (v) setText(show(v)); rest.onBlur?.(e); }}
+        className={`${inputCls} w-full min-w-[8rem] pr-10 tabular-nums`} />
+      <button type="button" tabIndex={-1} disabled={disabled} aria-label={t("date.pick")} title={t("date.pick")}
+        onClick={() => { try { picker.current?.showPicker(); } catch { picker.current?.focus(); } }}
+        className="absolute top-1/2 right-1.5 grid size-8 -translate-y-1/2 place-items-center rounded-md text-slate-500 hover:bg-slate-100 hover:text-slate-800">
+        <Icon name="calendar" size={17} />
+      </button>
+      <input ref={picker} type="month" tabIndex={-1} aria-hidden="true" value={value}
+        onChange={(e) => { if (e.target.value) commit(show(e.target.value)); }}
+        className="pointer-events-none absolute right-0 bottom-0 size-px opacity-0" />
+    </span>
+  );
 }
 
 export function Select(props: SelectHTMLAttributes<HTMLSelectElement>) {
@@ -210,7 +385,8 @@ function zonedParts(iso: string, tz: string) {
 export function useFormat() {
   const { locale } = useSession();
   const loc = locale === "de" ? "de-DE" : "en-GB";
-  const sqDate = (y: string, m: number, d: number) => `${d} ${SQ_MONTHS[m - 1]} ${y}`;
+  // Albanian dates are numeric with dots: 14.12.2026 (brief v2).
+  const sqDate = (y: string, m: number, d: number) => `${String(d).padStart(2, "0")}.${String(m).padStart(2, "0")}.${y}`;
   return {
     dateTime: (iso: string, tz = "Europe/Belgrade") => {
       if (locale === "sq") { const p = zonedParts(iso, tz); return `${sqDate(p.y, p.m, p.d)}, ${p.hm}`; }

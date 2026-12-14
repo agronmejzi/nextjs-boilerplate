@@ -4,7 +4,7 @@ import { useEffect, useRef, useState } from "react";
 import type { MessageKey, Occurrence, RosterEntry, TeachingSessionView } from "@edu/shared";
 import { api, ApiRequestError, newKey } from "@/lib/api";
 import { useApi, useSession } from "@/lib/session";
-import { Badge, Button, Card, Empty, ErrorBox, Input, Loading, PageTitle, Select, useFormat } from "@/components/ui";
+import { Badge, Button, Card, Empty, ErrorBox, Input, Loading, PageTitle, Select, useFormat, DateInput } from "@/components/ui";
 import { SubstitutionOffers } from "@/components/substitution-offers";
 import { DriverTrips } from "@/components/transport";
 
@@ -21,7 +21,7 @@ export default function TeacherToday() {
       <PageTitle>{t("teacher.today")}</PageTitle>
       <DriverTrips />
       <SubstitutionOffers />
-      <div className="mb-4"><Input type="date" value={date} onChange={(e) => setDate(e.target.value)} aria-label={t("common.date")} /></div>
+      <div className="mb-4"><DateInput value={date} onChange={(e) => setDate(e.target.value)} aria-label={t("common.date")} /></div>
       {list.loading && !list.data && <Loading />}
       {list.error && <ErrorBox message={list.error} onRetry={list.reload} />}
       {list.data && list.data.length === 0 && <Card><Empty>{t("teacher.noClasses")}</Empty></Card>}

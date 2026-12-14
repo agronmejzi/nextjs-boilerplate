@@ -6,7 +6,7 @@ import type { Campus, DuplicateCandidate, MessageKey, StudentSummary } from "@ed
 import { api, ApiRequestError } from "@/lib/api";
 import { useApi, useSession } from "@/lib/session";
 import { StudentImport } from "@/components/records";
-import { Badge, Button, Card, Disclosure, Empty, ErrorBox, Field, Input, Loading, PageTitle, Select, Table, useFormat } from "@/components/ui";
+import { Badge, Button, Card, Disclosure, Empty, ErrorBox, Field, Input, Loading, PageTitle, Select, Table, useFormat, DateInput } from "@/components/ui";
 import { Icon } from "@/components/icons";
 
 export default function StudentsPage() {
@@ -88,7 +88,7 @@ function CreateStudent({ campuses, onCreated }: { campuses: Campus[]; onCreated:
     <form onSubmit={submit} className="grid gap-3 sm:grid-cols-2">
         <Field label={t("students.firstName")}><Input required value={form.firstName} onChange={set("firstName")} /></Field>
         <Field label={t("students.lastName")}><Input required value={form.lastName} onChange={set("lastName")} /></Field>
-        <Field label={t("students.dob")}><Input type="date" required value={form.dateOfBirth} onChange={set("dateOfBirth")} /></Field>
+        <Field label={t("students.dob")}><DateInput required value={form.dateOfBirth} onChange={set("dateOfBirth")} /></Field>
         <Field label="Email"><Input type="email" value={form.email} onChange={set("email")} /></Field>
         <Field label={t("students.phone")}><Input value={form.phone} onChange={set("phone")} /></Field>
         <Field label={t("students.campus")}>

@@ -4,7 +4,7 @@ import { useEffect, useState } from "react";
 import type { MessageKey, StudentSummary, TimelineEvent } from "@edu/shared";
 import { useApi, useSession } from "@/lib/session";
 import { MyCertificates } from "@/components/certificates";
-import { Badge, Card, Empty, ErrorBox, Input, Loading, PageTitle, useFormat } from "@/components/ui";
+import { Badge, Card, Empty, ErrorBox, Input, Loading, PageTitle, useFormat, DateInput } from "@/components/ui";
 import { AnnouncementList } from "@/components/announcements";
 import { DailyReport, StudentInfoCenter } from "@/components/infocenter";
 import { LearningRecord } from "@/components/learning";
@@ -42,7 +42,7 @@ export default function GuardianPage() {
         <div className="grid gap-4 lg:grid-cols-2">
           <div className="flex flex-col gap-4">
             <StudentInfoCenter studentId={child.id} />
-            <Card title={t("report.title")} actions={<Input type="date" aria-label={t("campus.date")} value={reportDate} onChange={(e) => setReportDate(e.target.value)} />}>
+            <Card title={t("report.title")} actions={<DateInput aria-label={t("campus.date")} value={reportDate} onChange={(e) => setReportDate(e.target.value)} />}>
               <DailyReport studentId={child.id} date={reportDate} />
             </Card>
             <AnnouncementList />

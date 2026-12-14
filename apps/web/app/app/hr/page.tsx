@@ -4,7 +4,7 @@ import { useState } from "react";
 import type { MessageKey } from "@edu/shared";
 import { api, download } from "@/lib/api";
 import { useApi, useSession } from "@/lib/session";
-import { Badge, Button, Card, Empty, ErrorBox, Field, Input, Loading, PageTitle, Select, Table, useFormat } from "@/components/ui";
+import { Badge, Button, Card, Empty, ErrorBox, Field, Input, Loading, PageTitle, Select, Table, useFormat, DateInput, TimeInput, MonthInput } from "@/components/ui";
 import { DayFigures, EventList, ShiftStatus, type StaffDay } from "@/components/shift";
 import { CaseList } from "@/components/hr-cases";
 
@@ -58,7 +58,7 @@ function Dashboard() {
   const d = useApi<DashboardData>(`/v1/hr/dashboard?date=${date}`);
   return (
     <div className="grid gap-4">
-      <div className="flex items-end gap-2"><Field label={t("case.date")}><Input type="date" value={date} onChange={(e) => setDate(e.target.value)} /></Field></div>
+      <div className="flex items-end gap-2"><Field label={t("case.date")}><DateInput value={date} onChange={(e) => setDate(e.target.value)} /></Field></div>
       {d.loading && !d.data && <Loading />}
       {d.error && <ErrorBox message={d.error} onRetry={d.reload} />}
       {d.data && (
@@ -129,7 +129,7 @@ function Attendance() {
   const board = useApi<{ rows: (StaffDay & { fullName: string })[] }>(`/v1/staff-attendance/day?date=${date}`);
   return (
     <div className="grid gap-4">
-      <div className="flex items-end gap-2"><Field label={t("case.date")}><Input type="date" value={date} onChange={(e) => setDate(e.target.value)} /></Field></div>
+      <div className="flex items-end gap-2"><Field label={t("case.date")}><DateInput value={date} onChange={(e) => setDate(e.target.value)} /></Field></div>
       <Card title={t("hr.tab.attendance")}>
         {board.loading && !board.data && <Loading />}
         {board.error && <ErrorBox message={board.error} onRetry={board.reload} />}
@@ -160,6 +160,7 @@ function Attendance() {
 
 function PersonDay({ day, onChange }: { day: StaffDay & { fullName: string }; onChange: () => void }) {
   const { t, me } = useSession();
+  const fmt = useFormat();
   const [kind, setKind] = useState("check_out");
   const [time, setTime] = useState("16:00");
   const [note, setNote] = useState("");
@@ -177,7 +178,7 @@ function PersonDay({ day, onChange }: { day: StaffDay & { fullName: string }; on
     return new Date(guess.getTime() - diff * 60_000).toISOString();
   };
   return (
-    <Card title={`${day.fullName} · ${day.date}`} actions={<ShiftStatus status={day.status} />}>
+    <Card title={`${day.fullName} · ${fmt.date(day.date)}`} actions={<ShiftStatus status={day.status} />}>
       <DayFigures d={day} />
       <h3 className="mt-3 text-sm font-semibold">{t("shift.events")}</h3>
       <EventList d={day} onVoid={self ? undefined : (id) => {
@@ -194,7 +195,7 @@ function PersonDay({ day, onChange }: { day: StaffDay & { fullName: string }; on
                 {["check_in", "break_start", "break_end", "exit_personal", "exit_errand", "return", "check_out"].map((k) => <option key={k} value={k}>{t(`shift.kind.${k}` as MessageKey)}</option>)}
               </Select>
             </Field>
-            <Field label={t("shift.when")}><Input type="time" value={time} onChange={(e) => setTime(e.target.value)} /></Field>
+            <Field label={t("shift.when")}><TimeInput value={time} onChange={(e) => setTime(e.target.value)} /></Field>
             <Field label={t("case.details")}><Input value={note} onChange={(e) => setNote(e.target.value)} /></Field>
             <Button disabled={note.trim().length < 3} onClick={() => run(() => api(`/v1/staff/${day.userId}/shift-events`, { body: { kind, occurredAt: occurredAt(), note } }))}>{t("case.addComment")}</Button>
           </div>
@@ -284,7 +285,7 @@ function Summary() {
   return (
     <Card title={`${t("hr.tab.summary")} · ${fmt.month(month)}`} actions={
       <div className="flex gap-2">
-        <Input type="month" aria-label={t("hr.tab.summary")} value={month} onChange={(e) => setMonth(e.target.value)} />
+        <MonthInput aria-label={t("hr.tab.summary")} value={month} onChange={(e) => setMonth(e.target.value)} />
         <Button variant="secondary" onClick={() => download(`/v1/hr/monthly-summary/${month}/export.xlsx`, `staff-${month}.xlsx`)}>{t("sum.download")}</Button>
       </div>}>
       {s.loading && !s.data && <Loading />}

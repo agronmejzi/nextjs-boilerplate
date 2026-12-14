@@ -5,7 +5,7 @@ import { useEffect, useState, type FormEvent } from "react";
 import { ASSESSMENT_KINDS, type MessageKey } from "@edu/shared";
 import { api } from "@/lib/api";
 import { useApi, useSession } from "@/lib/session";
-import { Badge, Button, Card, Empty, ErrorBox, Field, Input, Loading, PageTitle, Select, useFormat } from "@/components/ui";
+import { Badge, Button, Card, Empty, ErrorBox, Field, Input, Loading, PageTitle, Select, useFormat, DateTimeInput } from "@/components/ui";
 import { AttachFile, FileLinks, useNum, type LearningFile } from "@/components/learning";
 
 interface GroupRow { id: string; name: string; programName: string; programId: string; campusName: string; students: number; draftGrades: number }
@@ -201,8 +201,8 @@ function EditAssessment({ a, onDone }: { a: GroupData["assessments"][number]; on
     <form onSubmit={save} className="mt-2 flex flex-col gap-2 rounded-[10px] border border-line p-2">
       <Field label={t("learn.lessonTitle")}><Input required value={title} onChange={(e) => setTitle(e.target.value)} /></Field>
       <div className="flex flex-wrap gap-2">
-        <Field label={t("learn.scheduledAt")}><Input type="datetime-local" value={scheduledAt} onChange={(e) => setScheduledAt(e.target.value)} /></Field>
-        <Field label={t("learn.dueAt")}><Input type="datetime-local" value={dueAt} onChange={(e) => setDueAt(e.target.value)} /></Field>
+        <Field label={t("learn.scheduledAt")}><DateTimeInput value={scheduledAt} onChange={(e) => setScheduledAt(e.target.value)} /></Field>
+        <Field label={t("learn.dueAt")}><DateTimeInput value={dueAt} onChange={(e) => setDueAt(e.target.value)} /></Field>
         <Field label={t("learn.weight")}><Input type="number" min={0} max={100} value={weight} disabled={a.publishedGrades > 0} onChange={(e) => setWeight(Number(e.target.value))} /></Field>
       </div>
       <div className="flex gap-2"><Button type="submit">{t("common.save")}</Button><Button variant="ghost" type="button" onClick={() => setOpen(false)}>{t("common.cancel")}</Button></div>
@@ -263,9 +263,9 @@ function AssessmentForm({ groupId, programId, onDone }: { groupId: string; progr
           <Field label={t("learn.weight")}><Input type="number" min={0} max={100} value={weight} onChange={(e) => setWeight(Number(e.target.value))} /></Field>
         </div>
         {(isQuiz || kind === "test" || kind === "exam") && (
-          <Field label={t("learn.scheduledAt")}><Input type="datetime-local" value={scheduledAt} onChange={(e) => setScheduledAt(e.target.value)} /></Field>
+          <Field label={t("learn.scheduledAt")}><DateTimeInput value={scheduledAt} onChange={(e) => setScheduledAt(e.target.value)} /></Field>
         )}
-        <Field label={t("learn.dueAt")}><Input type="datetime-local" value={dueAt} onChange={(e) => setDueAt(e.target.value)} /></Field>
+        <Field label={t("learn.dueAt")}><DateTimeInput value={dueAt} onChange={(e) => setDueAt(e.target.value)} /></Field>
         {!isQuiz && <label className="flex items-center gap-2 text-sm"><input type="checkbox" checked={accepts} onChange={(e) => setAccepts(e.target.checked)} />{t("learn.acceptsSubmissions")}</label>}
         <label className="flex items-center gap-2 text-sm"><input type="checkbox" checked={allowLate} onChange={(e) => setAllowLate(e.target.checked)} />{t("learn.allowLate")}</label>
         {!isQuiz && (

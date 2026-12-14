@@ -4,7 +4,7 @@ import { useState, type FormEvent } from "react";
 import type { Campus, MessageKey, StudentSummary } from "@edu/shared";
 import { api } from "@/lib/api";
 import { useApi, useSession } from "@/lib/session";
-import { Badge, Button, Card, Empty, ErrorBox, Field, Input, Loading, Money, PageTitle, Select, Table, useFormat } from "@/components/ui";
+import { Badge, Button, Card, Empty, ErrorBox, Field, Input, Loading, Money, PageTitle, Select, Table, useFormat, DateInput, TimeInput, MonthInput } from "@/components/ui";
 import { TripPanel, TRIP_TONE } from "@/components/transport";
 
 interface Setup {
@@ -28,7 +28,7 @@ export default function TransportPage() {
   return (
     <div className="flex flex-col gap-4">
       <PageTitle sub={t("tr.sub")}>{t("tr.title")}</PageTitle>
-      <Card title={t("tr.today")} actions={<Field label={t("tr.date")}><Input type="date" value={date} onChange={(e) => setDate(e.target.value)} /></Field>}>
+      <Card title={t("tr.today")} actions={<Field label={t("tr.date")}><DateInput value={date} onChange={(e) => setDate(e.target.value)} /></Field>}>
         {trips.loading && !trips.data && <Loading />}
         {trips.error && <ErrorBox message={trips.error} onRetry={trips.reload} />}
         {trips.data && (trips.data.length ? (
@@ -105,7 +105,7 @@ function SetupCards({ data, reload }: { data: Setup; reload: () => void }) {
           <Field label={t("tr.route")}><Input required value={rt.name} onChange={(e) => setRt({ ...rt, name: e.target.value })} /></Field>
           <Field label={t("students.campus")}><Select value={rt.campusId} onChange={(e) => setRt({ ...rt, campusId: e.target.value })}>{campuses.data?.map((c) => <option key={c.id} value={c.id}>{c.name}</option>)}</Select></Field>
           <Field label={t("tr.direction")}><Select value={rt.direction} onChange={(e) => setRt({ ...rt, direction: e.target.value })}><option value="to_school">{t("tr.to_school")}</option><option value="from_school">{t("tr.from_school")}</option></Select></Field>
-          <Field label={t("tr.departure")}><Input type="time" value={rt.departureTime} onChange={(e) => setRt({ ...rt, departureTime: e.target.value })} /></Field>
+          <Field label={t("tr.departure")}><TimeInput value={rt.departureTime} onChange={(e) => setRt({ ...rt, departureTime: e.target.value })} /></Field>
           <Field label={t("tr.vehicle")}><Select value={rt.vehicleId} onChange={(e) => setRt({ ...rt, vehicleId: e.target.value })}><option value="">{t("tr.none")}</option>{data.vehicles.map((v) => <option key={v.id} value={v.id}>{v.plate}</option>)}</Select></Field>
           <Field label={t("tr.driver")}><Select value={rt.driverId} onChange={(e) => setRt({ ...rt, driverId: e.target.value })}><option value="">{t("tr.none")}</option>{data.drivers.map((d) => <option key={d.id} value={d.id}>{d.name}</option>)}</Select></Field>
           <Field label={t("tr.weekdays")}><Input value={rt.weekdays} onChange={(e) => setRt({ ...rt, weekdays: e.target.value })} /></Field>
@@ -150,15 +150,15 @@ function SetupCards({ data, reload }: { data: Setup; reload: () => void }) {
           <Field label={t("tr.student")}><Select required value={as.studentId} onChange={(e) => setAs({ ...as, studentId: e.target.value })}><option value="" />{students.data?.map((s) => <option key={s.id} value={s.id}>{s.firstName} {s.lastName}</option>)}</Select></Field>
           <Field label={t("tr.route")}><Select required value={as.routeId} onChange={(e) => setAs({ ...as, routeId: e.target.value, stopId: "" })}><option value="" />{data.routes.map((r) => <option key={r.id} value={r.id}>{r.name}</option>)}</Select></Field>
           <Field label={t("tr.stop")}><Select required value={as.stopId} onChange={(e) => setAs({ ...as, stopId: e.target.value })}><option value="" />{route?.stops.map((s) => <option key={s.id} value={s.id}>{s.name}</option>)}</Select></Field>
-          <Field label={t("tr.from")}><Input type="date" value={as.validFrom} onChange={(e) => setAs({ ...as, validFrom: e.target.value })} /></Field>
+          <Field label={t("tr.from")}><DateInput value={as.validFrom} onChange={(e) => setAs({ ...as, validFrom: e.target.value })} /></Field>
           <div className="flex items-end"><Button type="submit">{t("tr.assign")}</Button></div>
         </form>
       </Card>
       {can("finance.write") && (
         <Card title={t("tr.fares")}>
           <form onSubmit={(e) => { e.preventDefault(); void post("/v1/transport/fares", fare, (r: { created: number }) => setMsg(`${t("tr.faresDone")} ${r.created}`)); }} className="flex flex-wrap items-end gap-2">
-            <Field label={t("tr.month")}><Input type="month" value={fare.month} onChange={(e) => setFare({ ...fare, month: e.target.value })} /></Field>
-            <Field label={t("tr.due")}><Input type="date" required value={fare.dueDate} onChange={(e) => setFare({ ...fare, dueDate: e.target.value })} /></Field>
+            <Field label={t("tr.month")}><MonthInput value={fare.month} onChange={(e) => setFare({ ...fare, month: e.target.value })} /></Field>
+            <Field label={t("tr.due")}><DateInput required value={fare.dueDate} onChange={(e) => setFare({ ...fare, dueDate: e.target.value })} /></Field>
             <Button type="submit">{t("tr.fares")}</Button>
           </form>
         </Card>

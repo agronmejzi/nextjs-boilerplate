@@ -5,7 +5,7 @@ import type { LeaveBalance, MessageKey } from "@edu/shared";
 import { api } from "@/lib/api";
 import { useApi, useSession } from "@/lib/session";
 import { toBase64 } from "@/components/records";
-import { Badge, Button, Card, Empty, ErrorBox, Field, Input, Loading, PageTitle, Select, Table, useFormat } from "@/components/ui";
+import { Badge, Button, Card, Empty, ErrorBox, Field, Input, Loading, PageTitle, Select, Table, useFormat, DateInput, TimeInput } from "@/components/ui";
 
 interface LeaveType { id: string; code: string; nameSq: string; nameEn: string; tracked: boolean; medical: boolean; requiresDocument: boolean; allowHours: boolean; approvalLevels: number }
 export interface LeaveRequestView {
@@ -140,15 +140,15 @@ function RequestForm({ onDone }: { onDone: () => void }) {
             {types.data?.map((x) => <option key={x.id} value={x.id}>{locale === "en" ? x.nameEn : x.nameSq}</option>)}
           </Select>
         </Field>
-        <Field label={t("leave.start")}><Input type="date" value={start} onChange={(e) => setStart(e.target.value)} /></Field>
-        {!hourly && <Field label={t("leave.end")}><Input type="date" value={end} onChange={(e) => setEnd(e.target.value)} /></Field>}
+        <Field label={t("leave.start")}><DateInput value={start} onChange={(e) => setStart(e.target.value)} /></Field>
+        {!hourly && <Field label={t("leave.end")}><DateInput value={end} onChange={(e) => setEnd(e.target.value)} /></Field>}
         {type?.allowHours && (
           <label className="flex items-center gap-2 self-end pb-2 text-sm"><input type="checkbox" checked={hourly} onChange={(e) => setHourly(e.target.checked)} />{t("leave.hourly")}</label>
         )}
         {hourly && (
           <>
-            <Field label={t("leave.from")}><Input type="time" value={from} onChange={(e) => setFrom(e.target.value)} /></Field>
-            <Field label={t("leave.to")}><Input type="time" value={to} onChange={(e) => setTo(e.target.value)} /></Field>
+            <Field label={t("leave.from")}><TimeInput value={from} onChange={(e) => setFrom(e.target.value)} /></Field>
+            <Field label={t("leave.to")}><TimeInput value={to} onChange={(e) => setTo(e.target.value)} /></Field>
           </>
         )}
         <Field label={t("leave.reason")} hint={t("leave.reasonHint")}><Input value={reason} onChange={(e) => setReason(e.target.value)} /></Field>
@@ -255,8 +255,8 @@ function DecisionCard({ r, onDone }: { r: LeaveRequestView; onDone: () => void }
       )}
       <div className="mt-3 grid gap-2 sm:grid-cols-3">
         <Field label={t("leave.note")}><Input value={note} onChange={(e) => setNote(e.target.value)} /></Field>
-        <Field label={t("leave.suggestStart")}><Input type="date" value={sStart} onChange={(e) => setSStart(e.target.value)} /></Field>
-        <Field label={t("leave.suggestEnd")}><Input type="date" value={sEnd} onChange={(e) => setSEnd(e.target.value)} /></Field>
+        <Field label={t("leave.suggestStart")}><DateInput value={sStart} onChange={(e) => setSStart(e.target.value)} /></Field>
+        <Field label={t("leave.suggestEnd")}><DateInput value={sEnd} onChange={(e) => setSEnd(e.target.value)} /></Field>
       </div>
       <div className="mt-2 flex flex-wrap gap-2">
         <Button onClick={() => void decide("approve")}>{r.level < r.requiredLevels && !r.escalated && r.decisionRole === "manager" ? t("leave.approveLevel") : t("leave.approve")}</Button>

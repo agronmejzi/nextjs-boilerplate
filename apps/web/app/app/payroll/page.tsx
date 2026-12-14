@@ -5,7 +5,7 @@ import type { MessageKey } from "@edu/shared";
 import { download, api, newKey } from "@/lib/api";
 import { useApi, useSession } from "@/lib/session";
 import { RatesCard } from "@/components/rates";
-import { Badge, Button, Card, Empty, ErrorBox, Field, Input, Loading, Money, PageTitle, Select, Table, useFormat } from "@/components/ui";
+import { Badge, Button, Card, Empty, ErrorBox, Field, Input, Loading, Money, PageTitle, Select, Table, useFormat, DateInput, MonthInput } from "@/components/ui";
 import { StatementView, type Statement } from "@/components/pay";
 
 interface TeacherRow {
@@ -39,7 +39,7 @@ export default function PayrollPage() {
     <div>
       <PageTitle sub={t("payroll.sub")}>{t("payroll.title")}</PageTitle>
       <div className="mb-3 flex flex-wrap items-end gap-3">
-        <Field label={t("payroll.month")}><Input type="month" value={month} onChange={(e) => { setMonth(e.target.value); setOpen(null); }} /></Field>
+        <Field label={t("payroll.month")}><MonthInput value={month} onChange={(e) => { setMonth(e.target.value); setOpen(null); }} /></Field>
         {manage && <Button variant="secondary" onClick={() => void download(`/v1/pay-periods/${month}/export.xlsx`, `pay-${month}.xlsx`).catch((e: Error) => setError(e.message))}>{t("payroll.exportExcel")}</Button>}
       </div>
       {error && <ErrorBox message={error} />}
@@ -165,7 +165,7 @@ function PaymentForm({ s, onDone }: { s: Statement; onDone: () => void }) {
       <div className="grid gap-2 sm:grid-cols-2">
         <Field label={t("payroll.paidGross")}><Input inputMode="decimal" value={gross} onChange={(e) => setGross(e.target.value)} /></Field>
         <Field label={t("payroll.withheld")} hint={t("payroll.withheldHint")}><Input inputMode="decimal" value={withheld} onChange={(e) => setWithheld(e.target.value)} /></Field>
-        <Field label={t("payroll.paidOn")}><Input type="date" value={paidOn} onChange={(e) => setPaidOn(e.target.value)} /></Field>
+        <Field label={t("payroll.paidOn")}><DateInput value={paidOn} onChange={(e) => setPaidOn(e.target.value)} /></Field>
         <Field label={t("payroll.method")}>
           <Select value={method} onChange={(e) => setMethod(e.target.value)}>
             {["bank_transfer", "cash", "other"].map((m) => <option key={m} value={m}>{t(`payroll.method.${m}` as MessageKey)}</option>)}
@@ -206,7 +206,7 @@ function AdjustmentForm({ teacherId, month, locked, onDone }: { teacherId: strin
     <Card title={t("payroll.adjustment")}>
       <p className="mb-2 text-xs text-slate-600">{locked ? t("payroll.adjustmentLocked") : t("payroll.adjustmentHint")}</p>
       <div className="grid gap-2 sm:grid-cols-2">
-        <Field label={t("payroll.postTo")}><Input type="month" value={payMonth} onChange={(e) => setPayMonth(e.target.value)} /></Field>
+        <Field label={t("payroll.postTo")}><MonthInput value={payMonth} onChange={(e) => setPayMonth(e.target.value)} /></Field>
         <Field label={t("payroll.amountSigned")}><Input inputMode="decimal" value={amount} onChange={(e) => setAmount(e.target.value)} /></Field>
         <Field label={t("payroll.minutes")}><Input inputMode="numeric" value={minutes} onChange={(e) => setMinutes(e.target.value)} /></Field>
         <Field label={t("payroll.reason")}><Input value={reason} onChange={(e) => setReason(e.target.value)} /></Field>

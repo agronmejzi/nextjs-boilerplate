@@ -4,7 +4,7 @@ import { useState, type FormEvent } from "react";
 import type { Campus, MessageKey } from "@edu/shared";
 import { api } from "@/lib/api";
 import { useApi, useSession } from "@/lib/session";
-import { Badge, Button, Card, Empty, ErrorBox, Field, Input, Select, useFormat } from "@/components/ui";
+import { Badge, Button, Card, Empty, ErrorBox, Field, Input, Select, useFormat, DateTimeInput } from "@/components/ui";
 
 export interface Announcement {
   id: string; kind: string; audience: string; title: string; body: string; startsAt: string | null; endsAt: string | null;
@@ -123,7 +123,7 @@ export function AnnouncementForm({ onDone }: { onDone: () => void }) {
         <Field label={t("ann.body")}>
           <textarea required className="min-h-24 rounded-md border border-slate-300 px-3 py-2 text-sm" value={f.body} onChange={(e) => setF({ ...f, body: e.target.value })} />
         </Field>
-        <Field label={t("ann.startsAt")}><Input type="datetime-local" value={f.startsAt} onChange={(e) => setF({ ...f, startsAt: e.target.value })} /></Field>
+        <Field label={t("ann.startsAt")}><DateTimeInput value={f.startsAt} onChange={(e) => setF({ ...f, startsAt: e.target.value })} /></Field>
         {check("important")}{check("requiresAck")}{check("rsvp")}
         {error && <ErrorBox message={error} />}
         {done && <p role="status" className="text-sm text-green-800">✓ {t("nc.saved")}</p>}

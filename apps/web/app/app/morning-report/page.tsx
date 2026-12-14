@@ -6,7 +6,7 @@ import type { MessageKey, MorningReport, MorningReportSettingsT } from "@edu/sha
 import { api } from "@/lib/api";
 import { useApi, useSession } from "@/lib/session";
 import { Icon } from "@/components/icons";
-import { Badge, Button, Card, ErrorBox, Field, Input, Loading, Money, PageTitle, Select, useFormat } from "@/components/ui";
+import { Badge, Button, Card, ErrorBox, Field, Input, Loading, Money, PageTitle, Select, useFormat, DateInput, TimeInput } from "@/components/ui";
 
 /** Requirement 46: the director's morning report, as sent this morning or built live for another day. */
 export default function MorningReportPage() {
@@ -20,7 +20,7 @@ export default function MorningReportPage() {
     <div className="flex flex-col gap-4">
       <PageTitle sub={t("mr.sub")}>{t("mr.title")}</PageTitle>
       <div className="flex flex-wrap items-end gap-3 rounded-[15px] border border-line bg-white p-4 shadow-sm">
-        <Field label={t("mr.day")}><Input type="date" value={date || rep?.day || ""} onChange={(e) => setDate(e.target.value)} /></Field>
+        <Field label={t("mr.day")}><DateInput value={date || rep?.day || ""} onChange={(e) => setDate(e.target.value)} /></Field>
         {!!hist.data?.length && <Field label={t("mr.sent")}><Select value="" onChange={(e) => e.target.value && setDate(e.target.value)}>
           <option value="">—</option>{hist.data.map((h) => <option key={h.day} value={h.day}>{f.date(h.day)}</option>)}</Select></Field>}
         {rep && (
@@ -132,7 +132,7 @@ function Settings() {
     <Card title={t("mr.settings")}>
       <div className="flex flex-wrap items-end gap-4 text-sm">
         <label className="flex items-center gap-2"><input type="checkbox" disabled={!s.data.canEdit} checked={cur.enabled} onChange={(e) => setV({ ...cur, enabled: e.target.checked })} />{t("mr.enabled")}</label>
-        <Field label={t("mr.time")}><Input type="time" disabled={!s.data.canEdit} value={cur.time} onChange={(e) => setV({ ...cur, time: e.target.value })} /></Field>
+        <Field label={t("mr.time")}><TimeInput disabled={!s.data.canEdit} value={cur.time} onChange={(e) => setV({ ...cur, time: e.target.value })} /></Field>
         <fieldset className="flex gap-3"><legend className="mb-1 font-medium">{t("mr.readers")}</legend>
           {roles.map((r) => <label key={r} className="flex items-center gap-1"><input type="checkbox" disabled={!s.data!.canEdit} checked={cur.roles.includes(r)}
             onChange={(e) => setV({ ...cur, roles: e.target.checked ? [...cur.roles, r] : cur.roles.filter((x) => x !== r) })} />{t(`role.${r}` as MessageKey)}</label>)}

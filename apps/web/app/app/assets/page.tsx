@@ -4,7 +4,7 @@ import { useEffect, useState, type FormEvent } from "react";
 import { ASSET_CATEGORIES, parseMoneyToCents, type AssetRow, type InventoryAlert, type MessageKey } from "@edu/shared";
 import { api, download } from "@/lib/api";
 import { useApi, useSession } from "@/lib/session";
-import { Badge, Button, Card, Empty, ErrorBox, Field, Input, Loading, Money, PageTitle, Select, Table, useFormat } from "@/components/ui";
+import { Badge, Button, Card, Empty, ErrorBox, Field, Input, Loading, Money, PageTitle, Select, Table, useFormat, DateInput } from "@/components/ui";
 
 interface Catalog { campuses: { id: string; name: string }[]; rooms: { id: string; name: string; campusId: string }[] }
 interface Staff { id: string; name: string }
@@ -116,8 +116,8 @@ function AssetFields({ v, setV, catalog, staff }: { v: FormState; setV: (x: Form
       <Field label={t("inv.room")}><Select value={v.roomId} onChange={(e) => setV({ ...v, roomId: e.target.value })}><option value="">—</option>{catalog.rooms.filter((r) => r.campusId === v.campusId).map((r) => <option key={r.id} value={r.id}>{r.name}</option>)}</Select></Field>
       <Field label={t("inv.location")}><Input value={v.location} onChange={(e) => setV({ ...v, location: e.target.value })} /></Field>
       <Field label={t("inv.price")}><Input value={v.price} onChange={(e) => setV({ ...v, price: e.target.value })} /></Field>
-      <Field label={t("inv.purchased")}><Input type="date" value={v.purchaseDate} onChange={(e) => setV({ ...v, purchaseDate: e.target.value })} /></Field>
-      <Field label={t("inv.warranty")}><Input type="date" value={v.warrantyUntil} onChange={(e) => setV({ ...v, warrantyUntil: e.target.value })} /></Field>
+      <Field label={t("inv.purchased")}><DateInput value={v.purchaseDate} onChange={(e) => setV({ ...v, purchaseDate: e.target.value })} /></Field>
+      <Field label={t("inv.warranty")}><DateInput value={v.warrantyUntil} onChange={(e) => setV({ ...v, warrantyUntil: e.target.value })} /></Field>
       <Field label={t("inv.every")}><Input type="number" min={1} value={v.every} onChange={(e) => setV({ ...v, every: e.target.value })} /></Field>
       <Field label={t("inv.notes")}><Input value={v.notes} onChange={(e) => setV({ ...v, notes: e.target.value })} /></Field>
     </div>
@@ -186,7 +186,7 @@ function AssetDetail({ id, catalog, staff, onChanged }: { id: string; catalog: C
         <form aria-label={t("inv.lend")} className="mb-3 flex flex-wrap items-end gap-2 rounded-md border border-blue-300 bg-blue-50 p-3" onSubmit={(e) => { e.preventDefault(); void run(() => api(`/v1/assets/${id}/loan`, { body: { borrowerUserId: v.userId || null, borrowerName: v.name || null, dueOn: v.dueOn, conditionOut: v.condition ?? "" } })); }}>
           <Field label={t("inv.borrowerStaff")}><Select value={v.userId ?? ""} onChange={set("userId")}><option value="">—</option>{staff.map((s) => <option key={s.id} value={s.id}>{s.name}</option>)}</Select></Field>
           <Field label={t("inv.borrowerName")}><Input value={v.name ?? ""} onChange={set("name")} /></Field>
-          <Field label={t("inv.dueOn")}><Input required type="date" value={v.dueOn ?? ""} onChange={set("dueOn")} /></Field>
+          <Field label={t("inv.dueOn")}><DateInput required  value={v.dueOn ?? ""} onChange={set("dueOn")} /></Field>
           <Field label={t("inv.condition")}><Input value={v.condition ?? ""} onChange={set("condition")} /></Field>
           <Button type="submit">{t("inv.lend")}</Button>
         </form>
@@ -201,7 +201,7 @@ function AssetDetail({ id, catalog, staff, onChanged }: { id: string; catalog: C
       {mode === "event" && (
         <form aria-label={t("inv.logEvent")} className="mb-3 flex flex-wrap items-end gap-2 rounded-md border border-blue-300 bg-blue-50 p-3" onSubmit={(e) => { e.preventDefault(); void run(() => api(`/v1/assets/${id}/events`, { body: { kind: v.kind, on: v.on, note: v.note ?? "", costCents: v.cost ? parseMoneyToCents(v.cost) : null, vendor: v.vendor || null } })); }}>
           <Field label={t("inv.eventKind")}><Select value={v.kind} onChange={set("kind")}>{["maintenance", "repair", "inspection", "note"].map((k) => <option key={k} value={k}>{t(`inv.ev.${k}` as MessageKey)}</option>)}</Select></Field>
-          <Field label={t("inv.date")}><Input required type="date" value={v.on ?? ""} onChange={set("on")} /></Field>
+          <Field label={t("inv.date")}><DateInput required  value={v.on ?? ""} onChange={set("on")} /></Field>
           <Field label={t("inv.note")}><Input required minLength={3} value={v.note ?? ""} onChange={set("note")} /></Field>
           <Field label={t("inv.cost")}><Input value={v.cost ?? ""} onChange={set("cost")} /></Field>
           <Field label={t("inv.vendor")}><Input value={v.vendor ?? ""} onChange={set("vendor")} /></Field>

@@ -4,7 +4,7 @@ import { useState, type FormEvent } from "react";
 import type { Campus, Occurrence } from "@edu/shared";
 import { api } from "@/lib/api";
 import { useSession } from "@/lib/session";
-import { Button, Card, ErrorBox, Field, Input, Select, useFormat } from "./ui";
+import { Button, Card, ErrorBox, Field, Input, Select, useFormat, DateInput } from "./ui";
 
 interface Preview { occurrences: { id: string; localDate: string; groupName: string; roomName: string; startsAt: string }[]; affectedStudents: number; alreadyStarted: { id: string }[] }
 
@@ -29,8 +29,8 @@ export function ClosureCard({ campuses, onApplied }: { campuses: Campus[]; onApp
     <Card title={t("closure.title")}>
       <form onSubmit={apply} className="grid gap-3 sm:grid-cols-2">
         <div className="sm:col-span-2"><Field label={t("closure.name")}><Input required minLength={2} value={f.title} onChange={set("title")} /></Field></div>
-        <Field label={t("schedule.from")}><Input type="date" value={f.startsOn} onChange={set("startsOn")} /></Field>
-        <Field label={t("schedule.to")}><Input type="date" value={f.endsOn} onChange={set("endsOn")} /></Field>
+        <Field label={t("schedule.from")}><DateInput value={f.startsOn} onChange={set("startsOn")} /></Field>
+        <Field label={t("schedule.to")}><DateInput value={f.endsOn} onChange={set("endsOn")} /></Field>
         <Field label={t("students.campus")}>
           <Select value={f.campusId} onChange={set("campusId")}><option value="">—</option>{campuses.map((c) => <option key={c.id} value={c.id}>{c.name}</option>)}</Select>
         </Field>

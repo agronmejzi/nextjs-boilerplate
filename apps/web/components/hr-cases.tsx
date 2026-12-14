@@ -5,7 +5,7 @@ import { HR_CASE_CATEGORIES, type MessageKey } from "@edu/shared";
 import { api, download } from "@/lib/api";
 import { useApi, useSession } from "@/lib/session";
 import { toBase64 } from "@/components/records";
-import { Badge, Button, Card, Empty, ErrorBox, Field, Input, Loading, Select, useFormat } from "@/components/ui";
+import { Badge, Button, Card, Empty, ErrorBox, Field, Input, Loading, Select, useFormat, DateInput } from "@/components/ui";
 
 export interface CaseSummary {
   id: string; number: string; category: string; subject: string; status: string; sensitive: boolean;
@@ -74,7 +74,7 @@ export function NewCaseForm({ onDone }: { onDone: () => void }) {
           </Field>
         )}
         {["shift_swap", "time_correction", "schedule_change", "overtime"].includes(category) && (
-          <Field label={t("case.date")}><Input type="date" value={date} onChange={(e) => setDate(e.target.value)} /></Field>
+          <Field label={t("case.date")}><DateInput value={date} onChange={(e) => setDate(e.target.value)} /></Field>
         )}
         {category === "advance" && <Field label={t("case.amount")}><Input inputMode="decimal" value={amount} onChange={(e) => setAmount(e.target.value)} /></Field>}
         <div className="sm:col-span-2">

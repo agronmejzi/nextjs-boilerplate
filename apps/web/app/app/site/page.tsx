@@ -4,7 +4,7 @@ import { useEffect, useState } from "react";
 import { SITE_BLOCKS, referencedAssets, type MessageKey, type SiteDoc } from "@edu/shared";
 import { api } from "@/lib/api";
 import { useApi, useSession } from "@/lib/session";
-import { Badge, Button, Card, ErrorBox, Field, Input, Loading, PageTitle, Select, useFormat } from "@/components/ui";
+import { Badge, Button, Card, ErrorBox, Field, Input, Loading, PageTitle, Select, useFormat, DateInput } from "@/components/ui";
 import { fileToAsset, useAssetUrls } from "@/components/site-editor-assets";
 
 interface Domain { id: string; domain: string; token: string; status: "pending" | "verified"; verifiedAt: string | null; lastCheckedAt: string | null; lastError: string | null }
@@ -194,7 +194,7 @@ function News({ doc, edit, upload, assetUrl }: EditProps & UploadProps) {
       <p className="mb-3 text-sm text-slate-600">{t("site.newsNote")}</p>
       {doc.news.map((n, i) => (
         <div key={n.id} className="mb-4 flex flex-col gap-2 rounded-[10px] border border-line p-3">
-          <div className="flex items-end justify-between gap-2"><Field label={t("site.postDate")}><Input type="date" value={n.date} onChange={(e) => set(i, { date: e.target.value })} /></Field><Button variant="ghost" onClick={() => edit({ ...doc, news: doc.news.filter((_, j) => j !== i) })}>{t("site.remove")}</Button></div>
+          <div className="flex items-end justify-between gap-2"><Field label={t("site.postDate")}><DateInput value={n.date} onChange={(e) => set(i, { date: e.target.value })} /></Field><Button variant="ghost" onClick={() => edit({ ...doc, news: doc.news.filter((_, j) => j !== i) })}>{t("site.remove")}</Button></div>
           <TrField label={t("site.pageTitle")} value={n.title} onChange={(v) => set(i, { title: v })} max={120} />
           <TrField label={t("site.pageBody")} value={n.body} onChange={(v) => set(i, { body: v })} long max={5000} />
           <ImagePick label={t("site.image")} id={n.imageAssetId} onChange={(id) => set(i, { imageAssetId: id })} upload={upload} assetUrl={assetUrl} />

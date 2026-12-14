@@ -4,7 +4,7 @@ import { useState, type FormEvent } from "react";
 import { parseMoneyToCents, type MessageKey, type ProposalView, type WaitlistRow } from "@edu/shared";
 import { api } from "@/lib/api";
 import { useApi, useSession } from "@/lib/session";
-import { Badge, Button, Card, Empty, ErrorBox, Field, Input, Loading, PageTitle, Select, Table, useFormat } from "@/components/ui";
+import { Badge, Button, Card, Empty, ErrorBox, Field, Input, Loading, PageTitle, Select, Table, useFormat, DateInput, TimeInput } from "@/components/ui";
 
 interface Options { programs: { id: string; name: string }[]; campuses: { id: string; name: string; rooms: number; smallestRoom: number }[] }
 type Slot = { weekday: number; start: string; end: string };
@@ -77,7 +77,7 @@ function Propose({ o, programId, waiting, onCreated }: { o: Options; programId: 
           <Field label={t("gf.maxCohorts")}><Input type="number" min={1} value={v.maxCohorts} onChange={(e) => setV({ ...v, maxCohorts: Number(e.target.value) })} /></Field>
           <Field label={t("gf.minSize")}><Input type="number" min={1} value={v.minSize} onChange={(e) => setV({ ...v, minSize: Number(e.target.value) })} /></Field>
           <label className="flex items-end gap-2 pb-2 text-sm"><input type="checkbox" checked={v.ageBands} onChange={(e) => setV({ ...v, ageBands: e.target.checked })} />{t("gf.ageBands")}</label>
-          <Field label={t("gf.startDate")}><Input required type="date" value={v.startDate} onChange={(e) => setV({ ...v, startDate: e.target.value })} /></Field>
+          <Field label={t("gf.startDate")}><DateInput required  value={v.startDate} onChange={(e) => setV({ ...v, startDate: e.target.value })} /></Field>
           <Field label={t("gf.namePrefix")}><Input required value={v.namePrefix} onChange={(e) => setV({ ...v, namePrefix: e.target.value })} /></Field>
           <Field label={t("gf.fee")}><Input required value={v.fee} onChange={(e) => setV({ ...v, fee: e.target.value })} /></Field>
         </div>
@@ -88,8 +88,8 @@ function Propose({ o, programId, waiting, onCreated }: { o: Options; programId: 
               <Select aria-label={`${t("gf.slot")} ${i + 1}`} value={s.weekday} onChange={(e) => setSlots(slots.map((x, j) => j === i ? { ...x, weekday: Number(e.target.value) } : x))}>
                 {wd.map((d, k) => <option key={k} value={k + 1}>{d}</option>)}
               </Select>
-              <Input type="time" aria-label={`${t("gf.slot")} ${i + 1} ${t("gf.from")}`} value={s.start} onChange={(e) => setSlots(slots.map((x, j) => j === i ? { ...x, start: e.target.value } : x))} />
-              <Input type="time" aria-label={`${t("gf.slot")} ${i + 1} ${t("gf.to")}`} value={s.end} onChange={(e) => setSlots(slots.map((x, j) => j === i ? { ...x, end: e.target.value } : x))} />
+              <TimeInput aria-label={`${t("gf.slot")} ${i + 1} ${t("gf.from")}`} value={s.start} onChange={(e) => setSlots(slots.map((x, j) => j === i ? { ...x, start: e.target.value } : x))} />
+              <TimeInput aria-label={`${t("gf.slot")} ${i + 1} ${t("gf.to")}`} value={s.end} onChange={(e) => setSlots(slots.map((x, j) => j === i ? { ...x, end: e.target.value } : x))} />
               <Button type="button" variant="ghost" onClick={() => setSlots(slots.filter((_, j) => j !== i))}>{t("gf.remove")}</Button>
             </div>
           ))}
@@ -213,7 +213,7 @@ function Waitlist({ o, programId, rows, loading, onChanged }: { o: Options; prog
         <div className="grid gap-2 md:grid-cols-4">
           <Field label={t("gf.firstName")}><Input required value={v.firstName} onChange={(e) => setV({ ...v, firstName: e.target.value })} /></Field>
           <Field label={t("gf.lastName")}><Input required value={v.lastName} onChange={(e) => setV({ ...v, lastName: e.target.value })} /></Field>
-          <Field label={t("gf.dob")}><Input type="date" value={v.dateOfBirth} onChange={(e) => setV({ ...v, dateOfBirth: e.target.value })} /></Field>
+          <Field label={t("gf.dob")}><DateInput value={v.dateOfBirth} onChange={(e) => setV({ ...v, dateOfBirth: e.target.value })} /></Field>
           <Field label={t("gf.campus")}><Select value={v.campusId} onChange={(e) => setV({ ...v, campusId: e.target.value })}><option value="">{t("gf.anyCampus")}</option>{o.campuses.map((c) => <option key={c.id} value={c.id}>{c.name}</option>)}</Select></Field>
           <Field label={t("gf.levelLabel")}><Select value={v.level} onChange={(e) => setV({ ...v, level: e.target.value })}>{(["beginner", "intermediate", "advanced"] as const).map((l) => <option key={l} value={l}>{t(`gf.level.${l}` as MessageKey)}</option>)}</Select></Field>
           <Field label={t("gf.email")}><Input type="email" value={v.email} onChange={(e) => setV({ ...v, email: e.target.value })} /></Field>
@@ -224,8 +224,8 @@ function Waitlist({ o, programId, rows, loading, onChanged }: { o: Options; prog
           {wd.map((d, k) => (
             <label key={k} className="flex items-center gap-1"><input type="checkbox" checked={v.days.includes(k + 1)} onChange={(e) => setV({ ...v, days: e.target.checked ? [...v.days, k + 1] : v.days.filter((x) => x !== k + 1) })} />{d}</label>
           ))}
-          <Input type="time" aria-label={t("gf.from")} value={v.from} onChange={(e) => setV({ ...v, from: e.target.value })} />
-          <Input type="time" aria-label={t("gf.to")} value={v.to} onChange={(e) => setV({ ...v, to: e.target.value })} />
+          <TimeInput aria-label={t("gf.from")} value={v.from} onChange={(e) => setV({ ...v, from: e.target.value })} />
+          <TimeInput aria-label={t("gf.to")} value={v.to} onChange={(e) => setV({ ...v, to: e.target.value })} />
         </fieldset>
         {error && <ErrorBox message={error} />}
         <div><Button type="submit" disabled={!programId}>{t("gf.add")}</Button></div>

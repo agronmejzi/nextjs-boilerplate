@@ -4,7 +4,7 @@ import { useState, type FormEvent } from "react";
 import { WALLET_CATEGORIES, parseMoneyToCents, type MessageKey, type StudentSummary, type WalletEntryView, type WalletOverview, type WalletReconciliation, type WalletView } from "@edu/shared";
 import { api } from "@/lib/api";
 import { useApi, useSession } from "@/lib/session";
-import { Badge, Button, Card, ErrorBox, Field, Input, Loading, Money, PageTitle, Select, Table } from "@/components/ui";
+import { Badge, Button, Card, ErrorBox, Field, Input, Loading, Money, PageTitle, Select, Table, DateInput } from "@/components/ui";
 import { EntryTable, LimitsForm, SandboxNotice, useKey } from "@/components/wallet";
 
 const today = () => new Date().toISOString().slice(0, 10);
@@ -155,7 +155,7 @@ function Reconciliation() {
   const [day, setDay] = useState(today);
   const r = useApi<WalletReconciliation>(`/v1/wallet/reconciliation?date=${day}`);
   return (
-    <Card title={t("wal.reconciliation")} actions={<Input type="date" aria-label={t("wal.day")} value={day} onChange={(e) => setDay(e.target.value)} />}>
+    <Card title={t("wal.reconciliation")} actions={<DateInput aria-label={t("wal.day")} value={day} onChange={(e) => setDay(e.target.value)} />}>
       {r.data ? (
         <div className="flex flex-col gap-2 text-sm">
           <p><Badge tone={r.data.matched ? "green" : "red"}>{r.data.matched ? t("wal.matched") : t("wal.notMatched")}</Badge> {t("wal.partnerTopups")}: {r.data.partnerTopups.count} · <Money cents={r.data.partnerTopups.cents} /></p>
