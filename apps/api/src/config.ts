@@ -13,7 +13,7 @@ export function loadConfig(env: NodeJS.ProcessEnv = process.env): Config {
   const databaseUrl = env.DATABASE_URL || (databaseAdminUrl && env.APP_DB_PASSWORD ? appUrlFrom(databaseAdminUrl, env.APP_DB_PASSWORD, env.APP_DB_ROLE || 'edu_app') : undefined);
   if (!databaseUrl || !databaseAdminUrl) {
     // Name what is missing (never the values) so a hosted deploy log says what to fix.
-    const missing = [!databaseAdminUrl && 'DATABASE_ADMIN_URL', !databaseUrl && 'DATABASE_URL (or APP_DB_PASSWORD)'].filter(Boolean).join(', ');
+    const missing = [!databaseAdminUrl && 'DATABASE_ADMIN_URL', !databaseUrl && !env.APP_DB_PASSWORD && 'DATABASE_URL (or APP_DB_PASSWORD)'].filter(Boolean).join(', ');
     throw new Error(`Missing database settings: ${missing}. Locally copy .env.example to .env; hosted, see docs/DEPLOY.md.`);
   }
   return {
