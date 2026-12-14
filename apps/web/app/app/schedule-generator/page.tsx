@@ -118,10 +118,10 @@ function DraftView({ id, r, onChanged }: { id: string; r: Resources; onChanged: 
       </div>
       <div className="grid gap-2" style={{ gridTemplateColumns: `repeat(${days.length}, minmax(0, 1fr))` }} aria-label={x.name}>
         {days.map((day) => (
-          <section key={day} aria-label={wd[day - 1]} className="rounded-md border border-slate-200 bg-slate-50 p-2">
+          <section key={day} aria-label={wd[day - 1]} className="rounded-md border border-line bg-slate-50 p-2">
             <h3 className="mb-1 text-xs font-semibold uppercase text-slate-600">{wd[day - 1]}</h3>
             {x.placements.map((p, i) => ({ p, i })).filter(({ p }) => p.weekday === day).sort((a, b) => a.p.start.localeCompare(b.p.start)).map(({ p, i }) => (
-              <div key={i} className={`mb-1 rounded border bg-white p-1.5 text-xs ${bad.has(i) ? "border-red-500" : "border-slate-200"}`}>
+              <div key={i} className={`mb-1 rounded-[10px] border bg-white p-1.5 text-xs ${bad.has(i) ? "border-red-500" : "border-line"}`}>
                 <div className="font-semibold">{p.start}–{p.end}</div>
                 <div>{x.names.groups[p.groupId]?.name}</div>
                 <div className="text-slate-600">{x.names.teachers[p.teacherId]}</div>
@@ -244,7 +244,7 @@ function TeacherRow({ x, r, run }: { x: Resources["teachers"][number]; r: Resour
     availability: Object.entries(avail).filter(([, a]) => a.from && a.to).map(([d, a]) => ({ weekday: Number(d), from: a.from, to: a.to })),
   } }));
   return (
-    <div className="rounded-md border border-slate-200 p-2 text-sm" aria-label={x.name}>
+    <div className="rounded-md border border-line p-2 text-sm" aria-label={x.name}>
       <div className="mb-1 flex items-center justify-between"><span className="font-semibold">{x.name}</span><Button variant="secondary" onClick={() => void save()}>{t("gen.save")}</Button></div>
       <div className="flex flex-wrap gap-3">
         <span>{t("gen.programs")}:</span>

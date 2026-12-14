@@ -98,7 +98,7 @@ function Detail({ userId, staff, onChange }: { userId: string; staff: StaffRow[]
           {x.qualifications.length > 0 && <><dt className="text-slate-600">{t("staff.qualifications")}</dt><dd>{x.qualifications.map((q) => q.name).join(", ")}</dd></>}
         </dl>
         {manage && (
-          <div className="mt-3 grid gap-2 border-t border-slate-200 pt-3 sm:grid-cols-2">
+          <div className="mt-3 grid gap-2 border-t border-line pt-3 sm:grid-cols-2">
             <Field label={t("staff.department")}><Input value={dept ?? x.department ?? ""} onChange={(e) => setDept(e.target.value)} /></Field>
             <Field label={t("staff.jobTitle")}><Input value={title ?? x.jobTitle ?? ""} onChange={(e) => setTitle(e.target.value)} /></Field>
             <Field label={t("staff.manager")}>
@@ -128,7 +128,7 @@ function Detail({ userId, staff, onChange }: { userId: string; staff: StaffRow[]
       {manage && <ShiftSettingsCard userId={userId} tracks={x.tracksShifts} times={x.shiftTimes} grace={x.lateGraceMinutes} onSaved={() => d.reload()} />}
       <Card title={t("staff.records")}>
         {x.records.length === 0 ? <Empty /> : (
-          <ul className="divide-y divide-slate-200 text-sm">
+          <ul className="divide-y divide-line text-sm">
             {x.records.map((r) => (
               <li key={r.id} className="py-2">
                 <Badge tone={r.kind === "disciplinary" ? "red" : "slate"}>{t(`staff.kind.${r.kind}` as MessageKey)}</Badge> <span className="font-semibold">{r.title}</span>
@@ -152,7 +152,7 @@ function Detail({ userId, staff, onChange }: { userId: string; staff: StaffRow[]
           </ul>
         )}
         {manage && (
-          <div className="mt-3 grid gap-2 border-t border-slate-200 pt-3 sm:grid-cols-3">
+          <div className="mt-3 grid gap-2 border-t border-line pt-3 sm:grid-cols-3">
             <Field label={t("staff.kind")}>
               <Select value={kind} onChange={(e) => setKind(e.target.value)}>
                 {STAFF_RECORD_KINDS.filter((k) => k !== "disciplinary" || can("hr.restricted")).map((k) => <option key={k} value={k}>{t(`staff.kind.${k}` as MessageKey)}</option>)}
@@ -180,7 +180,7 @@ function Detail({ userId, staff, onChange }: { userId: string; staff: StaffRow[]
           </Table>
         )}
         {manage && (
-          <div className="mt-3 grid gap-2 border-t border-slate-200 pt-3 sm:grid-cols-2">
+          <div className="mt-3 grid gap-2 border-t border-line pt-3 sm:grid-cols-2">
             <Field label={t("leave.type")}>
               <Select value={typeId} onChange={(e) => setTypeId(e.target.value)}>
                 <option value="">—</option>

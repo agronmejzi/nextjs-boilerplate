@@ -73,7 +73,7 @@ function PresenceList({ presence, loading, error, reload }: { presence: Presence
       {presence.students.length === 0 && <Empty />}
       <ul className="flex flex-col gap-3">
         {presence.students.map((s) => (
-          <li key={s.studentId} className="rounded-md border border-slate-200 p-3 text-sm">
+          <li key={s.studentId} className="rounded-md border border-line p-3 text-sm">
             <div className="flex flex-wrap items-center gap-2">
               <span className="font-semibold">{s.studentName}</span>
               <span className="font-mono text-xs text-slate-600">{s.studentNumber}</span>
@@ -181,7 +181,7 @@ function Devices({ campusId, onKey }: { campusId: string; onKey: (k: string) => 
     <Card title={t("campus.devices")}>
       <ul className="mb-3 flex flex-col gap-2 text-sm">
         {list.data?.filter((d) => d.campusId === campusId).map((d) => (
-          <li key={d.id} className="flex flex-wrap items-center gap-2 rounded border border-slate-200 p-2">
+          <li key={d.id} className="flex flex-wrap items-center gap-2 rounded-[10px] border border-line p-2">
             <span className="font-medium">{d.name}</span>
             <Badge>{t(`kind.${d.kind}` as MessageKey)}</Badge>
             <Badge tone={d.active ? "green" : "slate"}>{d.directionMode === "both" ? t("campus.both") : t(d.directionMode === "entry" ? "campus.entry" : "campus.exit")}</Badge>

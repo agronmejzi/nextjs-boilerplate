@@ -28,7 +28,7 @@ export function MyCertificates({ studentId }: { studentId: string }) {
         {list.data.map((c) => {
           const st = certStatus(c);
           return (
-            <li key={c.id} className="flex flex-wrap items-center justify-between gap-2 rounded-md border border-slate-200 p-2">
+            <li key={c.id} className="flex flex-wrap items-center justify-between gap-2 rounded-md border border-line p-2">
               <span><span className="font-medium">{c.title}</span> · {c.programName ?? ""} · {f.date(c.issuedOn)} · {c.serial} <Badge tone={st.tone}>{t(st.key)}</Badge></span>
               <Button variant="secondary" onClick={() => void download(`/v1/certificates/${c.id}/pdf`, `${c.serial}.pdf`).catch((e: Error) => setError(e.message))}>{t("cert.pdf")}</Button>
             </li>

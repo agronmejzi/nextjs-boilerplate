@@ -131,7 +131,7 @@ function Proposal({ id, onChanged }: { id: string; onChanged: () => void }) {
       <p className="mb-3 text-sm text-slate-700">{t("gf.reviewNote")}</p>
       <div className="grid gap-3 md:grid-cols-3">
         {x.cohorts.map((c, i) => (
-          <section key={i} aria-label={c.name} className="rounded-md border border-slate-200 bg-slate-50 p-3">
+          <section key={i} aria-label={c.name} className="rounded-md border border-line bg-slate-50 p-3">
             <h3 className="font-semibold">{c.name}</h3>
             <div className="mb-2 text-xs text-slate-700">
               {c.campusName}{c.level ? ` · ${t(`gf.level.${c.level}` as MessageKey)}` : ""}{c.ageBand ? ` · ${t(`gf.band.${c.ageBand}` as MessageKey)}` : ""}
@@ -208,7 +208,7 @@ function Waitlist({ o, programId, rows, loading, onChanged }: { o: Options; prog
   const withdraw = async (id: string) => { setError(null); try { await api(`/v1/waitlist/${id}`, { method: "PATCH", body: { status: "withdrawn" } }); onChanged(); } catch (err) { setError((err as Error).message); } };
   return (
     <Card title={t("gf.waitlist")}>
-      <form onSubmit={submit} aria-label={t("gf.addApplicant")} className="mb-4 flex flex-col gap-2 rounded-md border border-slate-200 p-3">
+      <form onSubmit={submit} aria-label={t("gf.addApplicant")} className="mb-4 flex flex-col gap-2 rounded-md border border-line p-3">
         <div className="text-sm font-semibold">{t("gf.addApplicant")}</div>
         <div className="grid gap-2 md:grid-cols-4">
           <Field label={t("gf.firstName")}><Input required value={v.firstName} onChange={(e) => setV({ ...v, firstName: e.target.value })} /></Field>

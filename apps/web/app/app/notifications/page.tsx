@@ -45,13 +45,13 @@ function SummaryCard({ summary }: { summary: DeliverySummary | null }) {
     <Card title={t("nc.summary")}>
       <div className="grid gap-3 sm:grid-cols-5">
         {byChannel.map((c) => (
-          <div key={c.channel} className="rounded border border-slate-200 p-3 text-sm">
+          <div key={c.channel} className="rounded-[10px] border border-line p-3 text-sm">
             <div className="text-slate-600">{t(`channel.${c.channel}` as MessageKey)}</div>
             <div className="text-xl font-semibold">{c.total}</div>
             {c.failed > 0 && <div className="text-xs text-red-800">{t("nstatus.failed")}: {c.failed}</div>}
           </div>
         ))}
-        <div className="rounded border border-slate-200 p-3 text-sm">
+        <div className="rounded-[10px] border border-line p-3 text-sm">
           <div className="text-slate-600">{t("nc.cost")}</div>
           <div className="text-xl font-semibold"><Money cents={summary.totalCostCents} /></div>
           <div className="text-xs text-slate-600">{t("nc.costNote")}</div>
@@ -227,7 +227,7 @@ function Log({ failedOnly, onChange }: { failedOnly: boolean; onChange: () => vo
       {list.data && list.data.length === 0 && (failedOnly ? <Empty>{t("nc.noFailed")}</Empty> : <Empty />)}
       <ul className="flex flex-col gap-2">
         {list.data?.map((n) => (
-          <li key={n.id} className="rounded-md border border-slate-200 p-3 text-sm">
+          <li key={n.id} className="rounded-md border border-line p-3 text-sm">
             <div className="flex flex-wrap items-center gap-2">
               <Badge tone={STATUS_TONE[n.status]}>{t(`nstatus.${n.status}` as MessageKey)}</Badge>
               <Badge>{t(`channel.${n.channel}` as MessageKey)}</Badge>

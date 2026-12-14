@@ -43,7 +43,7 @@ export default function SecurityPage() {
         {sessions.error && <ErrorBox message={sessions.error} onRetry={sessions.reload} />}
         <ul className="flex flex-col gap-2 text-sm">
           {sessions.data?.map((s) => (
-            <li key={s.id} className="flex flex-wrap items-center justify-between gap-2 rounded border border-slate-200 p-2">
+            <li key={s.id} className="flex flex-wrap items-center justify-between gap-2 rounded-[10px] border border-line p-2">
               <span>{fmt.dateTime(s.createdAt)} · <span className="text-slate-600">{s.userAgent?.slice(0, 60) ?? "—"}</span></span>
               {s.current ? <Badge tone="blue">{t("sessions.current")}</Badge> : <Button variant="secondary" onClick={() => void revoke(s.id)}>{t("sessions.revoke")}</Button>}
             </li>

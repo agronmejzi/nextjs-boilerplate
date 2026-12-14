@@ -34,7 +34,7 @@ export default function SetPasswordPage() {
             {t("setpw.done")} <Link className="font-semibold text-blue-800 underline" href="/login">{t("login.submit")}</Link>
           </div>
         ) : (
-          <form onSubmit={submit} className="flex flex-col gap-4 rounded-lg border border-slate-200 bg-white p-6 shadow-sm">
+          <form onSubmit={submit} className="flex flex-col gap-4 rounded-lg border border-line bg-white p-6 shadow-sm">
             <h1 className="text-xl font-bold">{t("setpw.title")}</h1>
             <Field label={t("setpw.new")}><Input type="password" autoComplete="new-password" minLength={10} required value={pw} onChange={(e) => setPw(e.target.value)} /></Field>
             <Field label={t("setpw.repeat")}><Input type="password" autoComplete="new-password" minLength={10} required value={pw2} onChange={(e) => setPw2(e.target.value)} /></Field>

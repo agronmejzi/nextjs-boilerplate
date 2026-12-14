@@ -62,7 +62,7 @@ export default function TeacherInfoPage() {
                   <h3 className="mb-1 text-sm font-semibold text-slate-700">{fmt.date(day)}</h3>
                   <ul className="flex flex-col gap-1">
                     {list.map((o) => (
-                      <li key={o.id} className={`flex flex-wrap items-center gap-2 rounded border p-2 text-sm ${o.status === "cancelled" ? "border-slate-200 text-slate-500" : "border-slate-200"}`}>
+                      <li key={o.id} className={`flex flex-wrap items-center gap-2 rounded-[10px] border p-2 text-sm ${o.status === "cancelled" ? "border-line text-slate-500" : "border-line"}`}>
                         <span className="tabular-nums font-medium">{fmt.time(o.startsAt)}–{fmt.time(o.endsAt)}</span>
                         <span>{o.groupName}</span>
                         <span className="text-slate-600">{o.roomName} · {o.campusName}</span>

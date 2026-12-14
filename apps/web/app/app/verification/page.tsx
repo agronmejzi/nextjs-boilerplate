@@ -154,7 +154,7 @@ function RoomsCard({ settings, onSaved }: { settings: Settings; onSaved: () => v
       {error && <div className="mb-2"><ErrorBox message={error} /></div>}
       <ul className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
         {settings.rooms.map((r) => (
-          <li key={r.id} className="flex flex-col items-center gap-2 rounded-md border border-slate-200 p-3 text-center text-sm break-inside-avoid">
+          <li key={r.id} className="flex flex-col items-center gap-2 rounded-md border border-line p-3 text-center text-sm break-inside-avoid">
             <span className="font-semibold">{r.name}</span>
             <span className="text-xs text-slate-600">{campusName(r.campusId)}</span>
             {r.qrCode ? (

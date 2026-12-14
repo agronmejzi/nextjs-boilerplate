@@ -127,7 +127,7 @@ function ResultView({ r, answerId, index, onError }: { r: AssistantResult; answe
           <Button variant="ghost" onClick={() => setShowSources((s) => !s)}>{t("ast.sources").replace("{n}", String(r.sourceCount))}</Button>
           {showSources && (
             <ul className="mt-1 flex flex-wrap gap-1 text-xs">
-              {r.sources.map((s) => <li key={s.id}><a href={s.link} className="rounded border border-slate-200 px-2 py-0.5 text-blue-800 hover:bg-slate-50">{s.label}</a></li>)}
+              {r.sources.map((s) => <li key={s.id}><a href={s.link} className="rounded-[10px] border border-line px-2 py-0.5 text-blue-800 hover:bg-slate-50">{s.label}</a></li>)}
             </ul>
           )}
         </div>

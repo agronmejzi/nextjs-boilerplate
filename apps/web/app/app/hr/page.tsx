@@ -66,7 +66,7 @@ function Dashboard() {
           <Card title={t("hr.headcount")} actions={<span className="text-sm text-slate-600">{t("hr.headcountTotal").replace("{n}", String(d.data.totalStaff))}</span>}>
             <ul className="grid gap-2 sm:grid-cols-3 lg:grid-cols-6">
               {BUCKETS.map((b) => (
-                <li key={b} className={`rounded border p-3 ${BUCKET_TONE[b] ?? "border-slate-200"}`}>
+                <li key={b} className={`rounded-[10px] border p-3 ${BUCKET_TONE[b] ?? "border-line"}`}>
                   <div className="text-2xl font-bold">{d.data!.headcount[b] ?? 0}</div>
                   <div className="text-xs text-slate-700">{t(`hr.bucket.${b}` as MessageKey)}</div>
                 </li>
@@ -114,7 +114,7 @@ function Dashboard() {
 
 function Indicator({ title, value, children }: { title: string; value: number; children?: React.ReactNode }) {
   return (
-    <div className="rounded border border-slate-200 p-3">
+    <div className="rounded-[10px] border border-line p-3">
       <div className="flex items-baseline justify-between gap-2"><span className="text-slate-700">{title}</span><span className={`text-xl font-bold ${value ? "text-amber-700" : ""}`}>{value}</span></div>
       {children && <ul className="mt-1 text-slate-700">{children}</ul>}
     </div>
@@ -185,7 +185,7 @@ function PersonDay({ day, onChange }: { day: StaffDay & { fullName: string }; on
         if (why) void run(() => api(`/v1/shift-events/${id}/void`, { body: { note: why } }));
       }} />
       {!self && (
-        <div className="mt-3 grid gap-2 rounded border border-slate-200 p-3">
+        <div className="mt-3 grid gap-2 rounded-[10px] border border-line p-3">
           <h4 className="text-sm font-semibold">{t("shift.manualEntry")}</h4>
           <p className="text-xs text-slate-600">{t("shift.manualHint")}</p>
           <div className="grid gap-2 sm:grid-cols-[12rem_8rem_1fr_auto] sm:items-end">
@@ -259,7 +259,7 @@ function Reminders() {
       {list.loading && !list.data && <Loading />}
       {list.error && <ErrorBox message={list.error} onRetry={list.reload} />}
       {list.data && list.data.length === 0 && <Empty />}
-      <ul className="divide-y divide-slate-200 text-sm">
+      <ul className="divide-y divide-line text-sm">
         {list.data?.map((r) => (
           <li key={r.id} className="flex flex-wrap items-center justify-between gap-2 py-2">
             <span><Badge tone="amber">{t(`rem.kind.${r.kind}` as MessageKey)}</Badge> {r.text}{r.dueOn ? ` · ${fmt.date(r.dueOn)}` : ""}</span>

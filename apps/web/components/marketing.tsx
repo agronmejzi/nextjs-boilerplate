@@ -20,7 +20,7 @@ export function MarketingFrame({ children }: { children: ReactNode }) {
         </nav>
       </header>
       <main className="mx-auto max-w-5xl px-6 pb-16">{children}</main>
-      <footer className="border-t border-slate-200 py-6 text-center text-xs text-slate-500">{t("mk.footer")}</footer>
+      <footer className="border-t border-line py-6 text-center text-xs text-slate-500">{t("mk.footer")}</footer>
     </div>
   );
 }

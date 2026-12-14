@@ -62,7 +62,7 @@ export function RatesCard({ teacherId, canWrite }: { teacherId: string; canWrite
         ))}
       </Table>
       {canWrite && (
-        <form onSubmit={submit} className="mt-4 flex flex-col gap-3 border-t border-slate-200 pt-3" aria-label={t("rate.new")}>
+        <form onSubmit={submit} className="mt-4 flex flex-col gap-3 border-t border-line pt-3" aria-label={t("rate.new")}>
           <h3 className="text-sm font-semibold">{t("rate.new")}</h3>
           <div className="grid gap-2 sm:grid-cols-2 lg:grid-cols-4">
             <Field label={t("rate.basis")}>

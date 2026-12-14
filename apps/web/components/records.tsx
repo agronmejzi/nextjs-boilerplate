@@ -68,7 +68,7 @@ export function StudentDocuments({ studentId, canEdit }: { studentId: string; ca
       {docs.data && docs.data.length > 0 && (
         <ul className="mb-4 flex flex-col gap-2">
           {docs.data.map((d) => (
-            <li key={d.id} className="flex flex-wrap items-center justify-between gap-2 rounded border border-slate-200 p-2 text-sm">
+            <li key={d.id} className="flex flex-wrap items-center justify-between gap-2 rounded-[10px] border border-line p-2 text-sm">
               <div>
                 <div className="font-medium">{d.filename}</div>
                 <div className="text-xs text-slate-600">{fmt.date(d.createdAt.slice(0, 10))} · {Math.max(1, Math.round(d.sizeBytes / 1024))} KB</div>
@@ -128,7 +128,7 @@ export function EmergencyContacts({ studentId, canEdit }: { studentId: string; c
       {list.data && list.data.length > 0 && (
         <ul className="mb-4 flex flex-col gap-1 text-sm">
           {list.data.map((c) => (
-            <li key={c.id} className="flex justify-between rounded border border-slate-200 p-2">
+            <li key={c.id} className="flex justify-between rounded-[10px] border border-line p-2">
               <span><span className="font-medium">{c.priority}. {c.name}</span> <span className="text-slate-600">({c.relationship})</span></span>
               <a className="text-blue-800 underline" href={`tel:${c.phone.replace(/\s/g, "")}`}>{c.phone}</a>
             </li>

@@ -35,7 +35,7 @@ export default function InboxPage() {
             {list.data?.map((n) => {
               const unread = !all && n.channel === "in_app" && n.status === "delivered";
               return (
-                <li key={n.id} className={`rounded-md border p-3 text-sm ${unread ? "border-blue-300 bg-blue-50" : "border-slate-200"}`}>
+                <li key={n.id} className={`rounded-md border p-3 text-sm ${unread ? "border-blue-300 bg-blue-50" : "border-line"}`}>
                   <div className="flex flex-wrap items-center gap-2">
                     <Badge tone={n.channel === "whatsapp" ? "green" : n.channel === "email" ? "blue" : "slate"}>{t(`channel.${n.channel}` as MessageKey)}</Badge>
                     {n.simulated && n.channel !== "in_app" && <Badge tone="purple">{t("common.simulated")}</Badge>}

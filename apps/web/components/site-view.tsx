@@ -29,7 +29,7 @@ export function SiteView({ data, locale, assetUrl, hrefFor, langHref }: {
           </a>
           <nav aria-label="Menu" className="flex flex-wrap gap-4 text-sm">
             {data.nav.map((n) => <a key={n.slug} href={hrefFor(n.slug)} aria-current={n.slug === data.page.slug ? "page" : undefined} className="underline-offset-4 hover:underline aria-[current=page]:underline">{tx(n.title)}</a>)}
-            <a href={langHref} className="rounded border border-white/60 px-2">{t.lang}</a>
+            <a href={langHref} className="rounded-[10px] border border-white/60 px-2">{t.lang}</a>
           </nav>
         </div>
       </header>
@@ -44,7 +44,7 @@ export function SiteView({ data, locale, assetUrl, hrefFor, langHref }: {
             {!data.courses.length && <p>{t.noCourses}</p>}
             <div className="grid gap-4 sm:grid-cols-2">
               {data.courses.map((c) => (
-                <article key={c.programId} className="rounded-lg border border-slate-200 p-4">
+                <article key={c.programId} className="rounded-lg border border-line p-4">
                   <h3 className="text-lg font-semibold">{c.programName}</h3>
                   <ul className="mt-2 flex flex-col gap-2 text-sm">
                     {c.groups.map((g) => (
@@ -66,7 +66,7 @@ export function SiteView({ data, locale, assetUrl, hrefFor, langHref }: {
             <h2 id="staff" className="mb-4 text-2xl font-semibold">{t.staff}</h2>
             <div className="grid gap-4 sm:grid-cols-3">
               {data.staff.map((p) => (
-                <article key={p.teacherId} className="rounded-lg border border-slate-200 p-4">
+                <article key={p.teacherId} className="rounded-lg border border-line p-4">
                   {p.photoAssetId && <img src={assetUrl(p.photoAssetId)} alt={p.name} className="mb-2 h-32 w-full rounded object-cover" />}
                   <h3 className="font-semibold">{p.name}</h3>
                   <p className="text-sm" style={{ color: s.primaryColor }}>{tx(p.role)}</p>
@@ -81,7 +81,7 @@ export function SiteView({ data, locale, assetUrl, hrefFor, langHref }: {
             <h2 id="news" className="mb-4 text-2xl font-semibold">{t.news}</h2>
             <div className="flex flex-col gap-4">
               {data.news.map((n) => (
-                <article key={n.id} className="rounded-lg border border-slate-200 p-4">
+                <article key={n.id} className="rounded-lg border border-line p-4">
                   <p className="text-xs text-slate-600">{n.date}</p>
                   <h3 className="text-lg font-semibold">{tx(n.title)}</h3>
                   {n.imageAssetId && <img src={assetUrl(n.imageAssetId)} alt="" className="my-2 max-h-64 rounded object-cover" />}
@@ -111,7 +111,7 @@ export function SiteView({ data, locale, assetUrl, hrefFor, langHref }: {
           </section>
         )}
       </main>
-      <footer className="border-t border-slate-200 py-6 text-center text-xs text-slate-500">© {data.schoolName}</footer>
+      <footer className="border-t border-line py-6 text-center text-xs text-slate-500">© {data.schoolName}</footer>
     </div>
   );
 }

@@ -32,7 +32,7 @@ export default function PlatformBillingPage() {
   return (
     <div className="flex flex-col gap-4">
       <PageTitle sub={t("pb.sub")}>{t("pb.title")}</PageTitle>
-      <p className="rounded border border-amber-200 bg-amber-50 p-3 text-sm text-amber-900">{t("pb.ownerNote")}</p>
+      <p className="rounded-[10px] border border-amber-200 bg-amber-50 p-3 text-sm text-amber-900">{t("pb.ownerNote")}</p>
       {error && <ErrorBox message={error} />}
       <Card title={t("pb.catalog")}>
         <Field label={t("pb.confirmLabel")}><Input value={confirm} onChange={(e) => setConfirm(e.target.value)} placeholder="APPROVE PRICING" /></Field>

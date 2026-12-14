@@ -115,7 +115,7 @@ function FlagView({ id, staff, onChanged }: { id: string; staff: { id: string; n
       {x.notes.length === 0 ? <p className="text-sm text-slate-600">{t("sup.noNotes")}</p> : (
         <ol className="flex flex-col gap-2 text-sm">
           {x.notes.map((n) => (
-            <li key={n.id} className="rounded-md border border-slate-200 p-2">
+            <li key={n.id} className="rounded-md border border-line p-2">
               <div className="text-xs text-slate-600">{f.dateTime(n.at)} · {t(`sup.kind.${n.kind}` as MessageKey)} · {n.by}{n.participants ? ` · ${n.participants}` : ""}</div>
               <div>{n.summary}</div>
               {n.nextStep && <div className="text-slate-700">{t("sup.nextStep")}: {n.nextStep}{n.followUpOn ? ` (${f.date(n.followUpOn)})` : ""}</div>}
@@ -156,7 +156,7 @@ function NoteForm({ id, run }: { id: string; run: (fn: () => Promise<unknown>) =
     });
   };
   return (
-    <form onSubmit={submit} aria-label={t("sup.addNote")} className="mt-3 flex flex-col gap-2 rounded-md border border-slate-200 p-3">
+    <form onSubmit={submit} aria-label={t("sup.addNote")} className="mt-3 flex flex-col gap-2 rounded-md border border-line p-3">
       <div className="text-sm font-semibold">{t("sup.addNote")}</div>
       <div className="grid gap-2 md:grid-cols-3">
         <Field label={t("sup.kindLabel")}><Select value={v.kind} onChange={(e) => setV({ ...v, kind: e.target.value })}>{["meeting", "note", "follow_up"].map((k) => <option key={k} value={k}>{t(`sup.kind.${k}` as MessageKey)}</option>)}</Select></Field>

@@ -73,7 +73,7 @@ function MyLeave({ userId }: { userId: string }) {
         {balances.data && balances.data.length > 0 && (
           <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
             {balances.data.map((b) => (
-              <div key={b.leaveTypeId} className="rounded border border-slate-200 p-3 text-sm">
+              <div key={b.leaveTypeId} className="rounded-[10px] border border-line p-3 text-sm">
                 <div className="font-semibold">{b.name}</div>
                 {b.tracked ? (
                   <dl className="mt-1 grid grid-cols-2 gap-x-2">
@@ -96,7 +96,7 @@ function MyLeave({ userId }: { userId: string }) {
       <Card title={t("leave.myRequests")}>
         {mine.error && <ErrorBox message={mine.error} onRetry={mine.reload} />}
         {mine.data && mine.data.length === 0 && <Empty />}
-        <ul className="divide-y divide-slate-200">
+        <ul className="divide-y divide-line">
           {mine.data?.map((r) => <MyRequest key={r.id} r={r} onDone={reload} />)}
         </ul>
       </Card>
@@ -247,7 +247,7 @@ function DecisionCard({ r, onDone }: { r: LeaveRequestView; onDone: () => void }
             </Table>
           )}
           {impact.data.conflicts.length > 0 && (
-            <div className="mt-2 rounded border border-amber-200 bg-amber-50 p-2 text-sm text-amber-900">
+            <div className="mt-2 rounded-[10px] border border-amber-200 bg-amber-50 p-2 text-sm text-amber-900">
               {t("leave.conflicts")}: {impact.data.conflicts.map((c) => `${c.fullName} (${fmt.date(c.startDate)} – ${fmt.date(c.endDate)})`).join("; ")}
             </div>
           )}

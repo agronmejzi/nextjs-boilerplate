@@ -38,7 +38,7 @@ export function TripPanel({ tripId, onChanged }: { tripId: string; onChanged: ()
           {running && <Button variant="danger" onClick={() => void act("actions", { action: "end" })}>{t("tr.end")}</Button>}
         </div>}>
         {error && <ErrorBox message={error} />}
-        {left && left.length > 0 && <p role="alert" className="mb-2 rounded border border-red-200 bg-red-50 p-2 text-sm text-red-900">{t("tr.notAlighted")} {x.roster.filter((r) => left.includes(r.studentId)).map((r) => r.studentName).join(", ")}</p>}
+        {left && left.length > 0 && <p role="alert" className="mb-2 rounded-[10px] border border-red-200 bg-red-50 p-2 text-sm text-red-900">{t("tr.notAlighted")} {x.roster.filter((r) => left.includes(r.studentId)).map((r) => r.studentName).join(", ")}</p>}
         {x.location && <p className="mb-2 text-sm text-slate-700">{t("tr.position")}: {x.location.lat.toFixed(4)}, {x.location.lng.toFixed(4)} · {fmt.time(x.location.at)}</p>}
         <Table head={[t("tr.stop"), t("tr.planned"), t("tr.estimated"), t("tr.arrived"), t("tr.roster")]}>
           {x.stops.map((s) => (

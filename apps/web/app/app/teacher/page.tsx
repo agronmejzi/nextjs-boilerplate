@@ -92,7 +92,7 @@ function ClassCard({ occurrence, onChange, policy, scannedRoomCode }: { occurren
     >
       <p className="mb-3 text-sm text-slate-700 tabular-nums">{fmt.time(occurrence.startsAt, occurrence.timezone)}–{fmt.time(occurrence.endsAt, occurrence.timezone)} · {t("schedule.break")}: {occurrence.plannedBreakMinutes}</p>
       {verifying && policy && (
-        <div className="mb-3 rounded-md border border-slate-200 bg-slate-50 p-3 text-sm" aria-label={t("verify.title")}>
+        <div className="mb-3 rounded-md border border-line bg-slate-50 p-3 text-sm" aria-label={t("verify.title")}>
           <p className="mb-2 font-medium">{t("verify.title")}{policy.mode === "require" ? ` · ${t("verify.required")}` : ""}</p>
           <div className="flex flex-wrap items-end gap-3">
             {policy.methods.includes("room_qr") && (
@@ -163,7 +163,7 @@ function Explain({ occurrenceId, missed }: { occurrenceId: string; missed: boole
   return (
     <div className="mt-3 rounded-md border border-amber-200 bg-amber-50 p-3 text-sm">
       <p className="mb-2 font-medium">{missed ? t("explain.missed") : t("explain.title")}</p>
-      <textarea aria-label={t("explain.title")} className="w-full rounded border border-slate-300 p-2" rows={2} value={body} onChange={(e) => setBody(e.target.value)} placeholder={t("explain.placeholder")} />
+      <textarea aria-label={t("explain.title")} className="w-full rounded-md border border-line p-2" rows={2} value={body} onChange={(e) => setBody(e.target.value)} placeholder={t("explain.placeholder")} />
       <div className="mt-2 flex items-center gap-3">
         <Button variant="secondary" disabled={body.trim().length < 3} onClick={() => void send()}>{t("explain.send")}</Button>
         {sent > 0 && <span className="text-green-800">{t("explain.sent")}</span>}
@@ -189,7 +189,7 @@ function Attendance({ occurrenceId, started }: { occurrenceId: string; started: 
     } catch (e) { setError((e as Error).message); }
   }
   return (
-    <div className="mt-4 border-t border-slate-200 pt-3">
+    <div className="mt-4 border-t border-line pt-3">
       <h3 className="mb-2 text-sm font-semibold">{t("teacher.attendance")}</h3>
       {!started && <p className="mb-2 text-xs text-slate-600">{t("teacher.startFirst")}</p>}
       {roster.loading && !roster.data && <Loading />}

@@ -87,7 +87,7 @@ export default function PayrollPage() {
           {corrections.error && <ErrorBox message={corrections.error} onRetry={corrections.reload} />}
           {corrections.data && corrections.data.length === 0 && <Empty />}
           {corrections.data && corrections.data.length > 0 && (
-            <ul className="divide-y divide-slate-200">
+            <ul className="divide-y divide-line">
               {corrections.data.map((c) => <CorrectionItem key={c.id} c={c} manage={manage} onDone={() => { corrections.reload(); ov.reload(); }} />)}
             </ul>
           )}
@@ -108,7 +108,7 @@ function LockForm({ month, unreviewed, onDone }: { month: string; unreviewed: nu
     catch (e) { setError((e as Error).message); }
   };
   return (
-    <div className="mt-3 flex flex-col gap-2 border-t border-slate-200 pt-3 text-sm">
+    <div className="mt-3 flex flex-col gap-2 border-t border-line pt-3 text-sm">
       <p className="text-slate-700">{t("payroll.lockHint")}</p>
       {unreviewed > 0 && (
         <>

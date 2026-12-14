@@ -198,7 +198,7 @@ function EditAssessment({ a, onDone }: { a: GroupData["assessments"][number]; on
     } catch (err) { setMsg((err as Error).message); }
   };
   return (
-    <form onSubmit={save} className="mt-2 flex flex-col gap-2 rounded border border-slate-200 p-2">
+    <form onSubmit={save} className="mt-2 flex flex-col gap-2 rounded-[10px] border border-line p-2">
       <Field label={t("learn.lessonTitle")}><Input required value={title} onChange={(e) => setTitle(e.target.value)} /></Field>
       <div className="flex flex-wrap gap-2">
         <Field label={t("learn.scheduledAt")}><Input type="datetime-local" value={scheduledAt} onChange={(e) => setScheduledAt(e.target.value)} /></Field>
@@ -269,7 +269,7 @@ function AssessmentForm({ groupId, programId, onDone }: { groupId: string; progr
         {!isQuiz && <label className="flex items-center gap-2 text-sm"><input type="checkbox" checked={accepts} onChange={(e) => setAccepts(e.target.checked)} />{t("learn.acceptsSubmissions")}</label>}
         <label className="flex items-center gap-2 text-sm"><input type="checkbox" checked={allowLate} onChange={(e) => setAllowLate(e.target.checked)} />{t("learn.allowLate")}</label>
         {!isQuiz && (
-          <fieldset className="rounded border border-slate-200 p-2">
+          <fieldset className="rounded-[10px] border border-line p-2">
             <legend className="px-1 text-sm font-medium">{t("learn.rubric")}</legend>
             {rubric.map((c, i) => (
               <div key={c.id} className="mb-2 flex items-end gap-2">
@@ -282,7 +282,7 @@ function AssessmentForm({ groupId, programId, onDone }: { groupId: string; progr
           </fieldset>
         )}
         {isQuiz && (
-          <fieldset className="rounded border border-slate-200 p-2">
+          <fieldset className="rounded-[10px] border border-line p-2">
             <legend className="px-1 text-sm font-medium">{t("learn.questions")}</legend>
             {bank.data && bank.data.length === 0 && <p className="text-sm text-slate-600">{t("learn.noQuestions")}</p>}
             {bank.data?.map((q) => (
@@ -327,7 +327,7 @@ function QuestionBank({ programId }: { programId: string }) {
         {bank.data && bank.data.length === 0 && <Empty />}
         <ol className="flex flex-col gap-2">
           {bank.data?.map((q, n) => (
-            <li key={q.id} className="rounded border border-slate-200 p-2 text-sm">
+            <li key={q.id} className="rounded-[10px] border border-line p-2 text-sm">
               <div className="flex flex-wrap items-center justify-between gap-2">
                 <span className="font-medium">{n + 1}. {q.prompt}</span>
                 <span className="flex items-center gap-2"><Badge>{t(`learn.qkind.${q.kind}` as MessageKey)}</Badge><Badge tone="blue">{q.points} {t("learn.points").toLowerCase()}</Badge>
@@ -380,7 +380,7 @@ function Scales() {
         {scales.loading && !scales.data && <Loading />}
         <ul className="flex flex-col gap-2">
           {scales.data?.map((s) => (
-            <li key={s.id} className="rounded border border-slate-200 p-2 text-sm">
+            <li key={s.id} className="rounded-[10px] border border-line p-2 text-sm">
               <div className="flex flex-wrap items-center gap-2">
                 <span className="font-semibold">{s.name}</span>
                 <Badge>{t(`learn.scaleKind.${s.kind}` as MessageKey)}</Badge>

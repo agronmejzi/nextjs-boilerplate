@@ -138,7 +138,7 @@ function Templates() {
       {!list.data ? <Loading /> : (
         <ul className="flex flex-col gap-2 text-sm">
           {list.data.map((x) => (
-            <li key={x.id} className="flex flex-wrap items-center justify-between gap-2 rounded-md border border-slate-200 p-2">
+            <li key={x.id} className="flex flex-wrap items-center justify-between gap-2 rounded-md border border-line p-2">
               <span><span className="font-medium">{x.name}</span> · {t(x.kind === "diploma" ? "cert.kind.diploma" : "cert.kind.certificate")} · {x.validityMonths ? `${x.validityMonths} ${t("cert.months")}` : t("cert.noExpiry")} · {x.issued} {t("cert.issuedN")}{!x.active && <Badge>{t("cert.inactive")}</Badge>}</span>
               <Button variant="ghost" onClick={() => setEdit(x)}>{t("cert.edit")}</Button>
             </li>

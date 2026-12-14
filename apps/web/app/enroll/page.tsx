@@ -259,7 +259,7 @@ function CourseStep({ app, options, onSave, onBack }: { app: ApplicationView; op
           {groups.map((g) => {
             const fits = fitsAvailability(g.slots, slots);
             return (
-              <div role="listitem" key={g.id} className={`flex flex-wrap items-center justify-between gap-2 rounded-md border p-3 text-sm ${groupId === g.id ? "border-blue-500 bg-blue-50" : "border-slate-200"}`}>
+              <div role="listitem" key={g.id} className={`flex flex-wrap items-center justify-between gap-2 rounded-md border p-3 text-sm ${groupId === g.id ? "border-blue-500 bg-blue-50" : "border-line"}`}>
                 <div>
                   <div className="font-medium">{g.programName}: {g.name}</div>
                   <div className="text-slate-700">{g.campusName} · {g.slots.map((s) => `${wd[s.weekday - 1]} ${s.start}–${s.end}`).join(", ")}</div>
@@ -329,7 +329,7 @@ function ContractStep({ app, token, run, onChange, onBack, onNext }: { app: Appl
       {err && <ErrorBox message={err} />}
       {c && <>
         <h2 className="font-semibold">{c.title} <span className="text-xs font-normal text-slate-600">· {t("enr.version")} {c.version}</span></h2>
-        <pre className="my-2 max-h-80 overflow-auto whitespace-pre-wrap rounded-md border border-slate-200 bg-slate-50 p-3 font-sans text-sm" aria-label={c.title}>{c.text}</pre>
+        <pre className="my-2 max-h-80 overflow-auto whitespace-pre-wrap rounded-md border border-line bg-slate-50 p-3 font-sans text-sm" aria-label={c.title}>{c.text}</pre>
         {app.signedAt ? (
           <div className="flex flex-col gap-2">
             <p role="status" className="text-sm text-green-800">{t("enr.signed")} {app.signerName} · {f.dateTime(app.signedAt)}</p>

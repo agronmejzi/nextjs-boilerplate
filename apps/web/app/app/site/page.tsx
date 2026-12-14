@@ -90,7 +90,7 @@ function ImagePick({ label, id, onChange, upload, assetUrl }: { label: string; i
   const { t } = useSession();
   return (
     <div className="flex items-end gap-3">
-      {id && assetUrl(id) && <img src={assetUrl(id)} alt="" className="h-14 w-14 rounded border object-contain" />}
+      {id && assetUrl(id) && <img src={assetUrl(id)} alt="" className="h-14 w-14 rounded-[10px] border object-contain" />}
       <Field label={label} hint={t("site.imageHint")}><input type="file" accept="image/png,image/jpeg,image/webp" className="text-sm" onChange={async (e) => { const nid = await upload(e.target.files?.[0]); if (nid) onChange(nid); }} /></Field>
       {id && <Button variant="ghost" onClick={() => onChange(null)}>{t("site.remove")}</Button>}
     </div>
@@ -116,7 +116,7 @@ function Settings({ doc, edit, upload, assetUrl }: EditProps & UploadProps) {
           <Field label={t("site.contactEmail")}><Input type="email" value={s.contactEmail ?? ""} onChange={(e) => set({ contactEmail: e.target.value || undefined })} /></Field>
           <Field label={t("site.address")}><Input value={s.address ?? ""} onChange={(e) => set({ address: e.target.value || undefined })} /></Field>
         </div>
-        <fieldset className="flex flex-col gap-3 rounded border border-slate-200 p-3">
+        <fieldset className="flex flex-col gap-3 rounded-[10px] border border-line p-3">
           <legend className="px-1 text-sm font-medium">SEO</legend>
           <TrField label={t("site.seoTitle")} value={s.seoTitle} onChange={(v) => set({ seoTitle: v })} max={70} />
           <TrField label={t("site.seoDescription")} value={s.seoDescription} onChange={(v) => set({ seoDescription: v })} max={160} />
@@ -168,7 +168,7 @@ function Staff({ doc, edit, teachers, upload, assetUrl }: EditProps & UploadProp
     <Card title={t("site.tab.staff")}>
       <p className="mb-3 text-sm text-slate-600">{t("site.staffNote")}</p>
       {doc.staff.map((s, i) => (
-        <div key={s.teacherId} className="mb-4 flex flex-col gap-2 rounded border border-slate-200 p-3">
+        <div key={s.teacherId} className="mb-4 flex flex-col gap-2 rounded-[10px] border border-line p-3">
           <div className="flex items-center justify-between"><span className="font-medium">{teachers.find((x) => x.id === s.teacherId)?.name}</span><Button variant="ghost" onClick={() => edit({ ...doc, staff: doc.staff.filter((_, j) => j !== i) })}>{t("site.remove")}</Button></div>
           <TrField label={t("site.staffRole")} value={s.role} onChange={(v) => set(i, { role: v })} max={80} />
           <TrField label={t("site.staffBio")} value={s.bio} onChange={(v) => set(i, { bio: v })} long max={1000} />
@@ -193,7 +193,7 @@ function News({ doc, edit, upload, assetUrl }: EditProps & UploadProps) {
     <Card title={t("site.tab.news")} actions={<Button onClick={() => edit({ ...doc, news: [{ id: `n${Date.now()}`, date: new Date().toISOString().slice(0, 10), title: { sq: t("site.newPost"), en: "" }, body: { sq: "", en: "" }, imageAssetId: null }, ...doc.news] })}>{t("site.addPost")}</Button>}>
       <p className="mb-3 text-sm text-slate-600">{t("site.newsNote")}</p>
       {doc.news.map((n, i) => (
-        <div key={n.id} className="mb-4 flex flex-col gap-2 rounded border border-slate-200 p-3">
+        <div key={n.id} className="mb-4 flex flex-col gap-2 rounded-[10px] border border-line p-3">
           <div className="flex items-end justify-between gap-2"><Field label={t("site.postDate")}><Input type="date" value={n.date} onChange={(e) => set(i, { date: e.target.value })} /></Field><Button variant="ghost" onClick={() => edit({ ...doc, news: doc.news.filter((_, j) => j !== i) })}>{t("site.remove")}</Button></div>
           <TrField label={t("site.pageTitle")} value={n.title} onChange={(v) => set(i, { title: v })} max={120} />
           <TrField label={t("site.pageBody")} value={n.body} onChange={(v) => set(i, { body: v })} long max={5000} />
@@ -211,7 +211,7 @@ function Gallery({ doc, edit, upload, assetUrl }: EditProps & UploadProps) {
       <Field label={t("site.addImage")} hint={t("site.imageHint")}><input type="file" accept="image/png,image/jpeg,image/webp" className="text-sm" onChange={async (e) => { const id = await upload(e.target.files?.[0]); if (id && !doc.gallery.some((g) => g.assetId === id)) edit({ ...doc, gallery: [...doc.gallery, { assetId: id, caption: { sq: "", en: "" } }] }); }} /></Field>
       <div className="mt-3 grid gap-3 sm:grid-cols-3">
         {doc.gallery.map((g, i) => (
-          <figure key={g.assetId} className="flex flex-col gap-1 rounded border border-slate-200 p-2">
+          <figure key={g.assetId} className="flex flex-col gap-1 rounded-[10px] border border-line p-2">
             {assetUrl(g.assetId) && <img src={assetUrl(g.assetId)} alt="" className="aspect-square w-full rounded object-cover" />}
             <Input aria-label={t("site.caption")} placeholder={t("site.caption")} value={g.caption.sq} onChange={(e) => edit({ ...doc, gallery: doc.gallery.map((x, j) => (j === i ? { ...x, caption: { ...x.caption, sq: e.target.value } } : x)) })} />
             <Button variant="ghost" onClick={() => edit({ ...doc, gallery: doc.gallery.filter((_, j) => j !== i) })}>{t("site.remove")}</Button>
@@ -238,7 +238,7 @@ function Domains({ domains, onChanged }: { domains: Domain[]; onChanged: () => v
       {msg && <ErrorBox message={msg} />}
       <ul className="mt-4 flex flex-col gap-3">
         {domains.map((d) => (
-          <li key={d.id} className="rounded border border-slate-200 p-3 text-sm">
+          <li key={d.id} className="rounded-[10px] border border-line p-3 text-sm">
             <div className="flex flex-wrap items-center gap-2"><span className="font-medium">{d.domain}</span><Badge tone={d.status === "verified" ? "green" : "amber"}>{t(`site.domain.${d.status}` as MessageKey)}</Badge>
               {d.lastError && <span className="text-red-800">{t("site.lastCheck")} {d.lastCheckedAt && f.dateTime(d.lastCheckedAt)}: {d.lastError}</span>}</div>
             {d.status === "pending" && (

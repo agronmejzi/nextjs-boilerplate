@@ -111,7 +111,7 @@ function SeriesForm({ groups, rooms, teachers, onPublished }: { groups: Group[];
         <Field label={t("schedule.to")}><Input type="date" value={form.effectiveTo} onChange={set("effectiveTo")} /></Field>
         {error && <div className="sm:col-span-2"><ErrorBox message={error} /></div>}
         {preview && (
-          <div className="sm:col-span-2 rounded-md border border-slate-200 bg-slate-50 p-3 text-sm">
+          <div className="sm:col-span-2 rounded-md border border-line bg-slate-50 p-3 text-sm">
             <p className="font-medium">{preview.occurrences.length} {t("schedule.dates")} ({preview.timezone})</p>
             {preview.conflicts.length === 0 ? <p className="text-green-800">{t("schedule.noConflicts")}</p> : (
               <div role="alert" className="mt-2 text-red-900">

@@ -48,7 +48,7 @@ function Guardians({ student, reload, canEdit }: { student: StudentDetail; reloa
       {student.guardians.length === 0 ? <Empty /> : (
         <ul className="mb-4 flex flex-col gap-2">
           {student.guardians.map((g) => (
-            <li key={g.id} className="flex flex-wrap items-center justify-between gap-2 rounded border border-slate-200 p-2 text-sm">
+            <li key={g.id} className="flex flex-wrap items-center justify-between gap-2 rounded-[10px] border border-line p-2 text-sm">
               <div>
                 <div className="font-medium">{g.guardianName} <span className="text-slate-600">({t(`rel.${g.relationship}` as MessageKey)})</span></div>
                 <div className="text-xs text-slate-600">{g.guardianEmail}{g.isPayer ? ` · ${t("guardians.isPayer")}` : ""}</div>

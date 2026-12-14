@@ -42,7 +42,7 @@ function AnswerSurvey({ s, onDone }: { s: OpenSurvey; onDone: () => void }) {
   };
   if (done) return <p role="status" className="rounded bg-green-50 p-3 text-sm text-green-900">{t("qa.my.thanks")}</p>;
   return (
-    <form onSubmit={submit} className="rounded border border-slate-200 p-3" aria-label={s.title}>
+    <form onSubmit={submit} className="rounded-[10px] border border-line p-3" aria-label={s.title}>
       <h3 className="font-semibold">{s.title}</h3>
       <p className="mb-2 text-xs text-slate-600">{[s.groupName, s.teacherName].filter(Boolean).join(" · ")}{s.groupName || s.teacherName ? " · " : ""}{t("qa.my.until")} {f.date(s.closesOn)} · {t("qa.my.anonymous")}</p>
       <ol className="flex flex-col gap-3">
@@ -57,7 +57,7 @@ function AnswerSurvey({ s, onDone }: { s: OpenSurvey; onDone: () => void }) {
                   <label key={o} className="flex items-center gap-1"><input type="radio" name={`${s.id}-${q.id}`} checked={answers[q.id] === o} onChange={() => setAnswers({ ...answers, [q.id]: o })} />{o}</label>
                 ))}</div>
               )}
-              {q.type === "text" && <textarea aria-label={q.text} className="min-h-16 w-full rounded border border-slate-300 px-2 py-1 text-sm" maxLength={2000} value={(answers[q.id] as string) ?? ""} onChange={(e) => setAnswers({ ...answers, [q.id]: e.target.value })} />}
+              {q.type === "text" && <textarea aria-label={q.text} className="min-h-16 w-full rounded-md border border-line px-2 py-1 text-sm" maxLength={2000} value={(answers[q.id] as string) ?? ""} onChange={(e) => setAnswers({ ...answers, [q.id]: e.target.value })} />}
             </fieldset>
           </li>
         ))}
@@ -73,7 +73,7 @@ function Scale({ name, values, value, onChange, low, high }: { name: string; val
     <div className="flex flex-wrap items-center gap-1 text-sm">
       <span className="text-xs text-slate-600">{low}</span>
       {values.map((v) => (
-        <label key={v} className={`flex h-8 w-8 cursor-pointer items-center justify-center rounded border ${value === v ? "border-blue-700 bg-blue-700 text-white" : "border-slate-300 bg-white"}`}>
+        <label key={v} className={`flex h-8 w-8 cursor-pointer items-center justify-center rounded-[10px] border ${value === v ? "border-blue-700 bg-blue-700 text-white" : "border-slate-300 bg-white"}`}>
           <input type="radio" className="sr-only" name={name} checked={value === v} onChange={() => onChange(v)} />{v}
         </label>
       ))}
@@ -110,7 +110,7 @@ function SendFeedback() {
           <Field label={t("qa.fb.group")}><Select value={v.groupId} onChange={(e) => setV({ ...v, groupId: e.target.value })}><option value="">—</option>{opts.data?.groups.map((g) => <option key={g.id} value={g.id}>{g.name}</option>)}</Select></Field>
         </div>
         <Field label={t("qa.fb.subject")}><Input required minLength={3} value={v.subject} onChange={(e) => setV({ ...v, subject: e.target.value })} /></Field>
-        <Field label={t("qa.fb.body")}><textarea required minLength={10} className="min-h-24 w-full rounded border border-slate-300 px-2 py-1 text-sm" value={v.body} onChange={(e) => setV({ ...v, body: e.target.value })} /></Field>
+        <Field label={t("qa.fb.body")}><textarea required minLength={10} className="min-h-24 w-full rounded-md border border-line px-2 py-1 text-sm" value={v.body} onChange={(e) => setV({ ...v, body: e.target.value })} /></Field>
         <label className="flex items-start gap-2 text-sm"><input type="checkbox" className="mt-1" checked={v.anonymous} onChange={(e) => setV({ ...v, anonymous: e.target.checked })} />
           <span>{t("qa.fb.anonymous")}<span className="block text-xs text-slate-600">{t("qa.fb.anonymousHint")}</span></span></label>
         {error && <ErrorBox message={error} />}
@@ -121,7 +121,7 @@ function SendFeedback() {
       {!mine.data?.length ? <p className="text-sm text-slate-600">{t("qa.my.noneSent")}</p> : (
         <ul className="flex flex-col gap-2">
           {mine.data.map((i) => (
-            <li key={i.id} className="rounded border border-slate-200 p-2 text-sm">
+            <li key={i.id} className="rounded-[10px] border border-line p-2 text-sm">
               <div className="flex flex-wrap items-center gap-2"><span className="font-mono text-xs">{i.number}</span><span className="font-medium">{i.subject}</span>
                 <Badge tone={FEEDBACK_STATUS_TONE[i.status]}>{t(`qa.st.${i.status}` as MessageKey)}</Badge><span className="text-xs text-slate-600">{t(`qa.kind.${i.kind}` as MessageKey)} · {f.date(i.submittedOn)}</span></div>
               {i.replies.map((r, k) => <p key={k} className="mt-1 rounded bg-blue-50 p-2"><span className="text-xs text-slate-600">{t("qa.my.reply")} · {f.dateTime(r.createdAt)}</span><br />{r.body}</p>)}

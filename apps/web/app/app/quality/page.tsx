@@ -111,7 +111,7 @@ function SurveyForm({ options, onDone }: { options: Options; onDone: (id?: strin
           <Field label={t("qa.s.repeat")}><Select value={v.repeat} onChange={(e) => setV({ ...v, repeat: e.target.value })}><option value="">{t("qa.s.noRepeat")}</option>{[1, 3, 6, 12].map((m) => <option key={m} value={m}>{t("qa.s.every")} {m} {t("qa.s.months")}</option>)}</Select></Field>
         </div>
         <p className="text-xs text-slate-600">{t("qa.s.thresholdHint")}</p>
-        <fieldset className="rounded border border-slate-200 p-2">
+        <fieldset className="rounded-[10px] border border-line p-2">
           <legend className="px-1 text-sm font-medium">{t("qa.s.questions")} ({questions.length})</legend>
           <ol className="mb-2 flex flex-col gap-1 text-sm">
             {questions.map((x, i) => (
@@ -289,7 +289,7 @@ function FeedbackItem({ id, options, onChanged, onClose }: { id: string; options
           <Field label={t("qa.fb.owner")}><Select value={v.ownerUserId} onChange={(e) => setU({ ...v, ownerUserId: e.target.value })}><option value="">—</option>{options.managers.map((m) => <option key={m.id} value={m.id}>{m.name}</option>)}</Select></Field>
           <Field label={t("qa.fb.severity")}><Select value={v.severity} onChange={(e) => setU({ ...v, severity: e.target.value })}>{["low", "medium", "high"].map((s) => <option key={s} value={s}>{t(`qa.sev.${s}` as MessageKey)}</option>)}</Select></Field>
           <div className="md:col-span-3"><Field label={t("qa.fb.note")}><Input value={v.note} onChange={(e) => setU({ ...v, note: e.target.value })} /></Field></div>
-          {!x.anonymous && <div className="md:col-span-3"><Field label={t("qa.fb.reply")}><textarea className="min-h-16 w-full rounded border border-slate-300 px-2 py-1 text-sm" value={v.reply} onChange={(e) => setU({ ...v, reply: e.target.value })} /></Field></div>}
+          {!x.anonymous && <div className="md:col-span-3"><Field label={t("qa.fb.reply")}><textarea className="min-h-16 w-full rounded-md border border-line px-2 py-1 text-sm" value={v.reply} onChange={(e) => setU({ ...v, reply: e.target.value })} /></Field></div>}
           {x.anonymous && <p className="text-xs text-slate-600 md:col-span-3">{t("qa.fb.noReplyAnon")}</p>}
           {error && <div className="md:col-span-3"><ErrorBox message={error} /></div>}
           <div><Button type="submit">{t("tasks.save")}</Button></div>

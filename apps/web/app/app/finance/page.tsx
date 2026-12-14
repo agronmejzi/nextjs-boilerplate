@@ -79,7 +79,7 @@ function InvoiceCard({ inv, onChange }: { inv: InvoiceView; onChange: () => void
     } catch (err) { setError((err as Error).message); }
   }
   return (
-    <div className="rounded-md border border-slate-200 p-3">
+    <div className="rounded-md border border-line p-3">
       <div className="flex flex-wrap items-baseline justify-between gap-2">
         <div><span className="font-mono text-sm">{inv.number}</span> · <strong>{inv.studentName}</strong> · <span className="text-sm text-slate-700">{inv.description}</span></div>
         <div className="text-sm">{t("finance.billed")} <Money cents={inv.totalCents} /> · {t("finance.paid")} <Money cents={inv.paidCents} /> · <strong>{t("finance.outstanding")} <Money cents={inv.outstandingCents} /></strong></div>

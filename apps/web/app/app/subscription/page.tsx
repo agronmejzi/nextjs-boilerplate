@@ -23,14 +23,14 @@ export default function SubscriptionPage() {
   return (
     <div className="flex flex-col gap-4">
       <PageTitle sub={t("bill.sub")}>{t("bill.title")}</PageTitle>
-      <p className="rounded border border-amber-200 bg-amber-50 p-3 text-sm text-amber-900">{t("bill.illustrativeNote")}</p>
+      <p className="rounded-[10px] border border-amber-200 bg-amber-50 p-3 text-sm text-amber-900">{t("bill.illustrativeNote")}</p>
       {d.loading && !d.data && <Loading />}
       {d.error && <ErrorBox message={d.error} onRetry={d.reload} />}
       {error && <ErrorBox message={error} />}
       {d.data && s && (
         <>
-          {s.status === "restricted" && <p role="alert" className="rounded border border-red-200 bg-red-50 p-3 text-sm text-red-900">{t("bill.restrictedNote")}</p>}
-          {s.status === "past_due" && <p role="alert" className="rounded border border-amber-200 bg-amber-50 p-3 text-sm text-amber-900">{t("bill.pastDueNote")} {s.graceDays}</p>}
+          {s.status === "restricted" && <p role="alert" className="rounded-[10px] border border-red-200 bg-red-50 p-3 text-sm text-red-900">{t("bill.restrictedNote")}</p>}
+          {s.status === "past_due" && <p role="alert" className="rounded-[10px] border border-amber-200 bg-amber-50 p-3 text-sm text-amber-900">{t("bill.pastDueNote")} {s.graceDays}</p>}
           <Card title={<span className="flex items-center gap-2">{t("bill.plan")}: {s.planName} <StatusBadge status={s.status} />{s.illustrative && s.status !== "pilot" && <Badge tone="slate">{t("bill.illustrative")}</Badge>}</span>}>
             <dl className="grid gap-3 text-sm sm:grid-cols-2 lg:grid-cols-4">
               <div><dt className="text-slate-600">{t("bill.interval")}</dt><dd>{t(`bill.interval.${s.interval}` as MessageKey)}</dd></div>

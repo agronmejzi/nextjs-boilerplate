@@ -134,7 +134,7 @@ function StudentWallet({ id, onChanged }: { id: string; onChanged: () => void })
     <Card title={`${w.data.studentName}`} actions={<span className="text-lg font-semibold"><Money cents={w.data.balanceCents} /></span>}>
       <div className="flex flex-col gap-4">
         {refunding && (
-          <form onSubmit={refund} className="flex flex-wrap items-end gap-3 rounded border border-slate-200 p-3">
+          <form onSubmit={refund} className="flex flex-wrap items-end gap-3 rounded-[10px] border border-line p-3">
             <span className="text-sm">{t("wal.refundOf")} {refunding.merchant} (<Money cents={-refunding.amountCents - refunding.refundedCents} />)</span>
             <Field label={`${t("wal.amount")} (€)`}><Input inputMode="decimal" value={amount} onChange={(e) => setAmount(e.target.value)} required /></Field>
             <Field label={t("wal.reason")}><Input value={reason} onChange={(e) => setReason(e.target.value)} required minLength={3} /></Field>

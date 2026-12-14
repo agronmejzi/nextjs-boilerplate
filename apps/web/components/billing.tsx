@@ -36,7 +36,7 @@ export function UsageTable({ usage, limits }: { usage: Usage; limits: PlanLimits
         const pct = limit ? Math.min(100, Math.round((usage[k] / limit) * 100)) : 0;
         const tone = pct >= 100 ? "bg-red-600" : pct >= 80 ? "bg-amber-500" : "bg-blue-600";
         return (
-          <div key={k} className="rounded border border-slate-200 p-3">
+          <div key={k} className="rounded-[10px] border border-line p-3">
             <div className="text-sm text-slate-700">{t(`bill.limit.${k}` as MessageKey)}</div>
             <div className="text-lg font-semibold tabular-nums">{usage[k]} <span className="text-sm font-normal text-slate-600">/ {limit === null ? t("bill.unlimited") : limit}</span></div>
             {limit !== null && <div className="mt-1 h-1.5 rounded bg-slate-200" role="meter" aria-valuenow={pct} aria-valuemin={0} aria-valuemax={100} aria-label={t(`bill.limit.${k}` as MessageKey)}><div className={`h-1.5 rounded ${tone}`} style={{ width: `${pct}%` }} /></div>}

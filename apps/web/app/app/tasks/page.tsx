@@ -92,7 +92,7 @@ function Tasks({ manager }: { manager: boolean }) {
                   <ul className="flex flex-col gap-2">
                     {col.map((x) => (
                       <li key={x.id} draggable onDragStart={(e) => e.dataTransfer.setData("text/task", x.id)}
-                        className={`rounded border bg-white p-2 text-sm shadow-sm ${x.overdue ? "border-red-300" : "border-slate-200"}`}>
+                        className={`rounded-[10px] border bg-white p-2 text-sm shadow-sm ${x.overdue ? "border-red-300" : "border-line"}`}>
                         <button className="text-left font-medium hover:underline" onClick={() => setOpenId(x.id)}>{x.title}</button>
                         <div className="mt-1 flex flex-wrap items-center gap-1 text-xs text-slate-600">
                           <span className="font-mono">{x.number}</span>
@@ -104,7 +104,7 @@ function Tasks({ manager }: { manager: boolean }) {
                         <Progress value={x.progress} />
                         <label className="mt-1 block text-xs">
                           <span className="sr-only">{t("tasks.moveTo")}</span>
-                          <select className="w-full rounded border border-slate-300 bg-white px-1 py-0.5 text-xs" aria-label={`${t("tasks.moveTo")} ${x.number}`} value={x.status}
+                          <select className="w-full rounded-md border border-line bg-white px-1 py-0.5 text-xs" aria-label={`${t("tasks.moveTo")} ${x.number}`} value={x.status}
                             onChange={(e) => void move(x.id, e.target.value as TaskStatus)}>
                             {TASK_STATUSES.map((o) => <option key={o} value={o}>{t(`tasks.st.${o}` as MessageKey)}</option>)}
                           </select>
@@ -179,8 +179,8 @@ function TaskFields({ v, setV, options, manager }: { v: Form; setV: (x: Form) =>
           {v.freq && <Input aria-label={t("tasks.repeat.every")} type="number" min={1} max={12} className="w-16" value={v.interval} onChange={(e) => setV({ ...v, interval: e.target.value })} />}
         </div></Field>
       </div>
-      <Field label={t("tasks.description")}><textarea className="min-h-16 w-full rounded border border-slate-300 px-2 py-1 text-sm" value={v.description} onChange={(e) => setV({ ...v, description: e.target.value })} /></Field>
-      <fieldset className="rounded border border-slate-200 p-2">
+      <Field label={t("tasks.description")}><textarea className="min-h-16 w-full rounded-md border border-line px-2 py-1 text-sm" value={v.description} onChange={(e) => setV({ ...v, description: e.target.value })} /></Field>
+      <fieldset className="rounded-[10px] border border-line p-2">
         <legend className="px-1 text-sm font-medium">{t("tasks.checklist")}</legend>
         <ul className="flex flex-col gap-1">
           {v.checklist.map((c, i) => (
@@ -410,7 +410,7 @@ function ReportView({ r }: { r: Report }) {
     <div className="flex flex-col gap-4">
       <p className="text-sm font-medium">{f.date(r.weekStart)} – {f.date(r.weekEnd)}</p>
       <dl className="grid grid-cols-2 gap-2 md:grid-cols-5">
-        {stats.map(([k, n]) => <div key={k} className="rounded border border-slate-200 p-2"><dt className="text-xs text-slate-600">{t(k)}</dt><dd className="text-xl font-semibold">{n}</dd></div>)}
+        {stats.map(([k, n]) => <div key={k} className="rounded-[10px] border border-line p-2"><dt className="text-xs text-slate-600">{t(k)}</dt><dd className="text-xl font-semibold">{n}</dd></div>)}
       </dl>
       <div className="grid gap-4 md:grid-cols-2">
         <section>

@@ -18,10 +18,10 @@ export default function PricingPage() {
   return (
     <MarketingFrame>
       <h1 className="py-8 text-3xl font-bold">{t("mk.pricingTitle")}</h1>
-      {plans?.some((p) => p.priceStatus === "on_request") && <p role="note" className="mb-6 rounded border border-amber-200 bg-amber-50 p-3 text-sm text-amber-900">{t("mk.pricesPending")}</p>}
+      {plans?.some((p) => p.priceStatus === "on_request") && <p role="note" className="mb-6 rounded-[10px] border border-amber-200 bg-amber-50 p-3 text-sm text-amber-900">{t("mk.pricesPending")}</p>}
       <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
         {plans?.map((p) => (
-          <article key={p.code} className="flex flex-col gap-2 rounded-lg border border-slate-200 p-5">
+          <article key={p.code} className="flex flex-col gap-2 rounded-lg border border-line p-5">
             <h2 className="text-xl font-semibold">{p.name}</h2>
             <p className="text-2xl font-bold">{p.monthlyCents !== null ? `${money(p.monthlyCents)} / ${t("mk.month")}` : t("mk.onRequest")}</p>
             <ul className="text-sm text-slate-700">

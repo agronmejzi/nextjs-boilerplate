@@ -54,7 +54,7 @@ export function FileLinks({ files, onError }: { files: LearningFile[]; onError: 
     <ul className="mt-1 flex flex-wrap gap-2">
       {files.map((f) => (
         <li key={f.id}>
-          <button type="button" onClick={() => void open(f.id)} className="rounded border border-slate-300 px-2 py-1 text-xs text-blue-800 hover:bg-slate-50">
+          <button type="button" onClick={() => void open(f.id)} className="rounded-md border border-line px-2 py-1 text-xs text-blue-800 hover:bg-slate-50">
             📎 {f.filename} · {t("learn.open")}
           </button>
         </li>
@@ -127,7 +127,7 @@ export function LearningRecord({ studentId, canSubmit }: { studentId: string; ca
         {d.subjects.length === 0 ? <Empty /> : (
           <ul className="flex flex-col gap-3">
             {d.subjects.map((s) => (
-              <li key={s.groupId} className="rounded-md border border-slate-200 p-3">
+              <li key={s.groupId} className="rounded-md border border-line p-3">
                 <div className="flex flex-wrap items-start justify-between gap-3">
                   <div>
                     <div className="font-semibold">{s.groupName}</div>
@@ -176,7 +176,7 @@ export function LearningRecord({ studentId, canSubmit }: { studentId: string; ca
         {d.assessments.length === 0 ? <Empty /> : (
           <ul className="flex flex-col gap-2">
             {d.assessments.map((a) => (
-              <li key={a.id} className="rounded-md border border-slate-200 p-3">
+              <li key={a.id} className="rounded-md border border-line p-3">
                 <div className="flex flex-wrap items-center justify-between gap-2">
                   <div className="flex flex-wrap items-center gap-2">
                     <Badge>{t(`learn.kind.${a.kind}` as MessageKey)}</Badge>
@@ -224,7 +224,7 @@ export function LearningRecord({ studentId, canSubmit }: { studentId: string; ca
         {d.lessons.length === 0 ? <Empty /> : (
           <ul className="flex flex-col gap-2">
             {d.lessons.map((l) => (
-              <li key={l.id} className="rounded-md border border-slate-200 p-3 text-sm">
+              <li key={l.id} className="rounded-md border border-line p-3 text-sm">
                 <div className="flex flex-wrap items-baseline justify-between gap-2">
                   <span className="font-semibold">{l.title}</span>
                   <span className="text-xs text-slate-600">{groupName(l.groupId)} · {l.classDate ? fmt.date(l.classDate) : fmt.dateTime(l.publishedAt)}</span>
@@ -296,7 +296,7 @@ function QuizTaker({ id, onDone }: { id: string; onDone: () => void }) {
   return (
     <form onSubmit={submit} className="mt-2 flex flex-col gap-3">
       {paper.data.questions.map((q, n) => (
-        <fieldset key={q.id} className="rounded border border-slate-200 p-2">
+        <fieldset key={q.id} className="rounded-[10px] border border-line p-2">
           <legend className="px-1 text-sm font-semibold">{n + 1}. {q.prompt} <span className="font-normal text-slate-600">({q.points} {t("learn.points").toLowerCase()})</span></legend>
           {q.kind === "short_text"
             ? <Input aria-label={q.prompt} value={(answers[q.id] as string) ?? ""} onChange={(e) => setAnswers((a) => ({ ...a, [q.id]: e.target.value }))} />

@@ -64,14 +64,14 @@ export default function LoginPage() {
       <div className="w-full max-w-sm">
         <div className="mb-4 flex justify-end"><LocaleSwitch /></div>
         {mfaToken ? (
-          <form onSubmit={verify} className="flex flex-col gap-4 rounded-lg border border-slate-200 bg-white p-6 shadow-sm">
+          <form onSubmit={verify} className="flex flex-col gap-4 rounded-lg border border-line bg-white p-6 shadow-sm">
             <h1 className="text-xl font-bold">{t("mfa.title")}</h1>
             <Field label={t("mfa.code")}><Input inputMode="numeric" autoComplete="one-time-code" pattern="\d{6}" required autoFocus value={code} onChange={(e) => setCode(e.target.value)} /></Field>
             {error && <ErrorBox message={error} />}
             <Button type="submit" disabled={busy}>{t("mfa.verify")}</Button>
           </form>
         ) : (
-        <form onSubmit={submit} className="flex flex-col gap-4 rounded-lg border border-slate-200 bg-white p-6 shadow-sm">
+        <form onSubmit={submit} className="flex flex-col gap-4 rounded-lg border border-line bg-white p-6 shadow-sm">
           <h1 className="text-xl font-bold">{t("login.title")}</h1>
           <Field label={t("login.email")}><Input type="email" autoComplete="username" required value={email} onChange={(e) => setEmail(e.target.value)} /></Field>
           <Field label={t("login.password")}><Input type="password" autoComplete="current-password" required value={password} onChange={(e) => setPassword(e.target.value)} /></Field>

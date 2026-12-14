@@ -47,7 +47,7 @@ export function SnapshotView({ s }: { s: CareerSnapshot }) {
           <ul className="list-disc pl-5">{s.credentials.map((c) => <li key={c.serial}>{c.title} · {c.serial} · {f.date(c.issuedOn)} · <a className="text-blue-700 underline" href={c.verifyUrl} target="_blank" rel="noreferrer">{t("car.verify")}</a></li>)}</ul>
         </div>
       )}
-      {s.coverNote && <blockquote className="border-l-4 border-slate-200 pl-3 italic">{s.coverNote}</blockquote>}
+      {s.coverNote && <blockquote className="border-l-4 border-line pl-3 italic">{s.coverNote}</blockquote>}
       <p className="text-slate-600">{t("car.contact")}: {s.contactEmail ?? t("car.contactNone")}</p>
     </div>
   );

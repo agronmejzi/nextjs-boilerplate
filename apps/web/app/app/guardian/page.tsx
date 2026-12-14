@@ -71,7 +71,7 @@ function Timeline({ studentId, name }: { studentId: string; name: string }) {
       {tl.data && tl.data.length === 0 && <Empty />}
       <ol className="flex flex-col gap-2">
         {tl.data?.map((e) => (
-          <li key={e.id} className="rounded-md border border-slate-200 p-3">
+          <li key={e.id} className="rounded-md border border-line p-3">
             <div className="flex flex-wrap items-baseline justify-between gap-2">
               <span className="font-semibold">{t(`tl.${e.type}` as MessageKey)}</span>
               <time dateTime={e.occurredAt} className="text-base font-bold tabular-nums">{fmt.dateTime(e.occurredAt)}</time>

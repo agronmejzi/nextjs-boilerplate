@@ -51,7 +51,7 @@ export default function ApprovalsPage() {
         <Input type="month" aria-label={t("payroll.month")} value={month} onChange={(e) => setMonth(e.target.value)} />
       </div>
       {open.length > 0 && (
-        <div className="mb-3 flex flex-wrap items-center gap-3 rounded border border-slate-200 bg-white p-3 text-sm">
+        <div className="mb-3 flex flex-wrap items-center gap-3 rounded-[10px] border border-line bg-white p-3 text-sm">
           <label className="flex items-center gap-2">
             <input type="checkbox" checked={allSelected} onChange={() => setSelected(allSelected ? new Set() : new Set(open.map((r) => r.teachingSessionId)))} />
             {t("approvals.selectAll")} ({open.length})
@@ -62,7 +62,7 @@ export default function ApprovalsPage() {
       )}
       {error && <ErrorBox message={error} />}
       {bulk && (
-        <div role="status" className="mb-3 rounded border border-green-200 bg-green-50 p-3 text-sm text-green-900">
+        <div role="status" className="mb-3 rounded-[10px] border border-green-200 bg-green-50 p-3 text-sm text-green-900">
           {t("approvals.bulkDone").replace("{approved}", String(bulk.approved)).replace("{skipped}", String(bulk.skipped))}
           {bulk.results.filter((r) => !r.ok).length > 0 && (
             <ul className="mt-1 list-disc pl-5 text-amber-900">

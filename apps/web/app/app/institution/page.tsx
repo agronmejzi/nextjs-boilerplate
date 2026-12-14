@@ -43,7 +43,7 @@ export default function InstitutionPage() {
       <div className="grid gap-2 sm:grid-cols-2 lg:grid-cols-4" role="radiogroup" aria-label={t("tpl.type")}>
         {list.data.map((tp) => (
           <button key={tp.code} type="button" role="radio" aria-checked={code === tp.code} onClick={() => pick(tp.code)}
-            className={`rounded border p-3 text-left text-sm ${code === tp.code ? "border-blue-700 bg-blue-50" : "border-slate-200 bg-white hover:border-slate-400"}`}>
+            className={`rounded-[10px] border p-3 text-left text-sm ${code === tp.code ? "border-blue-700 bg-blue-50" : "border-line bg-white hover:border-slate-400"}`}>
             <div className="font-semibold">{t(`tpl.${tp.code}` as MessageKey)}</div>
             <div className="mt-1 flex flex-wrap gap-1">
               <Badge tone={tp.status === "ready" ? "green" : "slate"}>{t(tp.status === "ready" ? "tpl.ready" : "tpl.preview")}</Badge>

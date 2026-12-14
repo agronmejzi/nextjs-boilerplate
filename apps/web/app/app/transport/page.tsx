@@ -110,7 +110,7 @@ function SetupCards({ data, reload }: { data: Setup; reload: () => void }) {
           <Field label={t("tr.driver")}><Select value={rt.driverId} onChange={(e) => setRt({ ...rt, driverId: e.target.value })}><option value="">{t("tr.none")}</option>{data.drivers.map((d) => <option key={d.id} value={d.id}>{d.name}</option>)}</Select></Field>
           <Field label={t("tr.weekdays")}><Input value={rt.weekdays} onChange={(e) => setRt({ ...rt, weekdays: e.target.value })} /></Field>
           <Field label={t("tr.fare")}><Input value={rt.fare} onChange={(e) => setRt({ ...rt, fare: e.target.value })} /></Field>
-          <div className="sm:col-span-4"><Field label={t("tr.stops")} hint={t("tr.stopsHint")}><textarea className="w-full rounded border border-slate-300 p-2 text-sm" rows={3} required value={rt.stops} onChange={(e) => setRt({ ...rt, stops: e.target.value })} placeholder={"Veternik; 0\nDardania; 10\nKampusi; 25"} /></Field></div>
+          <div className="sm:col-span-4"><Field label={t("tr.stops")} hint={t("tr.stopsHint")}><textarea className="w-full rounded-md border border-line p-2 text-sm" rows={3} required value={rt.stops} onChange={(e) => setRt({ ...rt, stops: e.target.value })} placeholder={"Veternik; 0\nDardania; 10\nKampusi; 25"} /></Field></div>
           <div><Button type="submit">{t("tr.add")}</Button></div>
         </form>
       </Card>

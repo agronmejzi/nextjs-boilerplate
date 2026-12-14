@@ -65,7 +65,7 @@ function ExceptionCard({ row, onChange }: { row: ExceptionRow; onChange: () => v
       {row.state === "missed" && (row.missedReview ? (
         <p className="mt-3 text-sm"><Badge tone="green">{t(`excp.outcome.${row.missedReview.outcome}` as MessageKey)}</Badge> {row.missedReview.note} <span className="text-xs text-slate-600">· {row.missedReview.reviewerName}</span></p>
       ) : (
-        <div className="mt-3 flex flex-wrap items-end gap-2 border-t border-slate-200 pt-3">
+        <div className="mt-3 flex flex-wrap items-end gap-2 border-t border-line pt-3">
           <Select aria-label={t("excp.outcome")} value={outcome} onChange={(e) => setOutcome(e.target.value)}>
             {["not_taught", "excused", "makeup_planned", "taught_unrecorded"].map((o) => <option key={o} value={o}>{t(`excp.outcome.${o}` as MessageKey)}</option>)}
           </Select>

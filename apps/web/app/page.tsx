@@ -23,7 +23,7 @@ export default function Home() {
         <h2 id="features" className="mb-6 text-2xl font-semibold">{t("mk.featuresTitle")}</h2>
         <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
           {FEATURES.map((k) => (
-            <article key={k} className="rounded-lg border border-slate-200 p-4">
+            <article key={k} className="rounded-lg border border-line p-4">
               <h3 className="font-semibold">{t(`mk.f.${k}` as MessageKey)}</h3>
               <p className="mt-1 text-sm text-slate-700">{t(`mk.f.${k}.d` as MessageKey)}</p>
             </article>

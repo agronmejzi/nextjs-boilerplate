@@ -73,7 +73,7 @@ export default function MyPayPage() {
       {corrections.data && corrections.data.length > 0 && (
         <div className="mt-4">
           <Card title={t("pay.myRequests")}>
-            <ul className="divide-y divide-slate-200 text-sm">
+            <ul className="divide-y divide-line text-sm">
               {corrections.data.map((c) => (
                 <li key={c.id} className="py-2">
                   <div className="flex flex-wrap items-center gap-2 font-semibold">{fmt.month(c.month)}{c.classDate ? ` · ${fmt.date(c.classDate)}` : ""}
@@ -92,7 +92,7 @@ export default function MyPayPage() {
 
 function Stat({ label, value, hint }: { label: string; value: React.ReactNode; hint?: string }) {
   return (
-    <div className="rounded border border-slate-200 bg-white p-3">
+    <div className="rounded-[10px] border border-line bg-white p-3">
       <div className="text-xs text-slate-600">{label}</div>
       <div className="text-lg font-semibold">{value}</div>
       {hint && <div className="text-xs text-slate-500">{hint}</div>}
@@ -129,7 +129,7 @@ function MonthDetail({ teacherId, month, onRequested }: { teacherId: string; mon
             </Select>
           </Field>
           <Field label={t("pay.whatIsWrong")}>
-            <textarea className="w-full rounded border border-slate-300 px-2 py-1 text-sm" rows={3} value={message} onChange={(e) => setMessage(e.target.value)} />
+            <textarea className="w-full rounded-md border border-line px-2 py-1 text-sm" rows={3} value={message} onChange={(e) => setMessage(e.target.value)} />
           </Field>
         </div>
         <div className="mt-2"><Button disabled={message.trim().length < 5} onClick={() => void send()}>{t("pay.send")}</Button></div>

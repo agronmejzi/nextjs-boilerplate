@@ -57,7 +57,7 @@ export default function ProfitabilityPage() {
               ["prof.billed", r.totals.billedCents], ["prof.earned", r.totals.earnedCents], ["prof.collected", r.totals.collectedCents],
               ["prof.totalCost", r.totals.totalCostCents], ["prof.profit", r.totals.estimatedProfitCents],
             ] as const).map(([k, v]) => (
-              <div key={k} className="rounded-lg border border-slate-200 bg-white p-3">
+              <div key={k} className="rounded-lg border border-line bg-white p-3">
                 <div className="text-xs text-slate-600">{t(k)}</div>
                 <div className={`text-lg font-semibold ${k === "prof.profit" && v < 0 ? "text-red-800" : ""}`}><Money cents={v} currency={cur} /></div>
                 {k === "prof.profit" && <div className="text-xs text-slate-600">{t("prof.margin")}: {margin(r.totals.marginBasisPoints)}</div>}

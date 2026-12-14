@@ -30,7 +30,7 @@ export function AnnouncementList({ all = false, title }: { all?: boolean; title?
       {list.data && list.data.length === 0 && <Empty />}
       <ul className="flex flex-col gap-2">
         {list.data?.map((a) => (
-          <li key={a.id} className={`rounded-md border p-3 text-sm ${a.kind === "emergency" ? "border-red-300 bg-red-50" : a.important ? "border-amber-300 bg-amber-50" : "border-slate-200"}`}>
+          <li key={a.id} className={`rounded-md border p-3 text-sm ${a.kind === "emergency" ? "border-red-300 bg-red-50" : a.important ? "border-amber-300 bg-amber-50" : "border-line"}`}>
             <div className="flex flex-wrap items-center gap-2">
               <Badge tone={a.kind === "emergency" ? "red" : "blue"}>{t(`ann.kind.${a.kind}` as MessageKey)}</Badge>
               {all && <Badge>{t(`ann.aud.${a.audience}` as MessageKey)}</Badge>}

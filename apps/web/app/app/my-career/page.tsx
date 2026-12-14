@@ -20,13 +20,13 @@ export default function MyCareerPage() {
   return (
     <div className="flex flex-col gap-4">
       <PageTitle sub={t("car.mySub")}>{t("car.myTitle")}</PageTitle>
-      <p role="note" className="rounded border border-blue-200 bg-blue-50 p-3 text-sm text-blue-900">{t("car.studentPrivacy")}</p>
+      <p role="note" className="rounded-[10px] border border-blue-200 bg-blue-50 p-3 text-sm text-blue-900">{t("car.studentPrivacy")}</p>
       <ProfileCard onSaved={vac.reload} />
       <Card title={t("car.vacancies")}>
         {vac.loading && !vac.data && <Loading />}
         {vac.error && <ErrorBox message={vac.error} />}
         {vac.data && !vac.data.length && <Empty>{t("car.noVacancies")}</Empty>}
-        <ul className="flex flex-col divide-y divide-slate-100">{vac.data?.map((v) => <VacancyRow key={v.id} v={v} onApplied={reload} />)}</ul>
+        <ul className="flex flex-col divide-y divide-line-soft">{vac.data?.map((v) => <VacancyRow key={v.id} v={v} onApplied={reload} />)}</ul>
       </Card>
       <Card title={t("car.myApplications")}>
         {apps.data && !apps.data.length && <Empty>{t("car.noApplications")}</Empty>}
@@ -113,7 +113,7 @@ function VacancyRow({ v, onApplied }: { v: StudentVacancy; onApplied: () => void
       <p className="mt-1 text-sm">{v.description}</p>
       {v.match.missing.length > 0 && <p className="text-xs text-slate-600">{t("car.missingSkills")}: {v.match.missing.join(", ")}</p>}
       {open && (
-        <form onSubmit={apply} className="mt-3 flex flex-col gap-3 rounded border border-slate-200 p-3">
+        <form onSubmit={apply} className="mt-3 flex flex-col gap-3 rounded-[10px] border border-line p-3">
           {v.needsGuardian && <p className="rounded bg-amber-50 p-2 text-sm text-amber-900">{t("car.needsGuardian")}</p>}
           <Field label={t("car.coverNote")}><textarea className="rounded-md border border-slate-300 px-3 py-2 text-sm" rows={3} value={note} onChange={(e) => setNote(e.target.value)} maxLength={2000} /></Field>
           <fieldset className="text-sm">

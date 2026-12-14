@@ -103,7 +103,7 @@ export function CaseList({ scope, title, emptyHidden }: { scope: "mine" | "assig
       {list.loading && !list.data && <Loading />}
       {list.error && <ErrorBox message={list.error} onRetry={list.reload} />}
       {list.data && list.data.length === 0 && <Empty>{t("case.none")}</Empty>}
-      <ul className="divide-y divide-slate-200">
+      <ul className="divide-y divide-line">
         {list.data?.map((c) => (
           <li key={c.id} className="py-2">
             <button type="button" className="flex w-full flex-wrap items-center justify-between gap-2 text-left" aria-expanded={open === c.id} onClick={() => setOpen(open === c.id ? null : c.id)}>
@@ -140,7 +140,7 @@ function CaseView({ id, onChange }: { id: string; onChange: () => void }) {
   const closed = ["resolved", "rejected", "withdrawn"].includes(d.status);
   const staff = d.access === "owner" || d.access === "hr";
   return (
-    <div className="mt-2 grid gap-3 rounded border border-slate-200 bg-slate-50 p-3 text-sm">
+    <div className="mt-2 grid gap-3 rounded-[10px] border border-line bg-slate-50 p-3 text-sm">
       <dl className="grid gap-x-4 gap-y-1 sm:grid-cols-[10rem_1fr]">
         <dt className="text-slate-600">{t("case.requester")}</dt><dd>{d.requesterName}</dd>
         <dt className="text-slate-600">{t("case.owner")}</dt><dd>{d.ownerName ?? "—"}</dd>

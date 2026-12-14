@@ -20,7 +20,7 @@ export default function EmployerPage() {
   return (
     <div className="flex flex-col gap-4">
       <PageTitle sub={t("car.employerSub")}>{d.data?.employer.name ?? t("car.employerTitle")}</PageTitle>
-      <p role="note" className="rounded border border-blue-200 bg-blue-50 p-3 text-sm text-blue-900">{t("car.employerPrivacy")}</p>
+      <p role="note" className="rounded-[10px] border border-blue-200 bg-blue-50 p-3 text-sm text-blue-900">{t("car.employerPrivacy")}</p>
       {d.loading && !d.data && <Loading />}
       {d.error && <ErrorBox message={d.error} onRetry={d.reload} />}
       {d.data && (
@@ -28,7 +28,7 @@ export default function EmployerPage() {
           <Card title={t("car.vacancies")} actions={d.data.employer.status === "verified" && <Button onClick={() => setAdding(!adding)}>{t("car.newVacancy")}</Button>}>
             {adding && <VacancyForm onDone={() => { setAdding(false); d.reload(); }} />}
             {!d.data.vacancies.length && <Empty>{t("car.noVacancies")}</Empty>}
-            <ul className="flex flex-col divide-y divide-slate-100">
+            <ul className="flex flex-col divide-y divide-line-soft">
               {d.data.vacancies.map((v) => (
                 <li key={v.id} className="py-3">
                   <div className="flex flex-wrap items-center justify-between gap-2">
@@ -68,7 +68,7 @@ function Applications({ vacancyId, onChanged }: { vacancyId: string; onChanged: 
     <div className="mt-3 flex flex-col gap-3">
       {error && <ErrorBox message={error} />}
       {list.data.map((a) => (
-        <section key={a.id} aria-label={a.snapshot.name} className="rounded border border-slate-200 p-3">
+        <section key={a.id} aria-label={a.snapshot.name} className="rounded-[10px] border border-line p-3">
           <div className="mb-2 flex flex-wrap items-center gap-2"><AppStatus status={a.status} /><Badge tone="slate">{t("car.match")} {a.matchScore}%</Badge></div>
           <SnapshotView s={a.snapshot} />
           {NEXT[a.status] && (
@@ -96,7 +96,7 @@ function VacancyForm({ onDone }: { onDone: () => void }) {
     } catch (e) { setError((e as Error).message); }
   }
   return (
-    <form onSubmit={submit} className="mb-4 grid gap-3 rounded border border-slate-200 p-3 sm:grid-cols-3">
+    <form onSubmit={submit} className="mb-4 grid gap-3 rounded-[10px] border border-line p-3 sm:grid-cols-3">
       <Field label={t("car.kind")}><Select value={f.kind} onChange={(e) => setF({ ...f, kind: e.target.value })}><option value="internship">{t("car.kind.internship")}</option><option value="job">{t("car.kind.job")}</option></Select></Field>
       <Field label={t("car.titleField")}><Input value={f.title} onChange={(e) => setF({ ...f, title: e.target.value })} required minLength={3} /></Field>
       <Field label={t("car.location")}><Input value={f.location} onChange={(e) => setF({ ...f, location: e.target.value })} required /></Field>

@@ -35,7 +35,7 @@ export function ClosureCard({ campuses, onApplied }: { campuses: Campus[]; onApp
           <Select value={f.campusId} onChange={set("campusId")}><option value="">—</option>{campuses.map((c) => <option key={c.id} value={c.id}>{c.name}</option>)}</Select>
         </Field>
         {preview && (
-          <div className="sm:col-span-2 rounded-md border border-slate-200 bg-slate-50 p-3 text-sm">
+          <div className="sm:col-span-2 rounded-md border border-line bg-slate-50 p-3 text-sm">
             <p className="font-medium">{preview.occurrences.length} {t("closure.affected")} · {preview.affectedStudents} {t("closure.students")}</p>
             <ul className="list-disc pl-5">{preview.occurrences.map((o) => <li key={o.id}>{fmt.dateTime(o.startsAt)} · {o.groupName} · {o.roomName}</li>)}</ul>
             <p className="mt-1 text-xs text-slate-600">{t("closure.noAbsence")}</p>

@@ -79,11 +79,11 @@ function Pipeline() {
         {OPEN_STAGES.map((s) => {
           const col = rows.filter((l) => l.stage === s);
           return (
-            <section key={s} aria-label={t(`adm.stage.${s}` as MessageKey)} className="rounded-lg border border-slate-200 bg-slate-50 p-2">
+            <section key={s} aria-label={t(`adm.stage.${s}` as MessageKey)} className="rounded-lg border border-line bg-slate-50 p-2">
               <h3 className="mb-2 flex items-center justify-between text-sm font-semibold">{t(`adm.stage.${s}` as MessageKey)} <Badge tone={STAGE_TONE[s]}>{col.length}</Badge></h3>
               <div className="flex flex-col gap-2">
                 {col.map((l) => (
-                  <button key={l.id} onClick={() => setOpenId(l.id)} className={`rounded-md border bg-white p-2 text-left text-sm shadow-sm hover:border-blue-400 ${openId === l.id ? "border-blue-500" : "border-slate-200"}`}>
+                  <button key={l.id} onClick={() => setOpenId(l.id)} className={`rounded-md border bg-white p-2 text-left text-sm shadow-sm hover:border-blue-400 ${openId === l.id ? "border-blue-500" : "border-line"}`}>
                     <div className="font-medium">{l.firstName} {l.lastName ?? ""}</div>
                     <div className="text-xs text-slate-600">{l.number} · {t(`adm.source.${l.source}` as MessageKey)}{l.campaign ? ` · ${l.campaign}` : ""}</div>
                     {l.programName && <div className="text-xs text-slate-600">{l.programName}</div>}
@@ -269,7 +269,7 @@ function LeadPanel({ id, catalog, staff, onChanged, onClose }: { id: string; cat
           <h3 className="mb-1 text-sm font-semibold">{t("adm.history")}</h3>
           <ol className="flex flex-col gap-2 text-sm" aria-label={t("adm.history")}>
             {l.activities.map((a) => (
-              <li key={a.id} className="rounded-md border border-slate-200 p-2">
+              <li key={a.id} className="rounded-md border border-line p-2">
                 <div className="flex flex-wrap items-center gap-2 text-xs text-slate-600">
                   <span className="font-semibold text-slate-800">{t(`adm.kind.${a.kind}` as MessageKey)}</span>
                   <span>{f.dateTime(a.at)}</span>{a.actorName && <span>· {a.actorName}</span>}
@@ -309,7 +309,7 @@ function Convert({ lead, catalog, onDone }: { lead: LeadDetail; catalog: Catalog
     }
   };
   return (
-    <form className="flex flex-col gap-2 rounded-md border border-slate-200 p-3" aria-label={t("adm.convert")} onSubmit={(e) => { e.preventDefault(); void submit(false); }}>
+    <form className="flex flex-col gap-2 rounded-md border border-line p-3" aria-label={t("adm.convert")} onSubmit={(e) => { e.preventDefault(); void submit(false); }}>
       <h3 className="text-sm font-semibold">{t("adm.convert")}</h3>
       <p className="text-xs text-slate-600">{t("adm.convertHint")}</p>
       <div className="grid grid-cols-2 gap-2">
@@ -354,7 +354,7 @@ function Report() {
       {r.data && <>
         <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-5">
           {([["adm.leads", r.data.totals.leads], ["adm.conv", r.data.totals.converted], ["adm.rate", pct(r.data.totals.conversionRate)], ["adm.cost", <Money key="c" cents={r.data.totals.costCents} />], ["adm.avgDays", r.data.avgDaysToEnroll ?? "—"]] as const).map(([k, v]) => (
-            <div key={k} className="rounded-lg border border-slate-200 bg-white p-3"><div className="text-xs text-slate-600">{t(k)}</div><div className="text-lg font-semibold">{v}</div></div>
+            <div key={k} className="rounded-lg border border-line bg-white p-3"><div className="text-xs text-slate-600">{t(k)}</div><div className="text-lg font-semibold">{v}</div></div>
           ))}
         </div>
         <Card title={t("adm.pipelineNow")}>

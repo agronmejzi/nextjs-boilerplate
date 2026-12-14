@@ -11,7 +11,7 @@ const KIND_TONE = { topup: "green", purchase: "slate", refund: "blue" } as const
 /** Shown on every wallet screen: real money is disabled in code, not by a setting. */
 export function SandboxNotice() {
   const { t } = useSession();
-  return <p role="note" className="rounded border border-amber-200 bg-amber-50 p-3 text-sm text-amber-900">{t("wal.sandboxNote")}</p>;
+  return <p role="note" className="rounded-[10px] border border-amber-200 bg-amber-50 p-3 text-sm text-amber-900">{t("wal.sandboxNote")}</p>;
 }
 
 export function EntryTable({ entries, onRefund }: { entries: WalletEntryView[]; onRefund?: (e: WalletEntryView) => void }) {
