@@ -48,6 +48,7 @@ async function login(email) {
 // 1. Administrator: student, guardian, verification, enrollment.
 await login('admin@scantech.test');
 await page.goto(`${WEB}/app/students`);
+await page.getByText('Student i ri', { exact: true }).click(); // registration panel (UI redesign)
 await page.getByLabel('Emri', { exact: true }).fill('Arta');
 await page.getByLabel('Mbiemri').fill('Krasniqi');
 await page.getByLabel('Data e lindjes').fill('2010-05-14');
@@ -74,6 +75,7 @@ await shot('admin-enrolled-invoice');
 
 // 2. Weekly class with a teacher and a room, previewed before publishing.
 await page.goto(`${WEB}/app/schedule`);
+await page.getByText('Planifiko orë javore', { exact: true }).click(); // scheduling panel (UI redesign)
 await page.getByLabel('Dita e javës').selectOption(String(weekday));
 await page.getByLabel('Fillimi').fill(start);
 await page.getByLabel('Mbarimi').fill(end);

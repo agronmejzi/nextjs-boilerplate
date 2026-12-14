@@ -1,6 +1,6 @@
 "use client";
 
-import type { ButtonHTMLAttributes, InputHTMLAttributes, ReactNode, SelectHTMLAttributes } from "react";
+import { createContext, useContext, type ButtonHTMLAttributes, type InputHTMLAttributes, type ReactNode, type SelectHTMLAttributes } from "react";
 import Link from "next/link";
 import { formatMoney } from "@edu/shared";
 import { useSession } from "@/lib/session";
@@ -41,7 +41,12 @@ export function Select(props: SelectHTMLAttributes<HTMLSelectElement>) {
   return <select {...props} className={`${inputCls} pr-8 ${props.className ?? ""}`} />;
 }
 
+/** Inside a Disclosure a Card drops its own frame and title (the panel already has both), so cards never nest. */
+const InPanel = createContext(false);
+
 export function Card({ title, children, actions, className = "" }: { title?: ReactNode; children: ReactNode; actions?: ReactNode; className?: string }) {
+  const inPanel = useContext(InPanel);
+  if (inPanel) return <div className={`min-w-0 ${className}`}>{actions && <div className="mb-3 flex flex-wrap justify-end gap-2">{actions}</div>}{children}</div>;
   return (
     <section className={`min-w-0 rounded-[15px] border border-line bg-white p-4 shadow-sm sm:p-5 ${className}`}>
       {(title || actions) && (
@@ -181,7 +186,7 @@ export function Disclosure({ title, icon = "plus", children, defaultOpen = false
         <span className="min-w-0 flex-1">{title}</span>
         <Icon name="chevronDown" size={18} className="text-slate-500 transition-transform group-open:rotate-180" />
       </summary>
-      <div className="p-4 sm:p-5">{children}</div>
+      <div className="p-4 sm:p-5"><InPanel.Provider value={true}>{children}</InPanel.Provider></div>
     </details>
   );
 }

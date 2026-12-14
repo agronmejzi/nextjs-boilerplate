@@ -1,6 +1,6 @@
 "use client";
 
-import { useState, type FormEvent } from "react";
+import { useState, type FormEvent, type ReactNode } from "react";
 import type { MessageKey } from "@edu/shared";
 import { api, API_URL } from "@/lib/api";
 import { useApi, useSession } from "@/lib/session";
@@ -156,7 +156,7 @@ interface ImportPreview {
   rows: { line: number; status: "ok" | "error" | "duplicate"; errors: string[]; values: Record<string, string>; duplicateOf?: string[] }[];
 }
 
-export function StudentImport({ onImported }: { onImported: () => void }) {
+export function StudentImport({ onImported, bare = false }: { onImported: () => void; bare?: boolean }) {
   const { t } = useSession();
   const [csv, setCsv] = useState<string | null>(null);
   const [preview, setPreview] = useState<ImportPreview | null>(null);
@@ -195,8 +195,9 @@ export function StudentImport({ onImported }: { onImported: () => void }) {
   };
 
   const tone = { ok: "green", duplicate: "amber", error: "red" } as const;
-  return (
-    <Card title={t("import.title")}>
+  const wrap = (children: ReactNode) => bare ? <div>{children}</div> : <Card title={t("import.title")}>{children}</Card>;
+  return wrap(
+    <>
       <p className="mb-3 text-sm text-slate-600">{t("import.hint")}</p>
       <Field label={t("import.file")}><Input type="file" accept=".csv,text/csv" onChange={(e) => void load(e.target.files?.[0])} /></Field>
       {error && <div className="mt-3"><ErrorBox message={error} /></div>}
@@ -234,7 +235,7 @@ export function StudentImport({ onImported }: { onImported: () => void }) {
           </div>
         </div>
       )}
-    </Card>
+    </>,
   );
 }
 

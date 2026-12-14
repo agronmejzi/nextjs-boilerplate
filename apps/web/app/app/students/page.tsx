@@ -6,7 +6,8 @@ import type { Campus, DuplicateCandidate, MessageKey, StudentSummary } from "@ed
 import { api, ApiRequestError } from "@/lib/api";
 import { useApi, useSession } from "@/lib/session";
 import { StudentImport } from "@/components/records";
-import { Badge, Button, Card, Empty, ErrorBox, Field, Input, Loading, PageTitle, Select, Table, useFormat } from "@/components/ui";
+import { Badge, Button, Card, Disclosure, Empty, ErrorBox, Field, Input, Loading, PageTitle, Select, Table, useFormat } from "@/components/ui";
+import { Icon } from "@/components/icons";
 
 export default function StudentsPage() {
   const { t, can } = useSession();
@@ -15,31 +16,49 @@ export default function StudentsPage() {
   const catalog = useApi<{ campuses: Campus[] }>("/v1/catalog");
   const fmt = useFormat();
   return (
-    <div className="grid gap-4 lg:grid-cols-[1fr_360px]">
-      <div>
-        <PageTitle>{t("students.title")}</PageTitle>
-        <div className="mb-3"><Input aria-label={t("common.search")} placeholder={t("common.search")} value={q} onChange={(e) => setQ(e.target.value)} /></div>
-        <Card>
-          {list.loading && <Loading />}
-          {list.error && <ErrorBox message={list.error} onRetry={list.reload} />}
-          {list.data && list.data.length === 0 && <Empty />}
-          {list.data && list.data.length > 0 && (
-            <Table head={[t("students.number"), t("students.lastName"), t("students.firstName"), t("students.dob"), t("common.status")]}>
-              {list.data.map((s) => (
-                <tr key={s.id}>
-                  <td className="px-2 py-2 font-mono text-xs"><Link className="text-blue-800 hover:underline" href={`/app/students/${s.id}`}>{s.studentNumber}</Link></td>
-                  <td className="px-2 py-2">{s.lastName}</td>
-                  <td className="px-2 py-2">{s.firstName}</td>
-                  <td className="px-2 py-2">{fmt.date(s.dateOfBirth)}</td>
-                  <td className="px-2 py-2"><Badge tone={s.status === "active" ? "green" : "slate"}>{t(`students.status.${s.status}` as MessageKey)}</Badge>{s.guardianMissing && <> <Badge tone="amber">{t("tpl.guardianMissing")}</Badge></>}</td>
-                </tr>
-              ))}
-            </Table>
+    <div className="flex flex-col gap-4">
+      <PageTitle sub={list.data ? `${list.data.length} ${t("students.countLabel")}` : undefined}>{t("students.title")}</PageTitle>
+      {can("students.write") && (
+        <div className="grid items-start gap-4 xl:grid-cols-2">
+          {catalog.data && (
+            <Disclosure title={t("students.new")} icon="plus">
+              <CreateStudent campuses={catalog.data.campuses} onCreated={list.reload} />
+            </Disclosure>
           )}
-        </Card>
-        {can("students.write") && <div className="mt-4"><StudentImport onImported={list.reload} /></div>}
-      </div>
-      {can("students.write") && catalog.data && <CreateStudent campuses={catalog.data.campuses} onCreated={list.reload} />}
+          <Disclosure title={t("import.title")} icon="upload">
+            <StudentImport onImported={list.reload} bare />
+          </Disclosure>
+        </div>
+      )}
+      <Card>
+        <div className="mb-4 flex flex-wrap items-center gap-3">
+          <div className="relative w-full max-w-md">
+            <Icon name="filter" size={16} className="pointer-events-none absolute top-1/2 left-3 -translate-y-1/2 text-slate-500" />
+            <Input aria-label={t("common.search")} placeholder={t("common.search")} value={q} onChange={(e) => setQ(e.target.value)} className="w-full pl-9" type="search" />
+          </div>
+        </div>
+        {list.loading && <Loading />}
+        {list.error && <ErrorBox message={list.error} onRetry={list.reload} />}
+        {list.data && list.data.length === 0 && <Empty />}
+        {list.data && list.data.length > 0 && (
+          <Table head={[t("students.number"), t("students.lastName"), t("students.firstName"), t("students.dob"), t("common.status")]}>
+            {list.data.map((s) => (
+              <tr key={s.id}>
+                <td className="px-2 py-2 font-mono text-xs"><Link className="font-semibold text-blue-800 hover:underline" href={`/app/students/${s.id}`}>{s.studentNumber}</Link></td>
+                <td className="px-2 py-2">
+                  <span className="flex items-center gap-2.5">
+                    <span aria-hidden="true" className="grid size-8 flex-none place-items-center rounded-full bg-blue-50 text-[11px] font-bold text-blue-800">{s.firstName[0]}{s.lastName[0]}</span>
+                    <span className="font-medium text-slate-900">{s.lastName}</span>
+                  </span>
+                </td>
+                <td className="px-2 py-2">{s.firstName}</td>
+                <td className="px-2 py-2 tabular-nums">{fmt.date(s.dateOfBirth)}</td>
+                <td className="px-2 py-2"><span className="flex flex-wrap gap-1"><Badge tone={s.status === "active" ? "green" : "slate"}>{t(`students.status.${s.status}` as MessageKey)}</Badge>{s.guardianMissing && <Badge tone="amber">⚠ {t("tpl.guardianMissing")}</Badge>}</span></td>
+              </tr>
+            ))}
+          </Table>
+        )}
+      </Card>
     </div>
   );
 }
@@ -66,8 +85,7 @@ function CreateStudent({ campuses, onCreated }: { campuses: Campus[]; onCreated:
   }
 
   return (
-    <Card title={t("students.new")}>
-      <form onSubmit={submit} className="flex flex-col gap-3">
+    <form onSubmit={submit} className="grid gap-3 sm:grid-cols-2">
         <Field label={t("students.firstName")}><Input required value={form.firstName} onChange={set("firstName")} /></Field>
         <Field label={t("students.lastName")}><Input required value={form.lastName} onChange={set("lastName")} /></Field>
         <Field label={t("students.dob")}><Input type="date" required value={form.dateOfBirth} onChange={set("dateOfBirth")} /></Field>
@@ -76,6 +94,7 @@ function CreateStudent({ campuses, onCreated }: { campuses: Campus[]; onCreated:
         <Field label={t("students.campus")}>
           <Select value={form.campusId} onChange={set("campusId")}>{campuses.map((c) => <option key={c.id} value={c.id}>{c.name}</option>)}</Select>
         </Field>
+        <div className="flex flex-col gap-3 sm:col-span-2">
         {error && <ErrorBox message={error} />}
         {dups && (
           <div role="alert" className="rounded-md border border-amber-300 bg-amber-50 p-3 text-sm">
@@ -87,8 +106,8 @@ function CreateStudent({ campuses, onCreated }: { campuses: Campus[]; onCreated:
           </div>
         )}
         {created && <p role="status" className="text-sm text-green-800">✓ <Link className="underline" href={`/app/students/${created.id}`}>{created.studentNumber} {created.firstName} {created.lastName}</Link></p>}
-        <Button type="submit">{t("common.save")}</Button>
+        <Button type="submit" className="self-start">{t("common.save")}</Button>
+        </div>
       </form>
-    </Card>
   );
 }

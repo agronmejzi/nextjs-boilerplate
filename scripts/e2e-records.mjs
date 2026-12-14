@@ -45,6 +45,7 @@ await page.getByRole('button', { name: 'Hyr', exact: true }).click();
 await page.waitForURL(/\/app\//);
 
 await page.goto(`${WEB}/app/students`);
+await page.getByText('Importo studentë nga CSV', { exact: true }).click(); // import panel (UI redesign)
 await page.getByLabel('Skedari CSV').setInputFiles(csvPath);
 await page.getByText('1 të vlefshëm · 1 dublikatë të mundshëm · 1 me gabime').waitFor();
 await shot('import-preview');

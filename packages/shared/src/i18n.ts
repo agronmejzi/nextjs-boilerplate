@@ -2766,6 +2766,11 @@ const sq = {
   'mr.prio1': 'Urgjente',
   'mr.prio2': 'Me rëndësi',
   'mr.prio3': 'Për dijeni',
+  'students.countLabel': 'studentë në listë',
+  'schedule.view': 'Pamja e orarit',
+  'schedule.viewWeek': 'Java',
+  'schedule.viewList': 'Lista',
+  'schedule.today': 'Sot',
 };
 
 export type MessageKey = keyof typeof sq;
@@ -5530,6 +5535,11 @@ const en: Record<MessageKey, string> = {
   'mr.prio1': 'Urgent',
   'mr.prio2': 'Important',
   'mr.prio3': 'For information',
+  'students.countLabel': 'students in the list',
+  'schedule.view': 'Timetable view',
+  'schedule.viewWeek': 'Week',
+  'schedule.viewList': 'List',
+  'schedule.today': 'Today',
 };
 
 /** German: prepared, partially translated. Untranslated keys fall back to English. */
@@ -5658,6 +5668,13 @@ const de: Partial<Record<MessageKey, string>> = {
   'mr.prio1': 'Dringend',
   'mr.prio2': 'Wichtig',
   'mr.prio3': 'Zur Information',
+  'students.countLabel': 'Lernende in der Liste',
+  'schedule.view': 'Ansicht',
+  'schedule.viewWeek': 'Woche',
+  'schedule.viewList': 'Liste',
+  'schedule.today': 'Heute',
+  'schedule.title': 'Wochenstundenplan',
+  'schedule.new': 'Wöchentliche Stunden planen',
 };
 
 const DICTS: Record<Locale, Partial<Record<MessageKey, string>>> = { sq, en, de };
