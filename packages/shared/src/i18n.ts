@@ -2771,6 +2771,14 @@ const sq = {
   'schedule.viewWeek': 'Java',
   'schedule.viewList': 'Lista',
   'schedule.today': 'Sot',
+  'finance.allTime': 'Detyrimet e studentëve, të gjitha faturat',
+  'finance.overdueWhere': 'Borxhet e vonuara (pas afatit) shihen te Paneli dhe Raporti i mëngjesit.',
+  'finance.decimalHours': 'orë dhjetore',
+  'finance.settled': 'E paguar',
+  'finance.partial': 'Pjesërisht',
+  'finance.unpaid': 'E papaguar',
+  'finance.due': 'Afati',
+  'login.side': 'Studentët, orari, stafi dhe financat në një vend, me qasje sipas rolit.',
 };
 
 export type MessageKey = keyof typeof sq;
@@ -5540,6 +5548,14 @@ const en: Record<MessageKey, string> = {
   'schedule.viewWeek': 'Week',
   'schedule.viewList': 'List',
   'schedule.today': 'Today',
+  'finance.allTime': 'Receivables across all invoices',
+  'finance.overdueWhere': 'Overdue balances (past due date) are on the Dashboard and Morning report.',
+  'finance.decimalHours': 'decimal hours',
+  'finance.settled': 'Paid in full',
+  'finance.partial': 'Partly paid',
+  'finance.unpaid': 'Unpaid',
+  'finance.due': 'Due',
+  'login.side': 'Students, timetable, staff and finance in one place, with role-based access.',
 };
 
 /** German: prepared, partially translated. Untranslated keys fall back to English. */
@@ -5675,6 +5691,22 @@ const de: Partial<Record<MessageKey, string>> = {
   'schedule.today': 'Heute',
   'schedule.title': 'Wochenstundenplan',
   'schedule.new': 'Wöchentliche Stunden planen',
+  'finance.allTime': 'Forderungen aus allen Rechnungen',
+  'finance.overdueWhere': 'Überfällige Beträge stehen im Dashboard und im Morgenbericht.',
+  'finance.decimalHours': 'Dezimalstunden',
+  'finance.settled': 'Bezahlt',
+  'finance.partial': 'Teilweise bezahlt',
+  'finance.unpaid': 'Offen',
+  'finance.due': 'Fällig',
+  'finance.title': 'Finanzen',
+  'finance.billed': 'In Rechnung gestellt',
+  'finance.paid': 'Bezahlt',
+  'finance.outstanding': 'Offen',
+  'finance.invoices': 'Rechnungen',
+  'login.side': 'Lernende, Stundenplan, Personal und Finanzen an einem Ort, mit rollenbasiertem Zugriff.',
+  'app.tagline': 'Komplette Verwaltung für Schulen und Akademien',
+  'login.email': 'E-Mail',
+  'login.demo': 'Demo-Konten',
 };
 
 const DICTS: Record<Locale, Partial<Record<MessageKey, string>>> = { sq, en, de };

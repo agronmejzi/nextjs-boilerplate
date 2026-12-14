@@ -100,7 +100,7 @@ function Row({ r, reload, checked, onToggle }: { r: ApprovalRow; reload: () => v
   return (
     <tr className="align-top">
       <td className="px-2 py-2">{open && <input type="checkbox" aria-label={`${t("approvals.select")} ${r.teacherName} ${r.localDate}`} checked={checked} onChange={onToggle} />}</td>
-      <td className="px-2 py-2">{fmt.date(r.localDate)}<div className="text-xs text-slate-600 tabular-nums">{r.startedAt && fmt.time(r.startedAt)}–{r.endedAt ? fmt.time(r.endedAt) : "?"}</div></td>
+      <td className="px-2 py-2 whitespace-nowrap">{fmt.date(r.localDate)}<div className="text-xs text-slate-600 tabular-nums">{r.startedAt && fmt.time(r.startedAt)}–{r.endedAt ? fmt.time(r.endedAt) : "?"}</div></td>
       <td className="px-2 py-2">{r.teacherName}</td>
       <td className="px-2 py-2">{r.groupName}</td>
       <td className="px-2 py-2 tabular-nums">{r.plannedMinutes}</td>

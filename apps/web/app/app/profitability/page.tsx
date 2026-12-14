@@ -169,7 +169,7 @@ function CostEntry({ report, costs, onSaved }: { report: Report; costs: Costs | 
         </form>
       </div>
       {costs && (
-        <div className="mt-6 grid gap-6 lg:grid-cols-2">
+        <div className="mt-6 grid gap-6 lg:grid-cols-2 [&>*]:min-w-0">
           <div>
             <h3 className="mb-1 text-sm font-semibold">{t("prof.entries")}</h3>
             <ul className="flex flex-col gap-1 text-sm">
@@ -199,8 +199,8 @@ function RoomRates({ rooms, onSaved }: { rooms: Costs["rooms"]; onSaved: () => v
       {error && <ErrorBox message={error} />}
       <ul className="flex flex-col gap-2 text-sm">
         {rooms.map((r) => (
-          <li key={r.id} className="flex items-center gap-2">
-            <span className="w-48">{r.name} <span className="text-xs text-slate-600">· {r.campusName}</span></span>
+          <li key={r.id} className="flex flex-wrap items-center gap-2">
+            <span className="w-full sm:w-48">{r.name} <span className="text-xs text-slate-600">· {r.campusName}</span></span>
             <Input aria-label={`${t("prof.roomRates")}: ${r.name}`} inputMode="decimal" className="w-24" value={vals[r.id] ?? ""} onChange={(e) => setVals({ ...vals, [r.id]: e.target.value })} />
             <Button variant="secondary" onClick={() => void save(r.id)}>{t("common.save")}</Button>
           </li>

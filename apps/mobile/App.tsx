@@ -34,25 +34,26 @@ export default function App() {
   const logout = async () => { await api('/v1/auth/logout', {}).catch(() => undefined); await session.setToken(null); await session.setOrg(null); setMe(null); setRole(null); };
 
   return (
-    <SafeAreaView style={{ flex: 1, backgroundColor: colors.bg }}>
-      <StatusBar style="dark" />
-      <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', padding: 12, borderBottomWidth: 1, borderColor: colors.border, backgroundColor: '#fff' }}>
-        <Text style={{ fontWeight: '700' }}>{t('app.name')}</Text>
+    <SafeAreaView style={{ flex: 1, backgroundColor: colors.navy }}>
+      <StatusBar style="light" />
+      <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', paddingHorizontal: 14, paddingVertical: 12, backgroundColor: colors.navy }}>
+        <Text style={{ fontWeight: '700', fontSize: 17, color: '#fff' }} numberOfLines={1}>{membership?.orgName ?? t('app.name')}</Text>
         <View style={{ flexDirection: 'row', gap: 6 }}>
           {(['sq', 'en'] as Locale[]).map((l) => (
-            <Pressable key={l} accessibilityRole="button" accessibilityState={{ selected: locale === l }} onPress={() => setLocale(l)} style={{ padding: 6, minWidth: 36, alignItems: 'center', borderRadius: 6, backgroundColor: locale === l ? colors.text : 'transparent' }}>
-              <Text style={{ color: locale === l ? '#fff' : colors.text, fontWeight: '700' }}>{l.toUpperCase()}</Text>
+            <Pressable key={l} accessibilityRole="button" accessibilityState={{ selected: locale === l }} onPress={() => setLocale(l)} style={{ padding: 6, minWidth: 40, minHeight: 36, justifyContent: 'center', alignItems: 'center', borderRadius: 8, backgroundColor: locale === l ? '#fff' : 'transparent' }}>
+              <Text style={{ color: locale === l ? colors.navy : '#bdcbe2', fontWeight: '700' }}>{l.toUpperCase()}</Text>
             </Pressable>
           ))}
-          {me && <Pressable accessibilityRole="button" onPress={() => void logout()} style={{ padding: 6 }}><Text style={{ color: colors.primary }}>{t('nav.logout')}</Text></Pressable>}
+          {me && <Pressable accessibilityRole="button" onPress={() => void logout()} style={{ padding: 6, minHeight: 36, justifyContent: 'center' }}><Text style={{ color: '#fff', fontWeight: '600' }}>{t('nav.logout')}</Text></Pressable>}
         </View>
       </View>
+      <View style={{ flex: 1, backgroundColor: colors.bg }}>
       {!ready ? <StateView loading retryLabel="" offlineLabel="" /> : !me ? (
         <Login t={t} onDone={async (token, m) => { await session.setToken(token); const first = m.memberships[0]?.orgId ?? null; await session.setOrg(first); setOrgId(first); setMe(m); }} />
       ) : (
         <View style={{ flex: 1 }}>
           {/* Explicit school and role switching (requirement 08). */}
-          <ScrollView horizontal style={{ flexGrow: 0, backgroundColor: '#fff' }} contentContainerStyle={{ padding: 8, gap: 8 }}>
+          <ScrollView horizontal style={{ flexGrow: 0, backgroundColor: '#fff', borderBottomWidth: 1, borderColor: colors.border }} contentContainerStyle={{ padding: 8, gap: 8 }}>
             {me.memberships.length > 1 && me.memberships.map((m) => (
               <Chip key={m.orgId} label={m.orgName} active={m.orgId === orgId} onPress={async () => { await session.setOrg(m.orgId); setOrgId(m.orgId); setRole(null); }} />
             ))}
@@ -63,6 +64,7 @@ export default function App() {
           {!role && <Card><Text>{membership?.orgName}: {t('common.empty')} (web)</Text></Card>}
         </View>
       )}
+      </View>
     </SafeAreaView>
   );
 }
@@ -70,8 +72,8 @@ export default function App() {
 function Chip({ label, active, onPress }: { label: string; active: boolean; onPress: () => void }) {
   return (
     <Pressable accessibilityRole="button" accessibilityState={{ selected: active }} onPress={onPress}
-      style={{ paddingHorizontal: 12, paddingVertical: 8, borderRadius: 999, borderWidth: 1, borderColor: active ? colors.primary : colors.border, backgroundColor: active ? '#dbeafe' : '#fff' }}>
-      <Text style={{ fontWeight: '600', color: colors.text }}>{label}</Text>
+      style={{ paddingHorizontal: 12, paddingVertical: 8, borderRadius: 10, minHeight: 40, justifyContent: 'center', borderWidth: 1, borderColor: active ? colors.primary : colors.border, backgroundColor: active ? colors.primary : '#fff' }}>
+      <Text style={{ fontWeight: '600', color: active ? '#fff' : colors.text }}>{label}</Text>
     </Pressable>
   );
 }

@@ -7,6 +7,7 @@ import { api, storage } from "@/lib/api";
 import { useSession } from "@/lib/session";
 import { Button, ErrorBox, Field, Input } from "@/components/ui";
 import { LocaleSwitch } from "@/components/shell";
+import { BrandMark } from "@/components/icons";
 
 const DEMO = [
   ["admin@scantech.test", "role.org_admin"],
@@ -60,26 +61,38 @@ export default function LoginPage() {
   }
 
   return (
-    <div className="flex min-h-screen items-center justify-center p-4">
+    <div className="grid min-h-screen bg-canvas lg:grid-cols-[minmax(360px,42%)_1fr]">
+      <aside className="relative hidden flex-col justify-between overflow-hidden bg-navy p-10 text-white lg:flex">
+        <div className="flex items-center gap-3"><BrandMark size={40} /><span className="text-xl font-bold tracking-tight">{t("app.name")}</span></div>
+        <div>
+          <p className="max-w-sm text-[28px] font-bold leading-tight tracking-[-0.03em]">{t("app.tagline")}</p>
+          <p className="mt-3 max-w-sm text-sm text-sidebar-text">{t("login.side")}</p>
+        </div>
+        <p className="text-xs text-sidebar-label">© {new Date().getFullYear()} {t("app.name")}</p>
+      </aside>
+      <div className="flex items-center justify-center p-4 sm:p-8">
       <div className="w-full max-w-sm">
-        <div className="mb-4 flex justify-end"><LocaleSwitch /></div>
+        <div className="mb-6 flex items-center justify-between gap-3">
+          <span className="flex items-center gap-2 font-bold text-slate-900 lg:invisible"><BrandMark size={30} />{t("app.name")}</span>
+          <LocaleSwitch />
+        </div>
         {mfaToken ? (
-          <form onSubmit={verify} className="flex flex-col gap-4 rounded-lg border border-line bg-white p-6 shadow-sm">
-            <h1 className="text-xl font-bold">{t("mfa.title")}</h1>
+          <form onSubmit={verify} className="flex flex-col gap-4 rounded-[15px] border border-line bg-white p-6 shadow-sm sm:p-7">
+            <h1 className="text-[23px] font-bold tracking-tight">{t("mfa.title")}</h1>
             <Field label={t("mfa.code")}><Input inputMode="numeric" autoComplete="one-time-code" pattern="\d{6}" required autoFocus value={code} onChange={(e) => setCode(e.target.value)} /></Field>
             {error && <ErrorBox message={error} />}
             <Button type="submit" disabled={busy}>{t("mfa.verify")}</Button>
           </form>
         ) : (
-        <form onSubmit={submit} className="flex flex-col gap-4 rounded-lg border border-line bg-white p-6 shadow-sm">
-          <h1 className="text-xl font-bold">{t("login.title")}</h1>
+        <form onSubmit={submit} className="flex flex-col gap-4 rounded-[15px] border border-line bg-white p-6 shadow-sm sm:p-7">
+          <h1 className="text-[23px] font-bold tracking-tight">{t("login.title")}</h1>
           <Field label={t("login.email")}><Input type="email" autoComplete="username" required value={email} onChange={(e) => setEmail(e.target.value)} /></Field>
           <Field label={t("login.password")}><Input type="password" autoComplete="current-password" required value={password} onChange={(e) => setPassword(e.target.value)} /></Field>
           {error && <ErrorBox message={error} />}
-          <Button type="submit" disabled={busy}>{t("login.submit")}</Button>
+          <Button type="submit" disabled={busy} className="w-full">{t("login.submit")}</Button>
         </form>
         )}
-        <div className="mt-4 rounded-lg border border-dashed border-slate-300 p-4 text-sm">
+        <div className="mt-4 rounded-[15px] border border-dashed border-slate-300 bg-white/60 p-4 text-sm">
           <p className="mb-2 text-slate-700">{t("login.demo")}</p>
           <ul className="flex flex-col gap-1">
             {DEMO.map(([e, r]) => (
@@ -91,6 +104,7 @@ export default function LoginPage() {
             ))}
           </ul>
         </div>
+      </div>
       </div>
     </div>
   );

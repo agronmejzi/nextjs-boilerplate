@@ -93,7 +93,7 @@ function ClassCard({ o, t, policy }: { o: Occurrence; t: T; policy: Verification
       <Text style={styles.muted}>{hm(o.startsAt)}–{hm(o.endsAt)} · {o.roomName}</Text>
       {pending && <Pill label={`… ${pending}`} tone="amber" />}
       {verifying && policy && (
-        <View style={{ gap: 6, padding: 8, borderRadius: 8, backgroundColor: '#eff6ff' }}>
+        <View style={{ gap: 6, padding: 8, borderRadius: 8, backgroundColor: colors.primarySoft }}>
           <Text style={{ fontWeight: '600' }}>{t('verify.title')}{policy.mode === 'require' ? ` · ${t('verify.required')}` : ''}</Text>
           {policy.methods.includes('room_qr') && (
             <TextInput accessibilityLabel={t('verify.roomCode')} placeholder={t('verify.roomCode')} autoCapitalize="characters" value={code} onChangeText={setCode} style={styles.input} />
