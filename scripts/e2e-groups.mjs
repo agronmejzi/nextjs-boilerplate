@@ -62,6 +62,8 @@ await admin.getByText('3 grupe u krijuan, 0 studentë u regjistruan').waitFor();
 await admin.getByText('Grupi u krijua.').first().waitFor();
 await shot(admin, 'groups-approved');
 await admin.goto(`${WEB}/app/schedule-generator`);
+// The generator is a five-step page; the groups list is step 02.
+await admin.getByRole('navigation', { name: 'Hapat e gjeneruesit' }).getByRole('button', { name: /Grupet/ }).click();
 await admin.getByText('Python Pranverë A').first().waitFor();
 await browser.close();
 console.log('e2e-groups: all steps passed');
