@@ -16,7 +16,9 @@ export class Database {
   readonly pool: pg.Pool;
 
   constructor(connectionString: string) {
-    this.pool = new pg.Pool({ connectionString, max: 10 });
+    // A hosted database that does not answer should fail fast with a message, not hang start-up.
+    this.pool = new pg.Pool({ connectionString, max: 10, connectionTimeoutMillis: 20_000 });
+    this.pool.on('error', (e) => console.error(`Database connection error: ${e.message}`));
   }
 
   /**
