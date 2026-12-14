@@ -174,7 +174,7 @@ export function Tabs({ tabs, value, onChange, label }: { tabs: { id: string; lab
 }
 
 export function TabPanel({ id, active, children }: { id: string; active: string; children: ReactNode }) {
-  return <div role="tabpanel" id={`panel-${id}`} aria-labelledby={`tab-${id}`} hidden={active !== id} className="flex flex-col gap-4">{children}</div>;
+  return <div role="tabpanel" id={`panel-${id}`} aria-labelledby={`tab-${id}`} hidden={active !== id} className={active === id ? "flex flex-col gap-4" : "hidden"}>{children}</div>;
 }
 
 /** A labelled panel that opens on demand (forms that are secondary to a list). Stays mounted while closed. */

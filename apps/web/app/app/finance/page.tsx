@@ -47,7 +47,7 @@ export default function FinancePage() {
         { id: "teachers", label: t("finance.payables") },
       ]} />
       <TabPanel id="invoices" active={tab}>
-        <Card title={t("finance.invoices")}>
+        <Card>
           {inv.loading && !inv.data && <Loading />}
           {inv.error && <ErrorBox message={inv.error} onRetry={inv.reload} />}
           {inv.data && inv.data.length === 0 && <Empty />}
@@ -55,7 +55,7 @@ export default function FinancePage() {
         </Card>
       </TabPanel>
       <TabPanel id="balances" active={tab}>
-        <Card title={t("finance.receivables")}>
+        <Card>
           {ov.data && (ov.data.students.balances.length === 0 ? <Empty /> : (
             <Table head={["", t("finance.billed"), t("finance.paid"), t("finance.outstanding")]}>
               {ov.data.students.balances.map((b) => (
@@ -72,7 +72,7 @@ export default function FinancePage() {
               <Figure label={t("finance.hours")} note={`${fmt.minutes(ov.data.teachers.approvedMinutes)} · ${t("finance.decimalHours")}`}>{fmt.hours(ov.data.teachers.approvedMinutes)} h</Figure>
               <Figure label={t("common.amount")}><Money cents={ov.data.teachers.approvedAmountCents} currency={ov.data.currency} /></Figure>
             </dl>
-            <Card title={t("finance.payables")}>
+            <Card>
               <Table head={[t("approvals.teacher"), `${t("finance.hours")} (h)`, t("common.amount"), t("finance.pendingSessions")]}>
                 {ov.data.teachers.summaries.map((s) => (
                   <tr key={s.teacherId}><td className="px-2 py-2 font-medium">{s.teacherName}</td><td className="px-2 py-2 tabular-nums" title={fmt.minutes(s.approvedMinutes)}>{fmt.hours(s.approvedMinutes)}</td><td className="px-2 py-2"><Money cents={s.approvedAmountCents} /></td><td className="px-2 py-2">{s.pendingSessions}</td></tr>
