@@ -39,6 +39,7 @@ await page.getByText('U zbatua. Të dhënat ekzistuese nuk ndryshuan.').waitFor(
 await page.getByRole('link', { name: 'Nxënësit', exact: true }).click();
 await page.getByRole('heading', { name: 'Nxënësit' }).waitFor();
 // A new pupil without a guardian is flagged under the "required" rule.
+await page.locator('summary').first().click(); // registration panel (UI redesign); its title follows the template wording
 await page.getByLabel('Emri', { exact: true }).fill('Era');
 await page.getByLabel('Mbiemri', { exact: true }).fill('Demo');
 await page.getByLabel('Data e lindjes').fill('2016-04-12');
