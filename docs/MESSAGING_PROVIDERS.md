@@ -19,7 +19,7 @@ nothing leaves the system. This is the pilot scope. Commercial delivery needs ev
 | Sender identity | Domain with SPF, DKIM, DMARC | Approved display name and phone number | Registered sender ID |
 | Templates | Free text allowed | Every outbound template approved by Meta (names go in Notification templates) | Short texts, cost per segment |
 | Consent | Recorded at enrollment; unsubscribe link | Explicit WhatsApp opt-in per number | Opt-in per number |
-| Callbacks | Delivery/bounce webhook to `/v1/messaging/status` (HMAC) | Status webhook | Delivery receipts |
+| Callbacks | Delivery/bounce webhook (today `/v1/webhooks/sandbox-messaging`, HMAC; a real driver adds its own route) | Status webhook | Delivery receipts |
 
 ## Code needed (small, after the above)
 1. A driver implementing `MessagingProvider` with `simulated = false`, reading credentials from the environment.
