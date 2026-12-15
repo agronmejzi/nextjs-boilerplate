@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useState } from "react";
+import { RELEASE } from "@edu/shared";
 import { API_URL } from "@/lib/api";
 
 /**
@@ -10,7 +11,7 @@ import { API_URL } from "@/lib/api";
 type ApiVersion = { release: string; revision: string; branch: string | null; environment: string; latestMigration: string | null };
 
 const WEB = {
-  release: process.env.NEXT_PUBLIC_WEB_RELEASE ?? "v2.1",
+  release: RELEASE,
   revision: process.env.NEXT_PUBLIC_BUILD_SHA ?? "local",
   branch: process.env.NEXT_PUBLIC_BUILD_BRANCH ?? "",
 };
@@ -23,7 +24,9 @@ export default function VersionPage() {
       .then(async (r) => (r.ok ? setApi(await r.json()) : setError(r.status === 404 ? "API-ja nuk ka /version: është version më i vjetër se V2.1." : `HTTP ${r.status}`)))
       .catch(() => setError("API-ja nuk u arrit. Në planin falas mund të duhet rreth një minutë që të zgjohet; rifreskoni faqen."));
   }, []);
-  const same = api ? api.revision === WEB.revision : null;
+  // same: one commit; release: different commits of the same release (Vercel skips a web build when a push changes
+  // only the API, and the other way round); other: different releases.
+  const verdict = !api ? null : api.revision === WEB.revision ? "same" : api.release === WEB.release ? "release" : "other";
   const short = (s: string) => (/^[0-9a-f]{40}$/.test(s) ? s.slice(0, 7) : s);
   return (
     <main className="mx-auto max-w-2xl p-8">
@@ -40,8 +43,11 @@ export default function VersionPage() {
           <tr><th className="py-2 text-left font-medium">API</th><td colSpan={2} className="break-all">{API_URL}</td></tr>
         </tbody>
       </table>
-      <p role="status" className={`mt-6 rounded p-4 ${error ? "bg-amber-50 text-amber-900" : same === null ? "bg-slate-50 text-slate-700" : same ? "bg-green-50 text-green-900" : "bg-red-50 text-red-900"}`}>
-        {error ?? (same === null ? "Duke pyetur API-në…" : same ? "Web-i dhe API-ja janë në të njëjtin revision." : "Kujdes: web-i dhe API-ja janë në revisione të ndryshme.")}
+      <p role="status" className={`mt-6 rounded p-4 ${error || verdict === "release" ? "bg-amber-50 text-amber-900" : verdict === null ? "bg-slate-50 text-slate-700" : verdict === "same" ? "bg-green-50 text-green-900" : "bg-red-50 text-red-900"}`}>
+        {error ?? (verdict === null ? "Duke pyetur API-në…"
+          : verdict === "same" ? "Web-i dhe API-ja janë në të njëjtin revision."
+          : verdict === "release" ? `I njëjti release (${WEB.release}), por commit-e të ndryshme. Ndodh kur një push ndryshon vetëm njërën anë ose kur njëra anë është ende duke u ndërtuar; rifreskoni pas disa minutash.`
+          : "Kujdes: web-i dhe API-ja janë në release të ndryshme.")}
       </p>
     </main>
   );

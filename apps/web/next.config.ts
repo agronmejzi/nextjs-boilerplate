@@ -46,7 +46,6 @@ const nextConfig: NextConfig = {
     NEXT_PUBLIC_DEMO_MODE: demoMode,
     ...(apiUrl ? { NEXT_PUBLIC_API_URL: apiUrl } : {}),
     // Shown on /version beside the API's own revision, to confirm web and API run the same release (docs/STAGING.md).
-    NEXT_PUBLIC_WEB_RELEASE: "v2.1",
     NEXT_PUBLIC_BUILD_SHA: process.env.VERCEL_GIT_COMMIT_SHA || process.env.GIT_COMMIT || "local",
     NEXT_PUBLIC_BUILD_BRANCH: process.env.VERCEL_GIT_COMMIT_REF || process.env.GIT_BRANCH || "",
   },

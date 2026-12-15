@@ -66,7 +66,7 @@ import { assertNotLocked, clearFailures, recordFailure } from './login-throttle'
 import { signFileLink, storageFromEnv, verifyFileLink, type ObjectStorage } from './storage';
 
 /** Release label of this API build; the web shows it beside its own on /version. */
-export const API_RELEASE = 'v2.1';
+export const API_RELEASE = S.RELEASE;
 
 export interface AppOptions {
   database: Database;

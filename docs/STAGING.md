@@ -24,7 +24,9 @@ change the existing demo (`render.yaml`, branch `phase-1-foundation`, API `edu-p
 
 - API: `GET /version` → `{ release, revision (RENDER_GIT_COMMIT), branch, environment, latestMigration }`.
 - Web: `/version` shows its own build commit (`VERCEL_GIT_COMMIT_SHA`) beside the API's and says whether they match.
-  Both platforms deploy every push to the branch, so after a push wait until both are live, then reload `/version`.
+  Green = same commit. Amber = same release (`packages/shared/src/release.ts`, used by both) but different commits:
+  Vercel skips the web build when a push changes only the API (and Render redeploys on every push), or one side is
+  still building. To get one commit on both sides, end the push with a commit that touches `packages/shared`.
 
 ## Steps (owner)
 
