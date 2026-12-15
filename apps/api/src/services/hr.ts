@@ -269,16 +269,36 @@ async function event(db: Db, orgId: string, requestId: string, action: string, a
   );
 }
 
+/**
+ * Splits a date range at each new year (DEF-15): 28.12.2026–05.01.2027 becomes 28.12–31.12.2026 and 01.01–05.01.2027.
+ * Hourly requests are single-day, so they never split.
+ */
+export function splitByYear(startDate: string, endDate: string): { startDate: string; endDate: string }[] {
+  const parts: { startDate: string; endDate: string }[] = [];
+  let from = startDate;
+  while (from.slice(0, 4) < endDate.slice(0, 4)) {
+    parts.push({ startDate: from, endDate: `${from.slice(0, 4)}-12-31` });
+    from = `${Number(from.slice(0, 4)) + 1}-01-01`;
+  }
+  parts.push({ startDate: from, endDate });
+  return parts;
+}
+
 export async function createLeaveRequest(db: Db, p: Principal, storage: ObjectStorage, input: LeaveRequestInput, now: Date) {
   await ensureLeaveTypes(db, p.orgId);
   const type = await leaveType(db, input.leaveTypeId);
   if (input.startTime && !type.allowHours) throw badRequest('hours_not_allowed', 'This leave type is taken in whole days');
   if (type.requiresDocument && !input.document) throw badRequest('document_required', 'This leave type needs a supporting document');
-  if (input.startDate.slice(0, 4) !== input.endDate.slice(0, 4)) throw badRequest('spans_years', 'Split a request that crosses the new year into two requests');
   const prof = await ensureProfile(db, p.orgId, p.userId);
-  const closed = await nonWorkingDays(db, prof.campus_id, input.startDate, input.endDate);
-  const minutes = leaveMinutes(input, prof.work_schedule, closed);
-  if (minutes <= 0) throw badRequest('no_working_time', 'The request covers no scheduled working time');
+  // DEF-15: a request across the new year is accepted and stored as one part per year (each with its own balance,
+  // approval and cancellation), linked by split_group. Parts without working time (e.g. 31.12 on a weekend) are skipped.
+  const segments = [];
+  for (const seg of splitByYear(input.startDate, input.endDate)) {
+    const closed = await nonWorkingDays(db, prof.campus_id, seg.startDate, seg.endDate);
+    const minutes = leaveMinutes({ ...input, ...seg }, prof.work_schedule, closed);
+    if (minutes > 0) segments.push({ ...seg, minutes });
+  }
+  if (!segments.length) throw badRequest('no_working_time', 'The request covers no scheduled working time');
   const overlap = await maybeOne(
     db,
     `SELECT number FROM leave_requests WHERE user_id = $1 AND status IN ('pending','info_requested','approved')
@@ -288,30 +308,39 @@ export async function createLeaveRequest(db: Db, p: Principal, storage: ObjectSt
   );
   if (overlap) throw conflict('overlapping_request', `This overlaps your request ${overlap.number}`);
   if (type.tracked) {
-    const b = await ledgerBalance(db, p.userId, type.id, Number(input.startDate.slice(0, 4)));
-    if (minutes > b.projectedMinutes) {
-      throw conflict('insufficient_balance', 'Not enough leave left for this request', {
-        requestedDays: minutesToDays(minutes, prof.day_minutes), projectedDays: minutesToDays(b.projectedMinutes, prof.day_minutes),
-      });
+    for (const seg of segments) {
+      const year = Number(seg.startDate.slice(0, 4));
+      const b = await ledgerBalance(db, p.userId, type.id, year);
+      if (seg.minutes > b.projectedMinutes) {
+        throw conflict('insufficient_balance', 'Not enough leave left for this request', {
+          year, requestedDays: minutesToDays(seg.minutes, prof.day_minutes), projectedDays: minutesToDays(b.projectedMinutes, prof.day_minutes),
+        });
+      }
     }
   }
-  const number = `LV-${String(await nextCounter(db, p.orgId, 'leave')).padStart(5, '0')}`;
-  const r = await one<{ id: string }>(
-    db,
-    `INSERT INTO leave_requests (org_id, number, user_id, leave_type_id, start_date, end_date, start_time, end_time, minutes, reason, status, created_at, updated_at)
-     VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, 'pending', $11, $11) RETURNING id`,
-    [p.orgId, number, p.userId, type.id, input.startDate, input.endDate, input.startTime ?? null, input.endTime ?? null, minutes, input.reason ?? null, now],
-  );
-  if (input.document) await storeLeaveDocument(db, p, storage, r.id, input.document, now);
-  await event(db, p.orgId, r.id, 'submitted', p.userId, now);
+  const splitGroup = segments.length > 1 ? randomUUID() : null;
+  const parts: { id: string; number: string; startDate: string; endDate: string; minutes: number; days: number }[] = [];
+  for (const seg of segments) {
+    const number = `LV-${String(await nextCounter(db, p.orgId, 'leave')).padStart(5, '0')}`;
+    const r = await one<{ id: string }>(
+      db,
+      `INSERT INTO leave_requests (org_id, number, user_id, leave_type_id, start_date, end_date, start_time, end_time, minutes, reason, status, created_at, updated_at, split_group)
+       VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, 'pending', $11, $11, $12) RETURNING id`,
+      [p.orgId, number, p.userId, type.id, seg.startDate, seg.endDate, input.startTime ?? null, input.endTime ?? null, seg.minutes, input.reason ?? null, now, splitGroup],
+    );
+    if (input.document) await storeLeaveDocument(db, p, storage, r.id, input.document, now);
+    await event(db, p.orgId, r.id, 'submitted', p.userId, now, splitGroup ? `${dmy(input.startDate)}–${dmy(input.endDate)}` : null);
+    await audit(db, p.orgId, p.userId, 'leave_request.created', 'leave_request', r.id, { number, leaveType: type.code, minutes: seg.minutes, splitGroup });
+    parts.push({ id: r.id, number, startDate: seg.startDate, endDate: seg.endDate, minutes: seg.minutes, days: minutesToDays(seg.minutes, prof.day_minutes) });
+  }
   // The approver hears who and when, never the type or the reason (medical details stay out of messages).
   if (prof.manager_user_id) {
-    await enqueue(db, p.orgId, 'leave_requested', `leave:${r.id}:submitted`, {
+    await enqueue(db, p.orgId, 'leave_requested', `leave:${parts[0]!.id}:submitted`, {
       recipientUserId: prof.manager_user_id, title: `${p.fullName}, ${dmy(input.startDate)}–${dmy(input.endDate)}`,
     });
   }
-  await audit(db, p.orgId, p.userId, 'leave_request.created', 'leave_request', r.id, { number, leaveType: type.code, minutes });
-  return { id: r.id, number, minutes, days: minutesToDays(minutes, prof.day_minutes) };
+  const minutes = parts.reduce((a, x) => a + x.minutes, 0);
+  return { id: parts[0]!.id, number: parts.map((x) => x.number).join(', '), minutes, days: minutesToDays(minutes, prof.day_minutes), parts };
 }
 
 async function loadRequest(db: Db, id: string, lock = false) {

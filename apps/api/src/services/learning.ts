@@ -444,11 +444,16 @@ export async function gradebook(db: Db, p: Principal, id: string) {
             sub.id AS "submissionId", sub.body AS "submissionBody", sub.answers, sub.submitted_at AS "submittedAt", sub.late, sub.attempts,
             sub.auto_points AS "autoPoints", sub.auto_max AS "autoMax", sub.needs_review AS "needsReview",
             gr.id AS "gradeId", gr.score, gr.excused, gr.rubric_scores AS "rubricScores", gr.feedback, gr.status, gr.version,
-            gr.published_at AS "publishedAt", gr.updated_by IS NULL AND gr.id IS NOT NULL AS "autoGraded"
-     FROM enrollments e JOIN students s ON s.id = e.student_id
+            gr.published_at AS "publishedAt", gr.updated_by IS NULL AND gr.id IS NOT NULL AS "autoGraded", ros.enrollment_status AS "enrollmentStatus"
+     -- DEF-16: one row per student. A student may hold several enrollments in the same group (completed, then active
+     -- again); submissions and grades belong to the student and the assessment, so the roster is per student and the
+     -- enrollment history stays untouched.
+     FROM (SELECT e.student_id, CASE WHEN bool_or(e.status = 'active') THEN 'active' ELSE 'completed' END AS enrollment_status
+           FROM enrollments e WHERE e.group_id = $2 AND e.status IN ('active','completed') GROUP BY e.student_id) ros
+     JOIN students s ON s.id = ros.student_id
      LEFT JOIN submissions sub ON sub.assessment_id = $1 AND sub.student_id = s.id
      LEFT JOIN grades gr ON gr.assessment_id = $1 AND gr.student_id = s.id
-     WHERE e.group_id = $2 AND e.status IN ('active','completed') ORDER BY s.last_name, s.first_name`,
+     ORDER BY s.last_name, s.first_name`,
     [id, a.group_id],
   );
   const sf = await filesOf(db, 'submission', roster.filter((r) => r.submissionId).map((r) => r.submissionId));
@@ -632,8 +637,10 @@ export async function submit(db: Db, p: Principal, storage: ObjectStorage, id: s
 export async function studentLearning(db: Db, studentId: string, now: Date) {
   const groups = await many(
     db,
-    `SELECT g.id, g.name, pr.name AS "programName", e.status AS "enrollmentStatus" FROM enrollments e JOIN groups g ON g.id = e.group_id JOIN programs pr ON pr.id = g.program_id
-     WHERE e.student_id = $1 AND e.status IN ('active','completed') ORDER BY g.name`,
+    // DEF-16: one entry per group even with a completed and an active enrollment in it.
+    `SELECT g.id, g.name, pr.name AS "programName", CASE WHEN bool_or(e.status = 'active') THEN 'active' ELSE 'completed' END AS "enrollmentStatus"
+     FROM enrollments e JOIN groups g ON g.id = e.group_id JOIN programs pr ON pr.id = g.program_id
+     WHERE e.student_id = $1 AND e.status IN ('active','completed') GROUP BY g.id, g.name, pr.name ORDER BY g.name`,
     [studentId],
   );
   const groupIds = groups.map((g) => g.id);

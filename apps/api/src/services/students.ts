@@ -20,17 +20,29 @@ import { inviteIfNoPassword } from './invitations';
 const studentCols = `s.id, s.student_number AS "studentNumber", s.first_name AS "firstName", s.last_name AS "lastName",
   to_char(s.date_of_birth, 'YYYY-MM-DD') AS "dateOfBirth", s.status, s.campus_id AS "campusId"`;
 
-export async function listStudents(db: Db, q?: string, today = new Date().toISOString().slice(0, 10)): Promise<StudentSummary[]> {
+/** Hard ceiling of the unpaged list (pickers); beyond it the caller must page. */
+export const UNPAGED_MAX = 5000;
+
+/**
+ * DEF-07: students the caller may see (tenant + campus scope by row-level security), searched across all of them,
+ * in a stable order (last name, first name, unique student number) so each student appears exactly once across pages.
+ */
+export async function listStudents(
+  db: Db, q?: string, today = new Date().toISOString().slice(0, 10), paging?: { page: number; pageSize: number },
+): Promise<{ items: StudentSummary[]; total: number }> {
   const like = q ? `%${q.toLowerCase()}%` : null;
   const missing = await studentsMissingGuardian(db, today);
+  const where = `($1::text IS NULL OR lower(s.first_name || ' ' || s.last_name) LIKE $1 OR lower(s.student_number) LIKE $1)`;
+  const total = (await one<{ n: number }>(db, `SELECT count(*)::int AS n FROM students s WHERE ${where}`, [like])).n;
+  const limit = paging ? paging.pageSize : UNPAGED_MAX;
+  const offset = paging ? (paging.page - 1) * paging.pageSize : 0;
   const rows = await many<StudentSummary>(
     db,
-    `SELECT ${studentCols} FROM students s
-     WHERE ($1::text IS NULL OR lower(s.first_name || ' ' || s.last_name) LIKE $1 OR lower(s.student_number) LIKE $1)
-     ORDER BY s.last_name, s.first_name LIMIT 200`,
-    [like],
+    `SELECT ${studentCols} FROM students s WHERE ${where}
+     ORDER BY lower(s.last_name), lower(s.first_name), s.student_number LIMIT $2 OFFSET $3`,
+    [like, limit, offset],
   );
-  return rows.map((r) => (missing.has(r.id) ? { ...r, guardianMissing: true } : r));
+  return { items: rows.map((r) => (missing.has(r.id) ? { ...r, guardianMissing: true } : r)), total };
 }
 
 /** Requirement 01: duplicate detection on same date of birth plus matching name or contact. */

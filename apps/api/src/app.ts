@@ -342,11 +342,22 @@ export async function buildApp(opts: AppOptions): Promise<FastifyInstance> {
   });
 
   // ------------------------------------------------------------ students & guardians
-  app.get('/v1/students', async (req) => {
+  app.get('/v1/students', async (req, reply) => {
     const p = await auth(req);
     requirePermission(p, 'students.read');
-    const q = (req.query as { q?: string }).q;
-    return tenant(p, (db) => students.listStudents(db, q));
+    const query = req.query as { q?: string; page?: string; pageSize?: string };
+    // DEF-07: with ?page the answer is one page with the exact total; without it, the full list (for pickers) up to a
+    // ceiling, with the total in X-Total-Count and X-Truncated when the ceiling was reached (never silently cut).
+    if (query.page !== undefined) {
+      const page = Math.max(1, Math.trunc(Number(query.page)) || 1);
+      const pageSize = Math.min(200, Math.max(1, Math.trunc(Number(query.pageSize ?? 50)) || 50));
+      const r = await tenant(p, (db) => students.listStudents(db, query.q || undefined, today(), { page, pageSize }));
+      return { items: r.items, total: r.total, page, pageSize, pages: Math.max(1, Math.ceil(r.total / pageSize)) };
+    }
+    const r = await tenant(p, (db) => students.listStudents(db, query.q || undefined, today()));
+    reply.header('x-total-count', String(r.total));
+    if (r.total > r.items.length) reply.header('x-truncated', 'true');
+    return r.items;
   });
 
   app.post('/v1/students', async (req, reply) => {

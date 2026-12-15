@@ -12,12 +12,17 @@ import { Icon } from "@/components/icons";
 export default function StudentsPage() {
   const { t, can } = useSession();
   const [q, setQ] = useState("");
-  const list = useApi<StudentSummary[]>(`/v1/students${q ? `?q=${encodeURIComponent(q)}` : ""}`);
+  const [page, setPage] = useState(1);
+  // DEF-07: one server page at a time with the exact total; the search runs over every student the user may see.
+  const PAGE_SIZE = 50;
+  const paged = useApi<{ items: StudentSummary[]; total: number; page: number; pages: number }>(
+    `/v1/students?page=${page}&pageSize=${PAGE_SIZE}${q ? `&q=${encodeURIComponent(q)}` : ""}`);
+  const list = { ...paged, data: paged.data?.items ?? null };
   const catalog = useApi<{ campuses: Campus[] }>("/v1/catalog");
   const fmt = useFormat();
   return (
     <div className="flex flex-col gap-4">
-      <PageTitle sub={list.data ? `${list.data.length} ${t("students.countLabel")}` : undefined}>{t("students.title")}</PageTitle>
+      <PageTitle sub={paged.data ? `${paged.data.total} ${t("students.totalLabel")}` : undefined}>{t("students.title")}</PageTitle>
       {can("students.write") && (
         <div className="grid items-start gap-4 xl:grid-cols-2">
           {catalog.data && (
@@ -34,7 +39,7 @@ export default function StudentsPage() {
         <div className="mb-4 flex flex-wrap items-center gap-3">
           <div className="relative w-full max-w-md">
             <Icon name="filter" size={16} className="pointer-events-none absolute top-1/2 left-3 -translate-y-1/2 text-slate-500" />
-            <Input aria-label={t("common.search")} placeholder={t("common.search")} value={q} onChange={(e) => setQ(e.target.value)} className="w-full pl-9" type="search" />
+            <Input aria-label={t("common.search")} placeholder={t("common.search")} value={q} onChange={(e) => { setQ(e.target.value); setPage(1); }} className="w-full pl-9" type="search" />
           </div>
         </div>
         {list.loading && <Loading />}
@@ -57,6 +62,18 @@ export default function StudentsPage() {
               </tr>
             ))}
           </Table>
+        )}
+        {paged.data && paged.data.pages > 1 && (
+          <nav aria-label={t("paging.page")} className="mt-4 flex flex-wrap items-center justify-between gap-2 text-sm">
+            <span className="tabular-nums text-slate-600">
+              {(paged.data.page - 1) * PAGE_SIZE + 1}–{Math.min(paged.data.page * PAGE_SIZE, paged.data.total)} {t("paging.of")} {paged.data.total}
+            </span>
+            <span className="flex items-center gap-2">
+              <Button variant="secondary" disabled={page <= 1} onClick={() => setPage(page - 1)}>{t("paging.prev")}</Button>
+              <span className="tabular-nums">{t("paging.page")} {paged.data.page} / {paged.data.pages}</span>
+              <Button variant="secondary" disabled={page >= paged.data.pages} onClick={() => setPage(page + 1)}>{t("paging.next")}</Button>
+            </span>
+          </nav>
         )}
       </Card>
     </div>

@@ -2960,6 +2960,11 @@ const sq = {
   'setup.rooms.count': 'salla',
   'setup.groups.count': 'grupe',
   'setup.enrolled': 'të regjistruar',
+  'paging.prev': 'Mbrapa',
+  'paging.next': 'Para',
+  'paging.of': 'nga',
+  'paging.page': 'Faqja',
+  'students.totalLabel': 'studentë gjithsej',
 };
 
 export type MessageKey = keyof typeof sq;
@@ -5918,6 +5923,11 @@ const en: Record<MessageKey, string> = {
   'setup.rooms.count': 'rooms',
   'setup.groups.count': 'groups',
   'setup.enrolled': 'enrolled',
+  'paging.prev': 'Previous',
+  'paging.next': 'Next',
+  'paging.of': 'of',
+  'paging.page': 'Page',
+  'students.totalLabel': 'students in total',
 };
 
 /** German: prepared, partially translated. Untranslated keys fall back to English. */
@@ -6250,6 +6260,11 @@ const de: Partial<Record<MessageKey, string>> = {
   'setup.rooms.count': 'Räume',
   'setup.groups.count': 'Gruppen',
   'setup.enrolled': 'eingeschrieben',
+  'paging.prev': 'Zurück',
+  'paging.next': 'Weiter',
+  'paging.of': 'von',
+  'paging.page': 'Seite',
+  'students.totalLabel': 'Lernende insgesamt',
 };
 
 const DICTS: Record<Locale, Partial<Record<MessageKey, string>>> = { sq, en, de };
