@@ -120,7 +120,15 @@ export default function ScheduleGeneratorPage() {
       {res.error && <ErrorBox message={res.error} onRetry={res.reload} />}
       {ctx && (
         <>
-          <Stepper step={step} visited={visited} go={go} issues={{ 1: settingsDirty ? 1 : 0, 2: dirtyGroups.length, 3: dirtyTeachers.length, 4: dirtyRooms.length, 5: 0 }} />
+          <Stepper step={step} visited={visited} go={go} issues={{ 1: settingsDirty ? 1 : 0, 2: dirtyGroups.length, 3: dirtyTeachers.length, 4: dirtyRooms.length, 5: 0 }}
+            complete={{
+              // DEF-12: a step is complete only when its data is valid and saved, not merely opened.
+              1: !settingsDirty && !!draftForm.name.trim() && !!draftForm.effectiveFrom && !!draftForm.effectiveTo && draftForm.effectiveFrom <= draftForm.effectiveTo,
+              2: !!chosen?.length && !dirtyGroups.length,
+              3: !dirtyTeachers.length,
+              4: !dirtyRooms.length,
+              5: !!draftRow && draftRow.status === "published",
+            }} />
           <div className="grid items-start gap-4 xl:grid-cols-[minmax(0,1fr)_260px]">
             <div className="min-w-0">
               <h2 ref={headingRef} tabIndex={-1} className="mb-3 text-[19px] font-semibold tracking-tight outline-none">
@@ -170,7 +178,7 @@ interface Ctx {
   focusGroup: string | null; setFocusGroup: (id: string | null) => void;
 }
 
-function Stepper({ step, visited, go, issues }: { step: number; visited: Set<number>; go: (s: number) => void; issues: Record<number, number> }) {
+function Stepper({ step, visited, go, issues, complete }: { step: number; visited: Set<number>; go: (s: number) => void; issues: Record<number, number>; complete: Record<number, boolean> }) {
   const { t } = useSession();
   return (
     <nav aria-label={t("gen.w.steps")} className="rounded-[15px] border border-line bg-white p-2 shadow-sm">
@@ -181,18 +189,19 @@ function Stepper({ step, visited, go, issues }: { step: number; visited: Set<num
       <div className="mx-2 mb-1 h-1.5 rounded-full bg-slate-100 md:hidden" aria-hidden="true"><div className="h-1.5 rounded-full bg-brand" style={{ width: `${step * 20}%` }} /></div>
       <ol className="flex gap-1 overflow-x-auto md:grid md:grid-cols-5">
         {STEPS.map((s) => {
-          const current = s === step, done = visited.has(s) && !current;
+          const current = s === step, seen = visited.has(s) && !current;
+          const done = seen && !!complete[s] && !issues[s], open = seen && !done;
           return (
             <li key={s} className="min-w-0 flex-none md:flex-auto">
               <button type="button" onClick={() => go(s)} aria-current={current ? "step" : undefined}
                 className={`flex min-h-11 w-full items-center gap-2.5 rounded-xl px-2.5 py-2 text-left transition-colors ${current ? "bg-blue-50" : "hover:bg-slate-50"}`}>
-                <span className={`grid size-8 flex-none place-items-center rounded-full text-xs font-bold tabular-nums ${current ? "bg-brand text-white" : done ? "bg-[#e4f8ef] text-[#067a52]" : "bg-slate-100 text-slate-600"}`}>
-                  {done ? "✓" : `0${s}`}
+                <span className={`grid size-8 flex-none place-items-center rounded-full text-xs font-bold tabular-nums ${current ? "bg-brand text-white" : done ? "bg-[#e4f8ef] text-[#067a52]" : open ? "bg-[#fff1dc] text-[#9a5507]" : "bg-slate-100 text-slate-600"}`}>
+                  {done ? "✓" : open ? "!" : `0${s}`}
                 </span>
                 <span className="hidden min-w-0 md:block">
                   <span className={`block truncate text-[13px] ${current ? "font-semibold text-slate-900" : "text-slate-700"}`}>{t(`gen.step.${s}` as MessageKey)}</span>
                   <span className="block text-[11px] text-slate-500">
-                    {current ? t("gen.w.current") : done ? t("gen.w.visited") : t("gen.w.notVisited")}{issues[s] ? ` · ${issues[s]} ${t("gen.w.unsavedShort")}` : ""}
+                    {current ? t("gen.w.current") : done ? t("gen.w.complete") : open ? t("gen.w.incomplete") : t("gen.w.notVisited")}{issues[s] ? ` · ${issues[s]} ${t("gen.w.unsavedShort")}` : ""}
                   </span>
                 </span>
                 <span className="sr-only md:hidden">{t(`gen.step.${s}` as MessageKey)}</span>
@@ -600,6 +609,9 @@ function StepGenerate({ c, unsaved, drafts, openDraft, children }: {
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const inFlight = useRef(false);
+  // DEF-14: one idempotency key per intended draft. A retry of the same request reuses it, so the server
+  // returns the draft it already made instead of a duplicate; any change of the request starts a new key.
+  const idem = useRef<{ sig: string; key: string } | null>(null);
   const s = c.r.settings;
   const missing = [!c.draftForm.name.trim() && t("gen.name"), !c.draftForm.effectiveFrom && t("gen.from"), !c.draftForm.effectiveTo && t("gen.to")].filter(Boolean) as string[];
   const blocked = busy || unsaved > 0 || missing.length > 0 || !c.chosen.length;
@@ -608,8 +620,12 @@ function StepGenerate({ c, unsaved, drafts, openDraft, children }: {
     if (inFlight.current || blocked) return; // one request per intentional click
     inFlight.current = true; setBusy(true); setError(null);
     const startedAt = new Date().toISOString();
+    const body = { ...c.draftForm, groupIds: c.chosen, timeBudgetMs: 3000 };
+    const sig = JSON.stringify(body);
+    if (!idem.current || idem.current.sig !== sig) idem.current = { sig, key: crypto.randomUUID() };
     try {
-      const d = await api<{ id: string }>("/v1/schedule/drafts", { body: { ...c.draftForm, groupIds: c.chosen, timeBudgetMs: 3000 } });
+      const d = await api<{ id: string }>("/v1/schedule/drafts", { body: { ...body, idempotencyKey: idem.current.key } });
+      idem.current = null; // the next click is a new, intended draft
       drafts.reload(); openDraft(d.id);
     } catch (err) {
       setError((err as Error).message);

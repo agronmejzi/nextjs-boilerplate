@@ -2965,6 +2965,20 @@ const sq = {
   'paging.of': 'nga',
   'paging.page': 'Faqja',
   'students.totalLabel': 'studentë gjithsej',
+  'gen.w.complete': 'Plotësuar',
+  'gen.w.incomplete': 'Parë, i paplotë',
+  'gen.w.changedInputs': 'Ndryshuan',
+  'gen.input.settings': 'rregullat',
+  'gen.input.teachers': 'mësuesit',
+  'gen.input.rooms': 'sallat',
+  'gen.input.groups': 'grupet',
+  'gen.input.otherClasses': 'orët ekzistuese',
+  'gen.input.leave': 'pushimet e miratuara',
+  'gen.w.leaveTitle': 'Pushime të miratuara në periudhë (mësuesi nuk caktohet)',
+  'gen.w.reviewed': 'Drafti u rishikua ashtu siç është tani.',
+  'gen.w.reviewNeeded': 'Rishikoni draftin para publikimit.',
+  'gen.w.reviewOutdated': 'Rishikimi është i vjetër: diçka ndryshoi pas tij. Rishikoni përsëri.',
+  'gen.w.markReviewed': 'E rishikova',
 };
 
 export type MessageKey = keyof typeof sq;
@@ -5928,6 +5942,20 @@ const en: Record<MessageKey, string> = {
   'paging.of': 'of',
   'paging.page': 'Page',
   'students.totalLabel': 'students in total',
+  'gen.w.complete': 'Complete',
+  'gen.w.incomplete': 'Visited, incomplete',
+  'gen.w.changedInputs': 'Changed',
+  'gen.input.settings': 'rules',
+  'gen.input.teachers': 'teachers',
+  'gen.input.rooms': 'rooms',
+  'gen.input.groups': 'groups',
+  'gen.input.otherClasses': 'existing classes',
+  'gen.input.leave': 'approved leave',
+  'gen.w.leaveTitle': 'Approved leave in the period (teacher is not scheduled)',
+  'gen.w.reviewed': 'The draft was reviewed as it is now.',
+  'gen.w.reviewNeeded': 'Review the draft before publishing.',
+  'gen.w.reviewOutdated': 'The review is out of date: something changed after it. Review again.',
+  'gen.w.markReviewed': 'Mark as reviewed',
 };
 
 /** German: prepared, partially translated. Untranslated keys fall back to English. */
@@ -6265,6 +6293,20 @@ const de: Partial<Record<MessageKey, string>> = {
   'paging.of': 'von',
   'paging.page': 'Seite',
   'students.totalLabel': 'Lernende insgesamt',
+  'gen.w.complete': 'Vollständig',
+  'gen.w.incomplete': 'Besucht, unvollständig',
+  'gen.w.changedInputs': 'Geändert',
+  'gen.input.settings': 'Regeln',
+  'gen.input.teachers': 'Lehrkräfte',
+  'gen.input.rooms': 'Räume',
+  'gen.input.groups': 'Gruppen',
+  'gen.input.otherClasses': 'bestehende Stunden',
+  'gen.input.leave': 'genehmigte Abwesenheiten',
+  'gen.w.leaveTitle': 'Genehmigte Abwesenheiten im Zeitraum (Lehrkraft wird nicht eingeplant)',
+  'gen.w.reviewed': 'Der Entwurf wurde im aktuellen Stand geprüft.',
+  'gen.w.reviewNeeded': 'Prüfen Sie den Entwurf vor der Veröffentlichung.',
+  'gen.w.reviewOutdated': 'Die Prüfung ist veraltet: Danach hat sich etwas geändert. Bitte erneut prüfen.',
+  'gen.w.markReviewed': 'Als geprüft markieren',
 };
 
 const DICTS: Record<Locale, Partial<Record<MessageKey, string>>> = { sq, en, de };

@@ -18,6 +18,11 @@ export interface Draft {
   id: string; name: string; status: string; effectiveFrom: string; effectiveTo: string; placements: Placement[]; unscheduled: Unscheduled[];
   skipped: { groupId: string; reason: string }[]; stats: { ms: number }; score: { total: number }; violations: Violation[];
   names: { groups: Record<string, { name: string; campus: string }>; teachers: Record<string, string>; rooms: Record<string, string> };
+  /** DEF-13: computed by the server from a stored fingerprint of the inputs. */
+  stale?: boolean; changedInputs?: string[];
+  review?: { reviewedAt: string | null; reviewedBy: string | null; current: boolean };
+  /** DEF-06: approved leave inside the period. */
+  leave?: { teacherId: string; teacher: string; number: string; from: string; to: string; startTime: string | null; endTime: string | null }[];
 }
 
 /** Which wizard step holds the field a solver reason points at (1 settings, 2 groups, 3 teachers, 4 rooms). */
@@ -103,9 +108,18 @@ export function DraftView({ id, r, stale, onChanged, goToStep }: {
         </div>
         <Badge tone={x.status === "published" ? "green" : x.status === "draft" ? "blue" : "slate"}>{t(`gen.status.${x.status}` as MessageKey)}</Badge>
       </div>
-      {stale && x.status === "draft" && (
+      {(stale || x.stale) && x.status === "draft" && (
         <div role="alert" className="flex flex-wrap items-center gap-2 rounded-xl border border-amber-200 bg-[#fff8ec] p-3 text-sm text-[#7a4505]">
-          <Icon name="alert" size={18} /> <span className="min-w-0 flex-1">{t("gen.w.stale")}</span>
+          <Icon name="alert" size={18} /> <span className="min-w-0 flex-1">{t("gen.w.stale")}
+            {x.changedInputs?.length ? <> {t("gen.w.changedInputs")}: {x.changedInputs.map((k) => t(`gen.input.${k}` as MessageKey)).join(", ")}</> : null}</span>
+        </div>
+      )}
+      {x.status === "draft" && !!x.leave?.length && (
+        <div className="rounded-xl border border-line bg-slate-50 p-3 text-sm">
+          <div className="font-semibold">{t("gen.w.leaveTitle")}</div>
+          <ul className="mt-1 flex flex-col gap-0.5">
+            {x.leave.map((l, i) => <li key={i} className="tabular-nums">{l.teacher}: {f.date(l.from)}{l.to !== l.from ? ` – ${f.date(l.to)}` : ""}{l.startTime ? ` · ${l.startTime}–${l.endTime}` : ""} ({l.number})</li>)}
+          </ul>
         </div>
       )}
       {error && <ErrorBox message={error} />}
@@ -214,9 +228,15 @@ export function DraftView({ id, r, stale, onChanged, goToStep }: {
               </div>
             </div>
           ) : (
+            <div className="flex flex-col gap-2">
+              <p role="status" className={`text-sm ${x.review?.current ? "text-green-800" : "text-[#9a5507]"}`}>
+                {x.review?.current ? `✓ ${t("gen.w.reviewed")}` : `● ${x.review?.reviewedAt ? t("gen.w.reviewOutdated") : t("gen.w.reviewNeeded")}`}
+              </p>
             <div className="flex flex-wrap gap-2">
-              <Button disabled={busy || x.violations.length > 0 || !x.placements.length} onClick={() => setConfirm("publish")}>{t("gen.publish")}</Button>
+              {!x.review?.current && <Button variant="secondary" disabled={busy || !x.placements.length} onClick={() => void run(() => api(`/v1/schedule/drafts/${id}/review`, { body: {} }))}>{t("gen.w.markReviewed")}</Button>}
+              <Button disabled={busy || x.violations.length > 0 || !x.placements.length || !x.review?.current} onClick={() => setConfirm("publish")}>{t("gen.publish")}</Button>
               <Button variant="ghost" disabled={busy} onClick={() => setConfirm("discard")}>{t("gen.discard")}</Button>
+            </div>
             </div>
           )}
         </div>

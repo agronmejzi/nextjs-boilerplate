@@ -66,6 +66,10 @@ await page.getByText('17:00–19:00').waitFor();
 await page.getByRole('status').filter({ hasText: 'Asnjë shkelje rregulli' }).waitFor();
 await shot('generator-edited');
 
+// DEF-13: publication needs a review of the draft as it is now.
+await page.getByText('Rishikoni draftin para publikimit.').waitFor();
+await page.getByRole('button', { name: 'E rishikova' }).click();
+await page.getByText('Drafti u rishikua ashtu siç është tani.').waitFor();
 await page.getByRole('button', { name: 'Publiko orarin' }).click(); // opens the confirmation
 await page.getByRole('alertdialog').getByRole('button', { name: 'Publiko orarin' }).click();
 await page.getByText('Publikuar').first().waitFor();
