@@ -9,12 +9,15 @@ import { loadConfig } from '../config';
 import { runMigrations } from '../migrations';
 import { seed } from '../seed';
 import { seedHistory } from '../seed-history';
+import { claimDatabaseForEnvironment } from '../deploy-guard';
 
 const cfg = loadConfig();
 const password = process.env.APP_DB_PASSWORD;
 const admin = new pg.Client({ connectionString: cfg.databaseAdminUrl });
 await admin.connect();
 try {
+  const claim = await claimDatabaseForEnvironment(admin, process.env.APP_ENVIRONMENT);
+  if (claim === 'claimed') console.log(`Empty database claimed for ${process.env.APP_ENVIRONMENT}.`);
   if (password && !process.env.DATABASE_URL) {
     const role = cfg.appDbRole;
     if (!/^[a-z_][a-z0-9_]{0,40}$/.test(role)) throw new Error(`Unexpected role name ${role}`);

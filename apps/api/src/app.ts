@@ -65,6 +65,9 @@ import { demoModeFromEnv } from './config';
 import { assertNotLocked, clearFailures, recordFailure } from './login-throttle';
 import { signFileLink, storageFromEnv, verifyFileLink, type ObjectStorage } from './storage';
 
+/** Release label of this API build; the web shows it beside its own on /version. */
+export const API_RELEASE = 'v2.1';
+
 export interface AppOptions {
   database: Database;
   clock?: Clock;
@@ -206,6 +209,19 @@ export async function buildApp(opts: AppOptions): Promise<FastifyInstance> {
   app.get('/health', async () => {
     await database.pool.query('SELECT 1');
     return { ok: true, time: clock.now().toISOString() };
+  });
+
+  // Which revision this API runs, so a web build can check it talks to the same release (staging, docs/STAGING.md).
+  // Public on purpose: it holds only the commit, branch, environment label and latest migration, never configuration.
+  app.get('/version', async () => {
+    const m = await database.pool.query<{ name: string | null }>('SELECT latest_migration() AS name');
+    return {
+      release: API_RELEASE,
+      revision: process.env.RENDER_GIT_COMMIT || process.env.GIT_COMMIT || 'local',
+      branch: process.env.RENDER_GIT_BRANCH || process.env.GIT_BRANCH || null,
+      environment: process.env.APP_ENVIRONMENT || (demoMode ? 'demo' : 'unspecified'),
+      latestMigration: m.rows[0]?.name ?? null,
+    };
   });
 
   app.post('/v1/auth/login', { config: { rateLimit: { max: 10, timeWindow: '1 minute' } } }, async (req) => {

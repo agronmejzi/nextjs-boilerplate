@@ -1,0 +1,51 @@
+# Render blueprint for the ISOLATED V2.1 STAGING API (docs/STAGING.md). Separate from render.yaml (the existing demo):
+# its own service name, its own branch and its own empty database, so creating it changes nothing that already runs.
+# Free plan only. Synthetic DEMO data only: nothing real is sent, charged or stored.
+# In Render: New -> Blueprint -> this repository, branch claude/project-thread-kajs1n, Blueprint path render.staging.yaml.
+services:
+  - type: web
+    name: edu-platform-api-staging-v21
+    runtime: docker
+    plan: free
+    region: frankfurt
+    branch: claude/project-thread-kajs1n
+    autoDeploy: true
+    dockerfilePath: ./Dockerfile.api
+    dockerContext: .
+    healthCheckPath: /health
+    envVars:
+      # A NEW, EMPTY Neon database used only by staging (never the demo or a pilot database). Entered by the owner.
+      - key: DATABASE_ADMIN_URL
+        sync: false
+      - key: APP_DB_PASSWORD
+        generateValue: true
+      # The V2.1 Vercel preview URL (used in links inside e-mails/notifications, which staging only simulates).
+      - key: WEB_URL
+        sync: false
+      - key: API_PORT
+        value: "10000"
+      # Shown by /version so the web can confirm it talks to staging.
+      - key: APP_ENVIRONMENT
+        value: staging
+      # Synthetic data: the DEMO seed is loaded once into the empty database and demo sign-ins are allowed.
+      - key: DEMO_MODE
+        value: "true"
+      - key: SEED_DEMO
+        value: "true"
+      # Only HTTPS Vercel deployments may call this API from a browser (DEF-18).
+      - key: CORS_ORIGINS
+        value: ".vercel.app"
+      # Render puts exactly one proxy hop in front of the service (DEF-21).
+      - key: TRUST_PROXY
+        value: "1"
+      # Staging keeps files on the container's temporary disk (allowed only because DEMO_MODE is on; lost on restart).
+      - key: STORAGE_DIR
+        value: /tmp/edu-storage
+      - key: SANDBOX_WEBHOOK_SECRET
+        generateValue: true
+      - key: FILE_LINK_SECRET
+        generateValue: true
+      - key: CERTIFICATE_SECRET
+        generateValue: true
+      - key: MFA_ENCRYPTION_KEY
+        generateValue: true
