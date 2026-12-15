@@ -45,3 +45,20 @@ export async function workerTick(database: Database, now: Date, provider?: Messa
   const delivered = await deliverQueued(database, now, provider);
   return { flagged, ...scans, unconfirmed, dailyReports, hrReminders, leadReminders, supportScans, certificateReminders, inventoryDigests, taskReminders, taskReports, qualitySurveys, morningReports, subscriptions, processed, delivered };
 }
+
+/** Advisory lock id for the worker loop: one tick at a time across all API and worker processes. */
+export const WORKER_LOCK_ID = 727_001;
+
+/**
+ * DEF-05: runs one tick only if no other process is running one. Every job is also idempotent on its own
+ * (claims and unique keys), so a crash mid-tick is repaired by the next tick and nothing is sent twice.
+ */
+export async function lockedWorkerTick(database: Database, now: Date, provider?: MessagingProvider) {
+  const client = await database.pool.connect();
+  try {
+    const got = await client.query<{ ok: boolean }>('SELECT pg_try_advisory_lock($1) AS ok', [WORKER_LOCK_ID]);
+    if (!got.rows[0]?.ok) return null;
+    try { return await workerTick(database, now, provider); }
+    finally { await client.query('SELECT pg_advisory_unlock($1)', [WORKER_LOCK_ID]); }
+  } finally { client.release(); }
+}

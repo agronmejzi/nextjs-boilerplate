@@ -16,7 +16,7 @@ async function weeklyClass() {
     start: '17:00', end: '20:00', from: FRIDAY, to: '2027-01-15',
   });
   await ctx.drain();
-  return { admin, occ: occurrences[0] };
+  return { admin, occ: occurrences[0], all: occurrences };
 }
 
 async function markAbsent(occ: { id: string; startsAt: string }) {
@@ -247,5 +247,32 @@ describe('manager alerts and escalation', () => {
     expect((await (await ctx.as('guardian2@scantech.test')).post(`/v1/notifications/${mine.id}/read`)).status).toBe(404);
     ctx.clock.advanceMinutes(61);
     expect((await ctx.tick()).escalated).toBe(0);
+  });
+});
+
+describe('V2.1 pilot checks (sections 09, 12, 17, 18, 46)', () => {
+  it('stops alerts after a guardian link is revoked, delivers a repeated event once, and labels outbound channels simulated', async () => {
+    const { admin, occ, all } = await weeklyClass();
+    expect(all).toHaveLength(2);
+    await markAbsent(occ);
+    const before = await absences();
+    // One absence event, one row per channel: repeating the attendance save does not repeat the alert.
+    expect(before.map((n) => n.channel).sort()).toEqual(['email', 'in_app', 'whatsapp']);
+    const teacher = await ctx.as('teacher@scantech.test');
+    await teacher.post(`/v1/occurrences/${occ.id}/attendance`, { records: [{ studentId: ctx.ids.studentElira, status: 'absent' }] });
+    await ctx.drain();
+    expect(await absences()).toHaveLength(3);
+    // Outbound channels are simulated in the pilot: nothing leaves the system and every row says so.
+    for (const n of before.filter((x) => x.channel !== 'in_app')) expect(n).toMatchObject({ simulated: true });
+    expect(ctx.messaging.name).toBe('sandbox');
+
+    const guardian = await ctx.as('guardian@scantech.test');
+    expect((await guardian.get('/v1/guardian/children')).body.map((c: any) => c.id)).toContain(ctx.ids.studentElira);
+    // Revoke the guardian link: the next absence reaches nobody in that family.
+    expect((await admin.post(`/v1/guardian-links/${ctx.ids.linkEliraGuardian}/revoke`, { reason: 'Court order (test)' })).status).toBe(200);
+    await markAbsent(all[1]);
+    // Still only the three rows of the first absence: the second absence created nothing for the family.
+    expect(await absences()).toHaveLength(3);
+    expect((await guardian.get('/v1/guardian/children')).body.map((c: any) => c.id)).not.toContain(ctx.ids.studentElira);
   });
 });

@@ -12,8 +12,10 @@
     "test": "vitest run",
     "typecheck": "tsc --noEmit",
     "db:deploy": "tsx --env-file-if-exists=../../.env src/scripts/deploy.ts",
-    "build": "esbuild src/server.ts src/scripts/deploy.ts --bundle --platform=node --format=esm --target=node22 --outdir=dist --entry-names=[name] --external:pg-native --banner:js=\"import { createRequire as __cr } from 'node:module'; const require = __cr(import.meta.url);\"",
+    "build": "esbuild src/server.ts src/worker-main.ts src/scripts/deploy.ts --bundle --platform=node --format=esm --target=node22 --outdir=dist --entry-names=[name] --external:pg-native --banner:js=\"import { createRequire as __cr } from 'node:module'; const require = __cr(import.meta.url);\"",
     "start:prod": "node dist/server.js",
+    "worker": "tsx --env-file-if-exists=../../.env src/worker-main.ts",
+    "worker:prod": "node dist/worker-main.js",
     "db:deploy:prod": "node dist/deploy.js"
   },
   "dependencies": {

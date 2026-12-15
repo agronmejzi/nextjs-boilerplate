@@ -63,7 +63,7 @@ import { audit } from './services/audit';
 import { type MessagingProvider } from './messaging';
 import { demoModeFromEnv } from './config';
 import { assertNotLocked, clearFailures, recordFailure } from './login-throttle';
-import { LocalStorage, signFileLink, verifyFileLink, type ObjectStorage } from './storage';
+import { signFileLink, storageFromEnv, verifyFileLink, type ObjectStorage } from './storage';
 
 export interface AppOptions {
   database: Database;
@@ -199,7 +199,7 @@ export async function buildApp(opts: AppOptions): Promise<FastifyInstance> {
   const tenant = <T>(p: Principal, fn: (db: import('./db').Db) => Promise<T>) => database.withTenant(tenantOf(p), fn);
   const today = () => localDate(clock.now());
   const messaging = opts.messaging ?? notifications.defaultProvider;
-  const storage = opts.storage ?? new LocalStorage(process.env.STORAGE_DIR ?? '.local-storage');
+  const storage = opts.storage ?? storageFromEnv().storage;
   const fileLinkSecret = opts.fileLinkSecret ?? process.env.FILE_LINK_SECRET ?? `dev-file-links:${opts.sandboxWebhookSecret}`;
 
   // ------------------------------------------------------------ health & auth
