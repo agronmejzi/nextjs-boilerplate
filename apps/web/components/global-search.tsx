@@ -48,8 +48,9 @@ export function GlobalSearch({ pages }: { pages: SearchPage[] }) {
     if (!open || !canStudents || needle.length < 2) { setStudents(null); setState("idle"); return; }
     setState("loading");
     const h = setTimeout(() => {
-      api<{ items: StudentSummary[] }>(`/v1/students?page=1&pageSize=6&q=${encodeURIComponent(needle)}`)
-        .then((r) => { setStudents({ q: needle, rows: r.items }); setState("idle"); })
+      api<{ items: StudentSummary[] } | StudentSummary[]>(`/v1/students?page=1&pageSize=6&q=${encodeURIComponent(needle)}`)
+        // An API older than V2.1 returns a plain array.
+        .then((r) => { setStudents({ q: needle, rows: Array.isArray(r) ? r.slice(0, 6) : r.items }); setState("idle"); })
         .catch(() => setState("error"));
     }, 250);
     return () => clearTimeout(h);

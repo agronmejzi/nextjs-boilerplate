@@ -87,6 +87,8 @@ export function DraftView({ id, r, stale, onChanged, goToStep }: {
   const groupsInDraft = [...new Set(x.placements.map((p) => p.groupId))];
   const totalSessions = x.placements.length + x.unscheduled.length;
   const partial = x.unscheduled.length > 0 || x.skipped.length > 0;
+  // An API older than V2.1 has no review step: keep its previous behaviour (publish after the confirmation).
+  const reviewOk = x.review === undefined || x.review.current;
 
   const block = (p: Placement, i: number) => (
     <div className={`rounded-lg border-l-[3px] bg-white p-2 text-xs shadow-sm ${bad.has(i) ? "ring-2 ring-red-500" : ""}`} style={{ borderLeftColor: groupColor(p.groupId) }}>
@@ -229,12 +231,12 @@ export function DraftView({ id, r, stale, onChanged, goToStep }: {
             </div>
           ) : (
             <div className="flex flex-col gap-2">
-              <p role="status" className={`text-sm ${x.review?.current ? "text-green-800" : "text-[#9a5507]"}`}>
-                {x.review?.current ? `✓ ${t("gen.w.reviewed")}` : `● ${x.review?.reviewedAt ? t("gen.w.reviewOutdated") : t("gen.w.reviewNeeded")}`}
-              </p>
+              {x.review && <p role="status" className={`text-sm ${x.review.current ? "text-green-800" : "text-[#9a5507]"}`}>
+                {x.review.current ? `✓ ${t("gen.w.reviewed")}` : `● ${x.review.reviewedAt ? t("gen.w.reviewOutdated") : t("gen.w.reviewNeeded")}`}
+              </p>}
             <div className="flex flex-wrap gap-2">
-              {!x.review?.current && <Button variant="secondary" disabled={busy || !x.placements.length} onClick={() => void run(() => api(`/v1/schedule/drafts/${id}/review`, { body: {} }))}>{t("gen.w.markReviewed")}</Button>}
-              <Button disabled={busy || x.violations.length > 0 || !x.placements.length || !x.review?.current} onClick={() => setConfirm("publish")}>{t("gen.publish")}</Button>
+              {x.review && !x.review.current && <Button variant="secondary" disabled={busy || !x.placements.length} onClick={() => void run(() => api(`/v1/schedule/drafts/${id}/review`, { body: {} }))}>{t("gen.w.markReviewed")}</Button>}
+              <Button disabled={busy || x.violations.length > 0 || !x.placements.length || !reviewOk} onClick={() => setConfirm("publish")}>{t("gen.publish")}</Button>
               <Button variant="ghost" disabled={busy} onClick={() => setConfirm("discard")}>{t("gen.discard")}</Button>
             </div>
             </div>

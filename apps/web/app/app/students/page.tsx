@@ -17,12 +17,14 @@ export default function StudentsPage() {
   const PAGE_SIZE = 50;
   const paged = useApi<{ items: StudentSummary[]; total: number; page: number; pages: number }>(
     `/v1/students?page=${page}&pageSize=${PAGE_SIZE}${q ? `&q=${encodeURIComponent(q)}` : ""}`);
-  const list = { ...paged, data: paged.data?.items ?? null };
+  // An API older than V2.1 ignores ?page and returns a plain array: show it as one page instead of an empty list.
+  const pagedData = Array.isArray(paged.data) ? { items: paged.data as StudentSummary[], total: (paged.data as StudentSummary[]).length, page: 1, pages: 1 } : paged.data;
+  const list = { ...paged, data: pagedData?.items ?? null };
   const catalog = useApi<{ campuses: Campus[] }>("/v1/catalog");
   const fmt = useFormat();
   return (
     <div className="flex flex-col gap-4">
-      <PageTitle sub={paged.data ? `${paged.data.total} ${t("students.totalLabel")}` : undefined}>{t("students.title")}</PageTitle>
+      <PageTitle sub={pagedData ? `${pagedData.total} ${t("students.totalLabel")}` : undefined}>{t("students.title")}</PageTitle>
       {can("students.write") && (
         <div className="grid items-start gap-4 xl:grid-cols-2">
           {/* Always rendered so the panels keep their order while the campus list loads. */}
@@ -62,15 +64,15 @@ export default function StudentsPage() {
             ))}
           </Table>
         )}
-        {paged.data && paged.data.pages > 1 && (
+        {pagedData && pagedData.pages > 1 && (
           <nav aria-label={t("paging.page")} className="mt-4 flex flex-wrap items-center justify-between gap-2 text-sm">
             <span className="tabular-nums text-slate-600">
-              {(paged.data.page - 1) * PAGE_SIZE + 1}–{Math.min(paged.data.page * PAGE_SIZE, paged.data.total)} {t("paging.of")} {paged.data.total}
+              {(pagedData.page - 1) * PAGE_SIZE + 1}–{Math.min(pagedData.page * PAGE_SIZE, pagedData.total)} {t("paging.of")} {pagedData.total}
             </span>
             <span className="flex items-center gap-2">
               <Button variant="secondary" disabled={page <= 1} onClick={() => setPage(page - 1)}>{t("paging.prev")}</Button>
-              <span className="tabular-nums">{t("paging.page")} {paged.data.page} / {paged.data.pages}</span>
-              <Button variant="secondary" disabled={page >= paged.data.pages} onClick={() => setPage(page + 1)}>{t("paging.next")}</Button>
+              <span className="tabular-nums">{t("paging.page")} {pagedData.page} / {pagedData.pages}</span>
+              <Button variant="secondary" disabled={page >= pagedData.pages} onClick={() => setPage(page + 1)}>{t("paging.next")}</Button>
             </span>
           </nav>
         )}
