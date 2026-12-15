@@ -19,6 +19,9 @@ services:
         sync: false
       - key: APP_DB_PASSWORD
         generateValue: true
+      # Its own application role, so even a database in the same Neon project never touches the demo's edu_app role.
+      - key: APP_DB_ROLE
+        value: edu_app_staging
       # The V2.1 Vercel preview URL (used in links inside e-mails/notifications, which staging only simulates).
       - key: WEB_URL
         sync: false
