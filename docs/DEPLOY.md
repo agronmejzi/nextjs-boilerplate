@@ -1,7 +1,8 @@
 # Hosted demo (preview)
 
 Synthetic DEMO data only. Messages are simulated, card payments are sandbox, the wallet stays sandbox. This setup is a
-demo, not production: free tiers sleep, and uploaded files live on the container's temporary disk.
+demo, not production: free tiers sleep, and uploaded files live on the container's temporary disk. A pilot with real
+data follows docs/PILOT_SETUP.md (separate service and database, private S3 storage, separate worker, no demo switches).
 
 | Part | Where | Notes |
 |---|---|---|

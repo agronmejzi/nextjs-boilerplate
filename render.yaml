@@ -30,6 +30,8 @@ services:
       # Render puts one proxy hop in front of the service: trust exactly one hop, never "true" (DEF-21).
       - key: TRUST_PROXY
         value: "1"
+      # Demo only: files on /tmp are lost on restart (allowed because DEMO_MODE is on). A pilot sets STORAGE_DRIVER=s3
+      # and runs dist/worker-main.js as an always-on background worker with WORKER_MODE=separate here (DEF-05).
       - key: STORAGE_DIR
         value: /tmp/edu-storage
       - key: SANDBOX_WEBHOOK_SECRET
