@@ -16,7 +16,7 @@ export async function claimDatabaseForEnvironment(admin: pg.Client, environment:
             EXISTS (SELECT 1 FROM pg_tables WHERE schemaname = 'public') AS used
        FROM pg_database d WHERE d.datname = current_database()`,
   );
-  const { comment, used } = r.rows[0];
+  const { comment, used } = r.rows[0] ?? { comment: null, used: true };
   if (comment === marker) return 'matches';
   if (used || (comment && comment.startsWith('edu-environment:'))) {
     throw new Error(`This database is not the ${environment} database (it already holds tables or belongs to another environment). ` +
