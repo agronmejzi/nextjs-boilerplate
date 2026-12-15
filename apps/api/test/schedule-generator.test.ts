@@ -49,6 +49,9 @@ describe('schedule generator', () => {
     expect(ok.violations.filter((v: any) => v.kind !== 'group_same_day')).toEqual([]);
     if (ok.violations.length) await admin.put(`/v1/schedule/drafts/${draft.id}/placements/1`, { weekday: 5, start: '18:00', teacherId: ids.teacherArben, roomId: ids.roomA1 });
 
+    // DEF-13: publication needs a review of the draft as it is now.
+    expect((await admin.post(`/v1/schedule/drafts/${draft.id}/publish`)).body.error.code).toBe('review_required');
+    expect((await admin.post(`/v1/schedule/drafts/${draft.id}/review`)).body.review.current).toBe(true);
     const pub = await admin.post(`/v1/schedule/drafts/${draft.id}/publish`);
     expect(pub.status).toBe(200);
     expect(pub.body.status).toBe('published');

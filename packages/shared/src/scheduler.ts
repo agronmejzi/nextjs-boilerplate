@@ -25,7 +25,11 @@ export interface SchedGroup {
   teacherId: string | null;
   preferredWindows: Window[];
 }
-export interface Busy { teacherId?: string; roomId?: string; groupId?: string; campusId?: string; weekday: number; start: string; end: string }
+/**
+ * A fixed block. kind 'leave' (DEF-06) is approved teacher leave: a hard block for that teacher, but not teaching time
+ * (it does not count toward the weekly maximum and needs no travel buffer).
+ */
+export interface Busy { teacherId?: string; roomId?: string; groupId?: string; campusId?: string; weekday: number; start: string; end: string; kind?: 'class' | 'leave' }
 export interface SchedOptions {
   days: number[]; dayStart: string; dayEnd: string; stepMinutes: number;
   /** Minutes a teacher needs between classes on different campuses on the same day. */
@@ -74,12 +78,16 @@ export function solveTimetable(inst: SchedInstance): SolveResult {
 
   // Fixed busy blocks per teacher / room / group and day.
   const fixedT = T.map(() => new Map<number, [number, number, string | null][]>());
+  const leaveT = T.map(() => new Map<number, [number, number][]>());
   const fixedR = R.map(() => new Map<number, [number, number][]>());
   const fixedG = G.map(() => new Map<number, [number, number][]>());
   const push = <V>(m: Map<number, V[]>, d: number, v: V) => { const a = m.get(d) ?? []; a.push(v); m.set(d, a); };
   for (const b of inst.busy) {
     const s = toMin(b.start), e = toMin(b.end);
-    if (b.teacherId && tIndex.has(b.teacherId)) push(fixedT[tIndex.get(b.teacherId)!]!, b.weekday, [s, e, b.campusId ?? null]);
+    if (b.teacherId && tIndex.has(b.teacherId)) {
+      if (b.kind === 'leave') push(leaveT[tIndex.get(b.teacherId)!]!, b.weekday, [s, e]);
+      else push(fixedT[tIndex.get(b.teacherId)!]!, b.weekday, [s, e, b.campusId ?? null]);
+    }
     if (b.roomId && rIndex.has(b.roomId)) push(fixedR[rIndex.get(b.roomId)!]!, b.weekday, [s, e]);
     if (b.groupId && gIndex.has(b.groupId)) push(fixedG[gIndex.get(b.groupId)!]!, b.weekday, [s, e]);
   }
@@ -98,6 +106,7 @@ export function solveTimetable(inst: SchedInstance): SolveResult {
     const bigRooms = campusRooms.filter(({ r }) => r.capacity >= g.size);
     const rooms = bigRooms.filter(({ r }) => g.requiredEquipment.every((q) => r.equipment.includes(q)));
     const values: Value[] = [];
+    let leaveRejected = 0;
     for (const day of o.days) {
       for (let s = dayStart; s + g.sessionMinutes <= dayEnd; s += o.stepMinutes) {
         const e = s + g.sessionMinutes;
@@ -106,6 +115,7 @@ export function solveTimetable(inst: SchedInstance): SolveResult {
           if (!teacherAvailable(t, day, s, e)) continue;
           if ((fixedT[ti]!.get(day) ?? []).some(([a, b, c]) => overlaps(s, e, a, b) || (c && c !== g.campusId && overlaps(s - o.travelMinutes, e + o.travelMinutes, a, b)))) continue;
           if (t.maxWeeklyMinutes != null && fixedMinutes[ti]! + g.sessionMinutes > t.maxWeeklyMinutes) continue;
+          if ((leaveT[ti]!.get(day) ?? []).some(([a, b]) => overlaps(s, e, a, b))) { leaveRejected++; continue; }
           for (const { ri } of rooms) {
             if ((fixedR[ri]!.get(day) ?? []).some(([a, b]) => overlaps(s, e, a, b))) continue;
             values.push({ day, s, e, t: ti, r: ri });
@@ -127,6 +137,7 @@ export function solveTimetable(inst: SchedInstance): SolveResult {
         }));
         if (!anyAvail) reasons.push('teacher_not_available');
         else if (qualified.every(({ t, ti }) => t.maxWeeklyMinutes != null && fixedMinutes[ti]! + g.sessionMinutes > t.maxWeeklyMinutes)) reasons.push('teacher_max_hours');
+        else if (leaveRejected > 0) reasons.push('teacher_on_leave');
         else reasons.push('blocked_by_existing_classes');
       }
       if (g.sessionMinutes > dayEnd - dayStart) reasons.push('session_longer_than_day');
@@ -323,7 +334,7 @@ export function validateTimetable(inst: SchedInstance, placements: Placement[]):
   const R = new Map(inst.rooms.map((r) => [r.id, r]));
   const ov = (a: string, b: string, c: string, d: string) => a < d && c < b;
   const minutes = new Map<string, number>();
-  for (const b of inst.busy) if (b.teacherId) minutes.set(b.teacherId, (minutes.get(b.teacherId) ?? 0) + toMin(b.end) - toMin(b.start));
+  for (const b of inst.busy) if (b.teacherId && b.kind !== 'leave') minutes.set(b.teacherId, (minutes.get(b.teacherId) ?? 0) + toMin(b.end) - toMin(b.start));
   placements.forEach((p, i) => {
     const g = G.get(p.groupId), t = T.get(p.teacherId), r = R.get(p.roomId);
     if (!g || !t || !r) { out.push({ kind: 'unknown_reference', message: 'Unknown group, teacher or room', placements: [i] }); return; }
@@ -337,6 +348,10 @@ export function validateTimetable(inst: SchedInstance, placements: Placement[]):
     if (t.availability.length && !t.availability.some((w) => w.weekday === p.weekday && w.from <= p.start && w.to >= p.end)) out.push({ kind: 'availability', message: `${g.name}: ${t.name} is not available then`, placements: [i] });
     for (const b of inst.busy) {
       if (b.weekday !== p.weekday || !ov(p.start, p.end, b.start, b.end)) continue;
+      if (b.kind === 'leave') {
+        if (b.teacherId === t.id) out.push({ kind: 'teacher_on_leave', message: `${g.name}: ${t.name} has approved leave then`, placements: [i] });
+        continue;
+      }
       if (b.teacherId === t.id || b.roomId === r.id || b.groupId === g.id) out.push({ kind: 'existing_class', message: `${g.name}: clashes with an existing class`, placements: [i] });
     }
     minutes.set(t.id, (minutes.get(t.id) ?? 0) + toMin(p.end) - toMin(p.start));
@@ -424,5 +439,7 @@ export const GenerateScheduleInput = z.object({
   effectiveFrom: z.string().regex(/^\d{4}-\d{2}-\d{2}$/),
   effectiveTo: z.string().regex(/^\d{4}-\d{2}-\d{2}$/),
   timeBudgetMs: z.number().int().min(500).max(30000).default(5000),
+  /** DEF-14: the same key (a retry or a double click) returns the draft already created instead of a second one. */
+  idempotencyKey: z.string().min(8).max(100).optional(),
 }).refine((v) => v.effectiveFrom <= v.effectiveTo, { message: 'End after start', path: ['effectiveTo'] });
 export const EditPlacementInput = z.object({ weekday: z.number().int().min(1).max(7), start: hhmm, teacherId: z.string().uuid(), roomId: z.string().uuid() });

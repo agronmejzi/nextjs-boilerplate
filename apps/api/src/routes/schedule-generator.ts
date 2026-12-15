@@ -54,7 +54,8 @@ export function registerScheduleGeneratorRoutes(app: FastifyInstance, deps: Deps
   app.post('/v1/schedule/drafts', async (req, reply) => {
     const p = await planner(req);
     const input = S.GenerateScheduleInput.parse(req.body);
-    return reply.status(201).send(await tenant(p, (db) => gen.generate(db, p, input, clock.now())));
+    const draft = await tenant(p, (db) => gen.generate(db, p, input, clock.now()));
+    return reply.status(draft.replayed ? 200 : 201).send(draft);
   });
   app.get('/v1/schedule/drafts/:id', async (req) => {
     const p = await planner(req);
@@ -65,6 +66,10 @@ export function registerScheduleGeneratorRoutes(app: FastifyInstance, deps: Deps
     const index = z.coerce.number().int().min(0).max(5000).parse((req.params as { index: string }).index);
     const input = S.EditPlacementInput.parse(req.body);
     return tenant(p, (db) => gen.editPlacement(db, p, idParam(req), index, input));
+  });
+  app.post('/v1/schedule/drafts/:id/review', async (req) => {
+    const p = await planner(req);
+    return tenant(p, (db) => gen.reviewDraft(db, p, idParam(req), clock.now()));
   });
   app.post('/v1/schedule/drafts/:id/publish', async (req) => {
     const p = await planner(req);

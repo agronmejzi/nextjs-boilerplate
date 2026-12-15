@@ -3,6 +3,7 @@ import {
   solveTimetable, scoreTimetable, validateTimetable, toHHMM, toMin,
   type Busy, type Placement, type SchedInstance,
 } from '@edu/shared';
+import { createHash } from 'node:crypto';
 import type { z } from 'zod';
 import type * as S from '@edu/shared';
 import { many, maybeOne, one, type Db } from '../db';
@@ -74,7 +75,7 @@ export async function setGroup(db: Db, p: Principal, id: string, input: z.infer<
  * Builds the solver input. Classes already planned in the period (other groups, other series) are busy blocks
  * on their weekday; closures are applied when a draft is published (closed dates get no class).
  */
-async function buildInstance(db: Db, groupIds: string[], from: string, to: string, timeBudgetMs: number): Promise<{ inst: SchedInstance; skipped: { groupId: string; reason: string }[] }> {
+async function buildInstance(db: Db, groupIds: string[], from: string, to: string, timeBudgetMs: number) {
   const st = await getSettings(db);
   const teachers = (await many(db,
     `SELECT t.id, t.display_name AS name, t.availability, t.max_weekly_minutes, t.avoid_weekdays,
@@ -100,23 +101,88 @@ async function buildInstance(db: Db, groupIds: string[], from: string, to: strin
      FROM occurrences o JOIN schedule_series s ON s.id = o.series_id JOIN rooms r ON r.id = o.room_id
      WHERE o.status <> 'cancelled' AND o.local_date BETWEEN $1::date AND $2::date`, [from, to]);
   const busy: Busy[] = busyRows.map((b) => ({ teacherId: b.teacher_id, roomId: b.room_id, groupId: b.group_id, campusId: b.campus_id, weekday: b.weekday, start: b.start, end: b.end }));
+  const { blocks, leave } = await leaveBlocks(db, from, to);
+  busy.push(...blocks);
   return {
     inst: { teachers, rooms, groups, busy, options: { days: st.days, dayStart: st.dayStart, dayEnd: st.dayEnd, stepMinutes: 30, travelMinutes: st.travelMinutes, timeBudgetMs, seed: 1 } },
     skipped,
+    leave,
   };
 }
 
+const isoDow = (d: string) => ((new Date(`${d}T00:00:00Z`).getUTCDay() + 6) % 7) + 1;
+const addDay = (d: string) => new Date(Date.parse(`${d}T00:00:00Z`) + 86400000).toISOString().slice(0, 10);
+
+/**
+ * DEF-06: approved leave of teachers in the period as hard blocks. The timetable repeats weekly, so a leave day blocks
+ * that weekday (whole day, or the leave hours for partial-day leave, in the school's local time) for the whole draft
+ * period: a weekly class placed there would fall on the leave date. Pending, declined and cancelled leave do not block;
+ * blank availability still means available all day. Leave approved after the draft was generated is caught when the
+ * draft is opened or published, because both rebuild these blocks from today's data.
+ */
+async function leaveBlocks(db: Db, from: string, to: string) {
+  const rows = await many(db,
+    `SELECT t.id AS teacher_id, t.display_name, lr.number, to_char(greatest(lr.start_date, $1::date), 'YYYY-MM-DD') AS f,
+            to_char(least(lr.end_date, $2::date), 'YYYY-MM-DD') AS t, to_char(lr.start_time, 'HH24:MI') AS st, to_char(lr.end_time, 'HH24:MI') AS et
+     FROM leave_requests lr JOIN teachers t ON t.user_id = lr.user_id
+     WHERE lr.status = 'approved' AND lr.start_date <= $2::date AND lr.end_date >= $1::date
+     ORDER BY t.display_name, lr.start_date`, [from, to]);
+  const seen = new Set<string>();
+  const blocks: Busy[] = [];
+  for (const r of rows) {
+    const start = r.st ?? '00:00', end = r.et ?? '24:00';
+    for (let d = r.f as string; d <= r.t; d = addDay(d)) {
+      const k = `${r.teacher_id}|${isoDow(d)}|${start}|${end}`;
+      if (seen.has(k)) continue;
+      seen.add(k);
+      blocks.push({ teacherId: r.teacher_id, weekday: isoDow(d), start, end, kind: 'leave' });
+      if (seen.size > 5000) break;
+    }
+  }
+  const leave = rows.map((r) => ({ teacherId: r.teacher_id as string, teacher: r.display_name as string, number: r.number as string, from: r.f as string, to: r.t as string, startTime: r.st as string | null, endTime: r.et as string | null }));
+  return { blocks, leave };
+}
+
+/** DEF-13: fingerprint of everything a draft depends on, per section, so a change is detected after refresh or by another user. */
+function fingerprint(inst: SchedInstance) {
+  const h = (v: unknown) => createHash('sha256').update(JSON.stringify(v)).digest('hex').slice(0, 16);
+  const sortBy = <T>(a: T[], k: (x: T) => string) => [...a].sort((x, y) => k(x).localeCompare(k(y)));
+  const parts = {
+    settings: h({ ...inst.options, timeBudgetMs: 0 }),
+    teachers: h(sortBy(inst.teachers, (t) => t.id).map((t) => ({ ...t, programIds: [...t.programIds].sort() }))),
+    rooms: h(sortBy(inst.rooms, (r) => r.id)),
+    groups: h(sortBy(inst.groups, (g) => g.id)),
+    otherClasses: h(sortBy(inst.busy.filter((b) => b.kind !== 'leave'), (b) => JSON.stringify(b))),
+    leave: h(sortBy(inst.busy.filter((b) => b.kind === 'leave'), (b) => JSON.stringify(b))),
+  };
+  return { hash: h(parts), parts };
+}
+const reviewHash = (inputHash: string, placements: Placement[]) => createHash('sha256').update(inputHash + JSON.stringify(placements)).digest('hex').slice(0, 24);
+
+/**
+ * Generates a draft. Never publishes and never notifies (only an audit row). DEF-14: with an idempotency key, a retry
+ * or double click returns the existing draft; a new key (a deliberate new generation) creates a new draft.
+ */
 export async function generate(db: Db, p: Principal, input: z.infer<typeof S.GenerateScheduleInput>, now: Date) {
+  if (input.idempotencyKey) {
+    // Serialize concurrent requests with the same key inside this school.
+    await db.query(`SELECT pg_advisory_xact_lock(hashtextextended($1, 0))`, [`${p.orgId}:draft:${input.idempotencyKey}`]);
+    const prev = await maybeOne(db, `SELECT id FROM schedule_drafts WHERE idempotency_key = $1`, [input.idempotencyKey]);
+    if (prev) return { ...(await getDraft(db, prev.id)), replayed: true };
+  }
   const { inst, skipped } = await buildInstance(db, input.groupIds, input.effectiveFrom, input.effectiveTo, input.timeBudgetMs);
   if (!inst.groups.length) throw conflict('nothing_to_schedule', 'Every chosen group already has classes in this period', { skipped });
   const result = solveTimetable(inst);
+  const fp = fingerprint(inst);
   const d = await one(db,
-    `INSERT INTO schedule_drafts (org_id, name, group_ids, effective_from, effective_to, placements, unscheduled, skipped, stats, created_by, created_at)
-     VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11) RETURNING id`,
+    `INSERT INTO schedule_drafts (org_id, name, group_ids, effective_from, effective_to, placements, unscheduled, skipped, stats, created_by, created_at,
+                                  input_hash, input_parts, idempotency_key)
+     VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12,$13,$14) RETURNING id`,
     [p.orgId, input.name, input.groupIds, input.effectiveFrom, input.effectiveTo, JSON.stringify(result.placements),
-      JSON.stringify(result.unscheduled), JSON.stringify(skipped), JSON.stringify({ ...result.stats, score: result.score }), p.userId, now]);
+      JSON.stringify(result.unscheduled), JSON.stringify(skipped), JSON.stringify({ ...result.stats, score: result.score }), p.userId, now,
+      fp.hash, JSON.stringify(fp.parts), input.idempotencyKey ?? null]);
   await audit(db, p.orgId, p.userId, 'schedule_draft.generated', 'schedule_draft', d.id, { placed: result.placements.length, unscheduled: result.unscheduled.length, ms: result.stats.ms });
-  return getDraft(db, d.id);
+  return { ...(await getDraft(db, d.id)), replayed: false };
 }
 
 export async function listDrafts(db: Db) {
@@ -134,11 +200,27 @@ export async function getDraft(db: Db, id: string) {
   const placements = d.placements as Placement[];
   let violations: ReturnType<typeof validateTimetable> = [];
   let score = d.stats.score;
+  let leave: Awaited<ReturnType<typeof leaveBlocks>>['leave'] = [];
+  let changed: string[] = [];
+  let currentHash: string | null = null;
   if (d.status === 'draft') {
-    const { inst } = await buildInstance(db, d.group_ids, from, to, 0);
-    violations = validateTimetable(inst, placements);
-    score = scoreTimetable(inst, placements);
+    const built = await buildInstance(db, d.group_ids, from, to, 0);
+    violations = validateTimetable(built.inst, placements);
+    score = scoreTimetable(built.inst, placements);
+    leave = built.leave;
+    const fp = fingerprint(built.inst);
+    currentHash = fp.hash;
+    // Sections whose data changed since generation (drafts from before this check have no fingerprint).
+    if (d.input_hash && d.input_hash !== fp.hash) {
+      changed = Object.keys(fp.parts).filter((k) => (d.input_parts as Record<string, string>)[k] !== (fp.parts as Record<string, string>)[k]);
+    }
   }
+  const reviewedHashNow = currentHash ? reviewHash(currentHash, placements) : null;
+  const review = {
+    reviewedAt: d.reviewed_at, reviewedBy: d.reviewed_by,
+    /** True only when the draft was reviewed as it is now (same inputs, same classes). */
+    current: !!d.reviewed_hash && d.reviewed_hash === reviewedHashNow,
+  };
   const names = {
     groups: Object.fromEntries((await many(db, `SELECT g.id, g.name, c.name AS campus, g.session_minutes FROM groups g JOIN campuses c ON c.id = g.campus_id WHERE g.id = ANY($1::uuid[])`, [d.group_ids])).map((g) => [g.id, { name: g.name, campus: g.campus, minutes: g.session_minutes }])),
     teachers: Object.fromEntries((await many(db, `SELECT id, display_name FROM teachers`)).map((t) => [t.id, t.display_name])),
@@ -147,6 +229,10 @@ export async function getDraft(db: Db, id: string) {
   return {
     id: d.id, name: d.name, status: d.status, effectiveFrom: from, effectiveTo: to, placements, unscheduled: d.unscheduled, skipped: d.skipped,
     stats: d.stats, score, edits: d.edits, violations, names, publishedAt: d.published_at,
+    /** DEF-13: inputs changed after generation (sections), detected from the stored fingerprint, not from the browser. */
+    stale: changed.length > 0, changedInputs: changed, review,
+    /** DEF-06: approved leave inside the period that blocks teachers. */
+    leave,
   };
 }
 
@@ -167,11 +253,30 @@ export async function editPlacement(db: Db, p: Principal, id: string, index: num
   return getDraft(db, id);
 }
 
-/** Publishes every class as a weekly series in one transaction. Hard-rule violations block it. */
+/**
+ * DEF-13: the planner confirms they reviewed the draft as it is now. Any later change of the inputs or of the classes
+ * makes the review out of date, and publication asks for a new review.
+ */
+export async function reviewDraft(db: Db, p: Principal, id: string, now: Date) {
+  const d = await getDraft(db, id);
+  if (d.status !== 'draft') throw conflict('draft_closed', 'The draft is not open');
+  const built = await buildInstance(db, (await one(db, `SELECT group_ids FROM schedule_drafts WHERE id = $1`, [id])).group_ids, d.effectiveFrom, d.effectiveTo, 0);
+  const h = reviewHash(fingerprint(built.inst).hash, d.placements);
+  await db.query(`UPDATE schedule_drafts SET reviewed_by = $2, reviewed_at = $3, reviewed_hash = $4 WHERE id = $1`, [id, p.userId, now, h]);
+  await audit(db, p.orgId, p.userId, 'schedule_draft.reviewed', 'schedule_draft', id, { violations: d.violations.length, stale: d.stale, changed: d.changedInputs });
+  return getDraft(db, id);
+}
+
+/** Publishes every class as a weekly series in one transaction. Hard-rule violations and a missing or outdated review block it. */
 export async function publishDraft(db: Db, p: Principal, id: string, now: Date) {
   const d = await getDraft(db, id);
   if (d.status !== 'draft') throw conflict('draft_closed', 'The draft is not open');
   if (d.violations.length) throw new ApiError(409, 'draft_has_violations', 'Fix the rule violations before publishing', d.violations);
+  if (!d.review.current) {
+    throw d.review.reviewedAt
+      ? new ApiError(409, 'draft_stale', 'The inputs or classes changed after the review. Review the draft again before publishing.', { changedInputs: d.changedInputs })
+      : new ApiError(409, 'review_required', 'Review the draft before publishing');
+  }
   if (!d.placements.length) throw conflict('nothing_to_publish', 'The draft has no classes');
   const series: string[] = [];
   for (const pl of d.placements) {
