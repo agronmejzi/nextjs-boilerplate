@@ -2,7 +2,7 @@ import { useEffect, useState } from 'react';
 import { Pressable, SafeAreaView, ScrollView, Text, TextInput, View } from 'react-native';
 import { StatusBar } from 'expo-status-bar';
 import { translate, type Locale, type LoginResponse, type Me, type MessageKey, type Role } from '@edu/shared';
-import { api, session } from './src/api';
+import { api, session, setUiLocale } from './src/api';
 import { Btn, Card, StateView, colors, styles } from './src/ui';
 import { GuardianHome, TeacherToday } from './src/screens';
 
@@ -39,8 +39,8 @@ export default function App() {
       <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', paddingHorizontal: 14, paddingVertical: 12, backgroundColor: colors.navy }}>
         <Text style={{ fontWeight: '700', fontSize: 17, color: '#fff' }} numberOfLines={1}>{membership?.orgName ?? t('app.name')}</Text>
         <View style={{ flexDirection: 'row', gap: 6 }}>
-          {(['sq', 'en'] as Locale[]).map((l) => (
-            <Pressable key={l} accessibilityRole="button" accessibilityState={{ selected: locale === l }} onPress={() => setLocale(l)} style={{ padding: 6, minWidth: 40, minHeight: 36, justifyContent: 'center', alignItems: 'center', borderRadius: 8, backgroundColor: locale === l ? '#fff' : 'transparent' }}>
+          {(['sq', 'en', 'de'] as Locale[]).map((l) => (
+            <Pressable key={l} accessibilityRole="button" accessibilityState={{ selected: locale === l }} onPress={() => { setLocale(l); setUiLocale(l); }} style={{ padding: 6, minWidth: 40, minHeight: 36, justifyContent: 'center', alignItems: 'center', borderRadius: 8, backgroundColor: locale === l ? '#fff' : 'transparent' }}>
               <Text style={{ color: locale === l ? colors.navy : '#bdcbe2', fontWeight: '700' }}>{l.toUpperCase()}</Text>
             </Pressable>
           ))}
