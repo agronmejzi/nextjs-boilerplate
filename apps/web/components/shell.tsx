@@ -76,6 +76,7 @@ const NAV: NavItem[] = [
   { href: "/app/announcements", label: "nav.announcements", perm: "announcements.write", group: "communication", icon: "megaphone" },
 
   { href: "/app/site", label: "nav.site", perm: "site.manage", module: "site_builder", group: "admin", icon: "globe" },
+  { href: "/app/setup", label: "nav.setup", perm: "organization.configure", group: "admin", icon: "building" },
   { href: "/app/institution", label: "nav.institution", perm: "organization.configure", group: "admin", icon: "building" },
   { href: "/app/support", label: "nav.support", perm: "support.approve", group: "admin", icon: "key" },
   { href: "/app/subscription", label: "nav.subscription", perm: "subscription.manage", group: "admin", icon: "receipt" },
