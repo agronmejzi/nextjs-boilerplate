@@ -63,9 +63,9 @@ function SetupCards({ data, reload }: { data: Setup; reload: () => void }) {
   const students = useApi<StudentSummary[]>("/v1/students");
   const [error, setError] = useState<string | null>(null);
   const [msg, setMsg] = useState<string | null>(null);
-  const post = async (path: string, body: unknown, done?: (r: any) => void) => {
+  const post = async <R,>(path: string, body: unknown, done?: (r: R) => void) => {
     setError(null); setMsg(null);
-    try { const r = await api(path, { body }); done?.(r); reload(); } catch (e) { setError((e as Error).message); }
+    try { const r = await api<R>(path, { body }); done?.(r); reload(); } catch (e) { setError((e as Error).message); }
   };
   const [veh, setVeh] = useState({ plate: "", capacity: "16" });
   const [drv, setDrv] = useState({ name: "", phone: "" });

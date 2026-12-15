@@ -24,6 +24,9 @@ services:
         value: "true"
       - key: SEED_DEMO
         value: "true"
+      # Browsers may call this demo API only from HTTPS Vercel deployments (DEF-18). A pilot lists its exact web origin.
+      - key: CORS_ORIGINS
+        value: ".vercel.app"
       # Render puts one proxy hop in front of the service: trust exactly one hop, never "true" (DEF-21).
       - key: TRUST_PROXY
         value: "1"

@@ -5,6 +5,7 @@ import { can, moduleForPath, type Permission, type Role } from '@edu/shared';
 import type { Database, Db, TenantContext } from './db';
 import { ApiError, forbidden } from './errors';
 import type { Clock } from './clock';
+import { demoModeFromEnv } from './config';
 
 const scrypt = promisify(scryptCb) as (pw: string, salt: Buffer, len: number) => Promise<Buffer>;
 
@@ -69,8 +70,11 @@ export async function resolveSession(db: Db, req: FastifyRequest, clock: Clock, 
   return { sessionId: s.id, userId: s.user_id, fullName: s.full_name, locale: s.locale, mfaPending: s.mfa_pending, mfaEnabled: !!s.mfa_enabled_at };
 }
 
-/** Roles that must use MFA when the institution requires it. */
-const PRIVILEGED: Role[] = ['org_admin', 'finance'];
+/**
+ * Roles that must use MFA (DEF-17): always outside a dedicated demo, and in a demo when the institution requires it.
+ * Managers are included because they approve pay and see student records.
+ */
+export const PRIVILEGED: Role[] = ['org_admin', 'finance', 'manager'];
 
 /** Authenticated principal, scoped to exactly one organization per request. */
 export interface Principal {
@@ -152,7 +156,7 @@ export async function authenticate(req: FastifyRequest, database: Database, cloc
     if (!chosen) throw forbidden('No active membership');
     if (!sr.mfaEnabled && chosen.roles.some((r) => PRIVILEGED.includes(r))) {
       const org = (await db.query('SELECT require_mfa_privileged FROM organizations WHERE id = $1', [chosen.org_id])).rows[0];
-      if (org?.require_mfa_privileged) {
+      if (org?.require_mfa_privileged || !demoModeFromEnv()) {
         throw new ApiError(403, 'mfa_enrollment_required', 'This account must set up two-factor authentication before continuing');
       }
     }

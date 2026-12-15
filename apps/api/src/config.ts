@@ -32,3 +32,9 @@ export function appUrlFrom(adminUrl: string, password: string, role = 'edu_app')
   u.password = password;
   return u.toString();
 }
+
+/**
+ * Dedicated synthetic demo (DEF-04, DEF-17): DEMO_MODE=true, or any NODE_ENV other than production (local development
+ * and tests). Outside it, ".test" demo accounts cannot sign in and privileged roles must use two-factor sign-in.
+ */
+export const demoModeFromEnv = (env: NodeJS.ProcessEnv = process.env) => env.DEMO_MODE === 'true' || env.NODE_ENV !== 'production';

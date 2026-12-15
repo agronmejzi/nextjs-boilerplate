@@ -47,6 +47,7 @@ import { registerMorningReportRoutes } from './routes/morning-report';
 import { registerAnalyticsRoutes } from './routes/analytics';
 import { registerBillingRoutes } from './routes/billing';
 import { registerTemplateRoutes } from './routes/templates';
+import { registerSetupRoutes } from './routes/setup';
 import { registerTransportRoutes } from './routes/transport';
 import { registerWalletRoutes } from './routes/wallet';
 import { registerCareerRoutes } from './routes/careers';
@@ -60,6 +61,8 @@ import * as infocenter from './services/infocenter';
 import { dashboard } from './services/dashboard';
 import { audit } from './services/audit';
 import { type MessagingProvider } from './messaging';
+import { demoModeFromEnv } from './config';
+import { assertNotLocked, clearFailures, recordFailure } from './login-throttle';
 import { LocalStorage, signFileLink, verifyFileLink, type ObjectStorage } from './storage';
 
 export interface AppOptions {
@@ -82,9 +85,42 @@ export interface AppOptions {
   demoMode?: boolean;
 }
 
+/**
+ * DEF-21: proxy trust limited to the known topology. A hop count ("1" on Render: one platform proxy) or an address list
+ * ("loopback,10.0.0.0/8"). "true" used to trust every X-Forwarded-For entry, so a client could pick its own IP (bypassing
+ * the per-IP sign-in limit and faking the school network); it now means one hop.
+ */
+export function trustProxyFrom(value: string | undefined): string | false | ((address: string, hop: number) => boolean) {
+  const tp = (value ?? '').trim();
+  if (tp === '' || tp === 'false' || tp === '0') return false;
+  const hops = tp === 'true' ? 1 : /^\d+$/.test(tp) ? Number(tp) : null;
+  // Trust exactly `hops` proxies: req.ip is then the address the nearest proxy saw, never a client-supplied entry.
+  if (hops !== null) return (_address: string, hop: number) => hop < hops;
+  return tp;
+}
+
+/**
+ * DEF-18: browsers may call the API only from the configured web origins (CORS_ORIGINS, comma-separated; an entry
+ * starting with "." allows that domain's subdomains). Default: WEB_URL, plus localhost outside production. Requests
+ * without an Origin header (mobile app, server-to-server, webhooks) are not affected by CORS.
+ */
+export function corsOriginCheck(env: NodeJS.ProcessEnv = process.env): (origin: string | undefined) => boolean {
+  const list = (env.CORS_ORIGINS ?? '').split(',').map((x) => x.trim()).filter(Boolean);
+  if (!list.length) {
+    if (env.WEB_URL) list.push(new URL(env.WEB_URL).origin);
+    if (env.NODE_ENV !== 'production') list.push('http://localhost:3000', 'http://127.0.0.1:3000', 'http://localhost:3100', 'http://localhost:8081');
+  }
+  return (origin) => {
+    if (!origin) return true;
+    let host: string;
+    try { host = new URL(origin).host; } catch { return false; }
+    return list.some((e) => (e.startsWith('.') ? host.endsWith(e) && new URL(origin).protocol === 'https:' : e.replace(/\/$/, '') === origin));
+  };
+}
+
 /** Synthetic demo accounts use the reserved .test domain (RFC 2606); no real person can own one. */
 export const isDemoEmail = (email: string) => /\.test$/i.test(email.trim());
-export const demoModeFromEnv = (env: NodeJS.ProcessEnv = process.env) => env.DEMO_MODE === 'true' || env.NODE_ENV !== 'production';
+export { demoModeFromEnv };
 
 function parse<T extends ZodTypeAny>(schema: T, data: unknown): z.infer<T> {
   return schema.parse(data ?? {});
@@ -102,12 +138,12 @@ export async function buildApp(opts: AppOptions): Promise<FastifyInstance> {
   // Behind a reverse proxy set TRUST_PROXY to the proxy addresses (e.g. "loopback,uniquelocal" or "10.0.0.0/8")
   // so req.ip is the client's address, which the school-network verification method relies on.
   // "true"/"false" are booleans (e.g. one platform proxy in front, as on Render); anything else is an address list.
-  const tp = (process.env.TRUST_PROXY ?? '').trim();
-  const trustProxy: string | boolean = tp === '' || tp === 'false' ? false : tp === 'true' ? true : tp;
+  const trustProxy = trustProxyFrom(process.env.TRUST_PROXY);
   const app = Fastify({ logger: opts.logger ?? false, bodyLimit: 1_000_000, maxParamLength: 400, trustProxy });
 
+  const originAllowed = corsOriginCheck();
   await app.register(cors, {
-    origin: true,
+    origin: (origin, cb) => cb(null, originAllowed(origin)),
     methods: ['GET', 'HEAD', 'POST', 'PUT', 'PATCH', 'DELETE'],
     allowedHeaders: ['authorization', 'content-type', 'x-org-id', 'x-device-key', 'x-application-token'],
   });
@@ -177,10 +213,16 @@ export async function buildApp(opts: AppOptions): Promise<FastifyInstance> {
     if (!demoMode && isDemoEmail(input.email)) {
       throw new ApiError(403, 'demo_account_disabled', 'Demo accounts are disabled in this environment');
     }
+    // DEF-21: per-account throttling on top of the per-IP limit, so rotating addresses does not help guessing.
+    await assertNotLocked(database.pool, 'password', input.email, clock.now());
     return database.withUser(null, async (db) => {
       const user = await maybeOne(db, `SELECT id, password_hash, mfa_enabled_at FROM users WHERE lower(email) = lower($1)`, [input.email]);
       const ok = await verifyPassword(input.password, user?.password_hash ?? null);
-      if (!user || !ok) throw new ApiError(401, 'invalid_credentials', 'Email or password is incorrect');
+      if (!user || !ok) {
+        await recordFailure(database.pool, 'password', input.email, clock.now());
+        throw new ApiError(401, 'invalid_credentials', 'Email or password is incorrect');
+      }
+      await clearFailures(database.pool, 'password', input.email);
       const mfaRequired = !!user.mfa_enabled_at;
       const token = await createSession(db, user.id, clock, { mfaPending: mfaRequired, userAgent: req.headers['user-agent'] });
       if (mfaRequired) return { token, mfaRequired: true };
@@ -209,10 +251,15 @@ export async function buildApp(opts: AppOptions): Promise<FastifyInstance> {
     const { code } = parse(S.MfaCodeInput, req.body);
     return database.withUser(null, async (db) => {
       const sr = await resolveSession(db, req, clock, true);
+      await assertNotLocked(database.pool, 'mfa', sr.userId, clock.now());
       const u = await maybeOne(db, `SELECT mfa_secret_enc, mfa_last_step FROM users WHERE id = $1 FOR UPDATE`, [sr.userId]);
       if (!u?.mfa_secret_enc) throw new ApiError(409, 'mfa_not_enabled', 'Two-factor authentication is not enabled');
       const step = verifyTotp(decryptSecret(u.mfa_secret_enc), code, clock.now());
-      if (step === null || (u.mfa_last_step != null && step <= Number(u.mfa_last_step))) throw new ApiError(401, 'invalid_code', 'The code is not valid');
+      if (step === null || (u.mfa_last_step != null && step <= Number(u.mfa_last_step))) {
+        await recordFailure(database.pool, 'mfa', sr.userId, clock.now());
+        throw new ApiError(401, 'invalid_code', 'The code is not valid');
+      }
+      await clearFailures(database.pool, 'mfa', sr.userId);
       await db.query(`UPDATE users SET mfa_last_step = $2 WHERE id = $1`, [sr.userId, step]);
       await db.query(`UPDATE auth_sessions SET mfa_pending = false WHERE id = $1`, [sr.sessionId]);
       return { me: await loadMe(db, sr.userId) };
@@ -941,6 +988,7 @@ export async function buildApp(opts: AppOptions): Promise<FastifyInstance> {
   registerAnalyticsRoutes(app, { database, clock, today });
   registerBillingRoutes(app, { database, clock });
   registerTemplateRoutes(app, { database, clock });
+  registerSetupRoutes(app, { database, clock });
   registerTransportRoutes(app, { database, clock, today });
   registerWalletRoutes(app, { database, clock, today });
   registerCertificateRoutes(app, { database, clock, today, secret: process.env.CERTIFICATE_SECRET ?? `certificates:${fileLinkSecret}` });
