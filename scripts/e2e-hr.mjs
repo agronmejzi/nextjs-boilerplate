@@ -25,6 +25,9 @@ d.setUTCDate(d.getUTCDate() + ((8 - d.getUTCDay()) % 7 || 7) + 7);
 const MONDAY = d.toISOString().slice(0, 10);
 d.setUTCDate(d.getUTCDate() + 4);
 const FRIDAY = d.toISOString().slice(0, 10);
+// DEF-15: a week across the new year is one request stored as one part per year, each charged to its own year.
+const SPLIT = MONDAY.slice(0, 4) !== FRIDAY.slice(0, 4);
+const daysThisYear = SPLIT ? Math.round((Date.parse(`${FRIDAY.slice(0, 4)}-01-01`) - Date.parse(MONDAY)) / 86_400_000) : 5;
 
 // Schedule Vesa's classes for that week through the API (the schedule screens are checked by the walkthrough).
 const call = async (token, method, path, body) => {
@@ -69,17 +72,22 @@ await page.getByLabel('Nga data').fill(MONDAY);
 await page.getByLabel('Deri më').fill(FRIDAY);
 await page.getByLabel('Arsyeja').fill('Dasma e vëllait jashtë vendit');
 await page.getByRole('button', { name: 'Dërgo kërkesën' }).click();
-await page.getByText(/Kërkesa LV-\d+ u dërgua \(5 ditë pune\)/).waitFor();
+await page.getByText(SPLIT ? /Kërkesa LV-\d+, LV-\d+ u dërgua \(5 ditë pune\)/ : /Kërkesa LV-\d+ u dërgua \(5 ditë pune\)/).waitFor();
 await page.getByText(/Pas kërkesave në pritje/).first().waitFor();
 await shot('teacher-leave-requested');
 
 // 2. The manager sees the classes it affects and approves.
 await login('manager@scantech.test');
 await page.getByRole('link', { name: 'Lejet' }).click();
-await page.getByRole('tab', { name: /Për të vendosur \(1\)/ }).click();
+await page.getByRole('tab', { name: SPLIT ? /Për të vendosur \(2\)/ : /Për të vendosur \(1\)/ }).click();
+// Vesa's three classes are Monday to Wednesday, so they all fall in the first part when the week is split.
 await page.getByText('3 orë mësimi në 2 grupe preken.').waitFor();
 await shot('manager-leave-impact');
-await page.getByRole('button', { name: 'Mirato', exact: true }).click();
+for (let i = 0; i < (SPLIT ? 2 : 1); i++) {
+  const before = await page.getByRole('button', { name: 'Mirato', exact: true }).count();
+  await page.getByRole('button', { name: 'Mirato', exact: true }).first().click();
+  await page.waitForFunction((n) => [...document.querySelectorAll('button')].filter((b) => b.textContent?.trim() === 'Mirato').length < n, before);
+}
 await page.getByText('Nuk ka kërkesa që presin vendimin tuaj.').waitFor();
 
 // 3. The manager asks Arben to cover the Monday class.
@@ -104,7 +112,9 @@ await login('admin@scantech.test');
 await page.getByRole('link', { name: 'Stafi' }).click();
 await page.getByRole('row', { name: /Vesa Bytyqi/ }).getByRole('button', { name: 'Detajet' }).click();
 await page.getByText('Bilanci i lejeve').waitFor();
-await page.getByRole('cell', { name: /108,00 h · 18 ditë/ }).waitFor();
+// 20 days of entitlement plus 3 carried over, minus the days of this year (6 h a day for Vesa).
+const left = 23 - daysThisYear;
+await page.getByRole('cell', { name: new RegExp(`${left * 6},00 h · ${left} ditë`) }).waitFor();
 await shot('admin-staff-balance');
 
 await browser.close();

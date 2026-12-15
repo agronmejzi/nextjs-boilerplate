@@ -50,7 +50,8 @@ await page.getByRole('status').getByText('U ruajt.').waitFor();
 await page.getByText('Mungesë sot: Elira').waitFor();
 await page.getByLabel('Titulli').fill('Mungesë {fatura}');
 await page.getByRole('button', { name: 'Ruaj' }).click();
-await page.getByRole('alert').getByText(/Unknown placeholders/).waitFor();
+// DEF-11: errors are shown in the interface language with their stable code.
+await page.getByRole('alert').getByText(/fusha të panjohura.*\(unknown_placeholders\)/).waitFor();
 await shot('templates');
 
 await page.getByRole('tab', { name: 'Regjistri i dërgesave' }).click();

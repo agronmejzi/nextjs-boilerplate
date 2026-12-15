@@ -25,11 +25,10 @@ export default function StudentsPage() {
       <PageTitle sub={paged.data ? `${paged.data.total} ${t("students.totalLabel")}` : undefined}>{t("students.title")}</PageTitle>
       {can("students.write") && (
         <div className="grid items-start gap-4 xl:grid-cols-2">
-          {catalog.data && (
-            <Disclosure title={t("students.new")} icon="plus">
-              <CreateStudent campuses={catalog.data.campuses} onCreated={list.reload} />
-            </Disclosure>
-          )}
+          {/* Always rendered so the panels keep their order while the campus list loads. */}
+          <Disclosure title={t("students.new")} icon="plus">
+            {catalog.data ? <CreateStudent campuses={catalog.data.campuses} onCreated={list.reload} /> : <Loading />}
+          </Disclosure>
           <Disclosure title={t("import.title")} icon="upload">
             <StudentImport onImported={list.reload} bare />
           </Disclosure>
