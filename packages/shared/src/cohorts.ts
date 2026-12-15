@@ -8,6 +8,7 @@
  * gets the candidate weekly slot that most of its pool can attend, and applicants go to a cohort whose slot they can
  * attend whenever possible; everything that could not be honoured is reported as an unmet preference.
  */
+import { patchOf } from './zod-compat';
 import { z } from 'zod';
 
 export const LEVELS = ['beginner', 'intermediate', 'advanced'] as const;
@@ -194,7 +195,7 @@ export const WaitlistEntryInput = z.object({
   leadId: z.string().uuid().nullable().default(null),
 });
 export type WaitlistEntryInputT = z.infer<typeof WaitlistEntryInput>;
-export const WaitlistEntryPatch = WaitlistEntryInput.partial().extend({ status: z.enum(['waiting', 'withdrawn']).optional() });
+export const WaitlistEntryPatch = patchOf(WaitlistEntryInput).extend({ status: z.enum(['waiting', 'withdrawn']).optional() });
 
 export const ProposeCohortsInput = z.object({
   programId: z.string().uuid(),

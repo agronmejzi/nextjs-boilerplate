@@ -83,6 +83,28 @@ export interface Principal {
   teacherId: string | null;
   /** Set when a platform admin acts inside a school through an approved support grant. */
   supportGrantId: string | null;
+  /** Campuses this principal may see (DEF-02); null = all campuses of the institution. */
+  campusIds: string[] | null;
+}
+
+/** Roles whose data access follows their campus assignment (DEF-02). Others are scoped by record (own classes, children). */
+export const CAMPUS_SCOPED_ROLES: Role[] = ['manager', 'finance'];
+
+/**
+ * Campus scope of a member: administrators and members without a campus-scoped role see every campus; a manager or
+ * finance member sees every campus only when explicitly authorized (all_campuses), otherwise only the assigned ones.
+ */
+export async function campusScopeOf(db: Db, orgId: string, userId: string, roles: Role[]): Promise<string[] | null> {
+  if (roles.includes('org_admin') || !roles.some((r) => CAMPUS_SCOPED_ROLES.includes(r))) return null;
+  const rows = (
+    await db.query(
+      `SELECT m.all_campuses, m.campus_id, ARRAY(SELECT mc.campus_id FROM membership_campuses mc WHERE mc.membership_id = m.id) AS extra
+       FROM memberships m WHERE m.org_id = $1 AND m.user_id = $2 AND m.status = 'active' AND m.role = ANY($3)`,
+      [orgId, userId, CAMPUS_SCOPED_ROLES],
+    )
+  ).rows as { all_campuses: boolean; campus_id: string | null; extra: string[] }[];
+  if (rows.some((r) => r.all_campuses)) return null;
+  return [...new Set(rows.flatMap((r) => [r.campus_id, ...r.extra]).filter((x): x is string => !!x))].sort();
 }
 
 declare module 'fastify' {
@@ -155,7 +177,9 @@ export async function authenticate(req: FastifyRequest, database: Database, cloc
       );
     }
     const teacher = supportGrantId ? null : (await db.query('SELECT id FROM teachers WHERE user_id = $1', [session.user_id])).rows[0];
+    const campusIds = supportGrantId ? null : await campusScopeOf(db, chosen.org_id, session.user_id, chosen.roles);
     return {
+      campusIds,
       userId: session.user_id,
       fullName: session.full_name,
       locale: session.locale,
@@ -186,4 +210,4 @@ export function hasPermission(p: Principal, permission: Permission): boolean {
   return can(p.roles, permission);
 }
 
-export const tenantOf = (p: Principal): TenantContext => ({ orgId: p.orgId, userId: p.userId });
+export const tenantOf = (p: Principal): TenantContext => ({ orgId: p.orgId, userId: p.userId, campusIds: p.campusIds });

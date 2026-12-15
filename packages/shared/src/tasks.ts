@@ -1,4 +1,5 @@
 /** Staff task management (requirement 43): tasks, board columns, recurrence, objectives and weekly reports. */
+import { patchOf } from './zod-compat';
 import { z } from 'zod';
 import { addMonthsIso } from './certificates';
 
@@ -31,7 +32,7 @@ export const TaskInput = z.object({
   checklist: z.array(z.object({ text: z.string().trim().min(1).max(200), done: z.boolean().default(false) })).max(30).default([]),
 });
 export type TaskInputT = z.infer<typeof TaskInput>;
-export const TaskPatch = TaskInput.partial().extend({
+export const TaskPatch = patchOf(TaskInput).extend({
   status: z.enum(TASK_STATUSES).optional(),
   /** Manual progress 0-100 when the task has no checklist. */
   progress: z.number().int().min(0).max(100).optional(),

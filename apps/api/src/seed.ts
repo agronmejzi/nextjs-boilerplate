@@ -5,12 +5,23 @@
  */
 import pg from 'pg';
 import { hashPassword } from './auth';
-import { encryptSecret } from './mfa';
+import { encryptSecret, newTotpSecret } from './mfa';
 import { ensureCatalog, startPilot } from './services/billing';
 
+/**
+ * Password of the synthetic DEMO accounts (all on the reserved ".test" domain). Only for a dedicated demo or a local
+ * machine: `db:deploy` loads these accounts only with SEED_DEMO=true, and the API refuses ".test" sign-ins unless
+ * DEMO_MODE=true or NODE_ENV is not production (DEF-04).
+ */
 export const DEMO_PASSWORD = 'Demo1234!';
-/** Synthetic TOTP secret of the demo platform owner (add it to any authenticator app). Never use in production. */
-export const DEMO_OWNER_TOTP_SECRET = 'JBSWY3DPEHPK3PXPJBSWY3DPEHPK3PXP';
+
+/**
+ * TOTP secret of the demo platform owner. Never committed: taken from DEMO_OWNER_TOTP_SECRET or generated per seed
+ * (returned in SeedIds.ownerTotpSecret; `db:reset` stores it in the git-ignored .local-demo-secrets.json for local checks).
+ */
+function demoOwnerTotpSecret(given?: string): string {
+  return given || process.env.DEMO_OWNER_TOTP_SECRET || newTotpSecret();
+}
 
 export interface SeedIds {
   orgA: string;
@@ -33,6 +44,8 @@ export interface SeedIds {
   linkEliraGuardian: string;
   linkDrenGuardian: string;
   users: Record<string, string>;
+  /** Synthetic owner TOTP secret of this seed (never printed). */
+  ownerTotpSecret: string;
 }
 
 const TABLES = [
@@ -60,7 +73,8 @@ Data: {date}.
 
 export const DEMO_LEAD_FORM_KEY = 'scantech-demo-inquiry-form-2026';
 
-export async function seed(adminUrl: string, opts: { truncate?: boolean } = {}): Promise<SeedIds> {
+export async function seed(adminUrl: string, opts: { truncate?: boolean; ownerTotpSecret?: string } = {}): Promise<SeedIds> {
+  const ownerTotpSecret = demoOwnerTotpSecret(opts.ownerTotpSecret);
   const client = new pg.Client({ connectionString: adminUrl });
   await client.connect();
   const q = async (sql: string, params: unknown[] = []) => (await client.query(sql, params)).rows[0]?.id as string;
@@ -89,8 +103,11 @@ export async function seed(adminUrl: string, opts: { truncate?: boolean } = {}):
 
     await member(orgA, await mkUser('admin', 'admin@scantech.test', 'Blerta Hoxha'), 'org_admin');
     await member(orgA, await mkUser('manager', 'manager@scantech.test', 'Driton Morina'), 'manager');
+    // The general manager (director) is explicitly authorized for every campus; branch managers see only their own (DEF-02).
+    await client.query(`UPDATE memberships SET all_campuses = true WHERE user_id = $1`, [users.manager]);
     await member(orgA, await mkUser('branchManager', 'prizren.manager@scantech.test', 'Fatmire Kryeziu'), 'manager', campusPrizren);
     await member(orgA, await mkUser('finance', 'finance@scantech.test', 'Arta Shala'), 'finance');
+    await client.query(`UPDATE memberships SET all_campuses = true WHERE user_id = $1`, [users.finance]);
     await member(orgA, await mkUser('teacher', 'teacher@scantech.test', 'Arben Krasniqi'), 'teacher');
     await member(orgA, await mkUser('teacher2', 'teacher2@scantech.test', 'Vesa Bytyqi'), 'teacher');
     await member(orgA, await mkUser('guardian', 'guardian@scantech.test', 'Merita Berisha'), 'guardian');
@@ -103,7 +120,7 @@ export async function seed(adminUrl: string, opts: { truncate?: boolean } = {}):
 
     // Platform owner staff: no school membership; school data only via approved support grants.
     await client.query(`INSERT INTO platform_admins (user_id) VALUES ($1)`, [await mkUser('platform', 'owner@platform.test', 'Platform Owner', 'en')]);
-    await client.query(`UPDATE users SET mfa_secret_enc = $2, mfa_enabled_at = now() WHERE id = $1`, [users.platform, encryptSecret(DEMO_OWNER_TOTP_SECRET)]);
+    await client.query(`UPDATE users SET mfa_secret_enc = $2, mfa_enabled_at = now() WHERE id = $1`, [users.platform, encryptSecret(ownerTotpSecret)]);
 
     const teacherArben = await q(`INSERT INTO teachers (org_id, user_id, display_name) VALUES ($1, $2, 'Arben Krasniqi') RETURNING id`, [orgA, users.teacher]);
     const teacherVesa = await q(`INSERT INTO teachers (org_id, user_id, display_name) VALUES ($1, $2, 'Vesa Bytyqi') RETURNING id`, [orgA, users.teacher2]);
@@ -201,7 +218,7 @@ export async function seed(adminUrl: string, opts: { truncate?: boolean } = {}):
     return {
       orgA, orgB, campusPristina, campusPrizren, campusB, roomA1, roomA2, roomB1, groupPython, groupPythonB,
       teacherArben, teacherVesa, teacherB, studentElira, studentDren, studentLuan, studentOrgB,
-      linkEliraGuardian, linkDrenGuardian, users,
+      linkEliraGuardian, linkDrenGuardian, users, ownerTotpSecret,
     };
   } catch (err) {
     await client.query('ROLLBACK');

@@ -35,7 +35,7 @@ export function allowedShiftActions(state: ShiftState): ShiftEventKind[] {
   return Object.keys(NEXT[state]) as ShiftEventKind[];
 }
 
-export const ShiftTimes = z.record(
+export const ShiftTimes = z.partialRecord(
   z.enum(['1', '2', '3', '4', '5', '6', '7']),
   z.object({ start: z.string().regex(/^\d{2}:\d{2}$/), end: z.string().regex(/^\d{2}:\d{2}$/) }),
 );

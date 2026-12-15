@@ -7,7 +7,7 @@ import { Database } from '../src/db';
 import { deliverQueued, drainOutbox } from '../src/services/notifications';
 import { SandboxProvider } from '../src/messaging';
 import { workerTick } from '../src/worker';
-import { seed, DEMO_OWNER_TOTP_SECRET, DEMO_PASSWORD, type SeedIds } from '../src/seed';
+import { seed, DEMO_PASSWORD, type SeedIds } from '../src/seed';
 import { stepOf, totpAt } from '../src/mfa';
 import { TEST_ADMIN_URL, TEST_APP_URL } from './global-setup';
 
@@ -60,7 +60,7 @@ export async function setup(now = '2027-01-08T08:00:00Z'): Promise<Ctx> {
       if (r.body.mfaRequired) {
         // Each TOTP code is accepted once: move to a fresh 30-second step, like a person waiting for the next code.
         clock.advanceMinutes(0.5);
-        const code = totpAt(DEMO_OWNER_TOTP_SECRET, stepOf(clock.now()));
+        const code = totpAt(ids.ownerTotpSecret, stepOf(clock.now()));
         const v = await call(r.body.token, 'POST', '/v1/auth/mfa/verify', { code });
         if (v.status !== 200) throw new Error(`mfa failed for ${email}: ${JSON.stringify(v.body)}`);
       }

@@ -75,7 +75,16 @@ export interface AppOptions {
   fileLinkSecret?: string;
   /** Message provider (sandbox by default; nothing is really sent). */
   messaging?: MessagingProvider;
+  /**
+   * Whether the synthetic ".test" demo accounts may sign in (DEF-04). Default: DEMO_MODE=true, or any NODE_ENV other
+   * than production (local development and tests). A pilot or production API leaves DEMO_MODE unset.
+   */
+  demoMode?: boolean;
 }
+
+/** Synthetic demo accounts use the reserved .test domain (RFC 2606); no real person can own one. */
+export const isDemoEmail = (email: string) => /\.test$/i.test(email.trim());
+export const demoModeFromEnv = (env: NodeJS.ProcessEnv = process.env) => env.DEMO_MODE === 'true' || env.NODE_ENV !== 'production';
 
 function parse<T extends ZodTypeAny>(schema: T, data: unknown): z.infer<T> {
   return schema.parse(data ?? {});
@@ -89,6 +98,7 @@ export function localDate(at: Date, tz = 'Europe/Belgrade'): string {
 export async function buildApp(opts: AppOptions): Promise<FastifyInstance> {
   const { database } = opts;
   const clock = opts.clock ?? systemClock;
+  const demoMode = opts.demoMode ?? demoModeFromEnv();
   // Behind a reverse proxy set TRUST_PROXY to the proxy addresses (e.g. "loopback,uniquelocal" or "10.0.0.0/8")
   // so req.ip is the client's address, which the school-network verification method relies on.
   // "true"/"false" are booleans (e.g. one platform proxy in front, as on Render); anything else is an address list.
@@ -164,6 +174,9 @@ export async function buildApp(opts: AppOptions): Promise<FastifyInstance> {
 
   app.post('/v1/auth/login', { config: { rateLimit: { max: 10, timeWindow: '1 minute' } } }, async (req) => {
     const input = parse(S.LoginInput, req.body);
+    if (!demoMode && isDemoEmail(input.email)) {
+      throw new ApiError(403, 'demo_account_disabled', 'Demo accounts are disabled in this environment');
+    }
     return database.withUser(null, async (db) => {
       const user = await maybeOne(db, `SELECT id, password_hash, mfa_enabled_at FROM users WHERE lower(email) = lower($1)`, [input.email]);
       const ok = await verifyPassword(input.password, user?.password_hash ?? null);

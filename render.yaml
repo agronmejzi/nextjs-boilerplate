@@ -1,4 +1,6 @@
-# Render blueprint for the hosted demo API (docs/DEPLOY.md). Synthetic DEMO data only; nothing real is sent or charged.
+# Render blueprint for the hosted DEMO API (docs/DEPLOY.md). Synthetic DEMO data only; nothing real is sent or charged.
+# This is a dedicated demo: DEMO_MODE/SEED_DEMO are on. A pilot with real data must be a separate service and database
+# without these two variables (docs/PILOT_SETUP.md, DEF-04).
 services:
   - type: web
     name: edu-platform-api
@@ -18,8 +20,13 @@ services:
         sync: false
       - key: API_PORT
         value: "10000"
-      - key: TRUST_PROXY
+      - key: DEMO_MODE
         value: "true"
+      - key: SEED_DEMO
+        value: "true"
+      # Render puts one proxy hop in front of the service: trust exactly one hop, never "true" (DEF-21).
+      - key: TRUST_PROXY
+        value: "1"
       - key: STORAGE_DIR
         value: /tmp/edu-storage
       - key: SANDBOX_WEBHOOK_SECRET

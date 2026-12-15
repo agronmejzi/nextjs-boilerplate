@@ -35,7 +35,7 @@ const newCode = () => Array.from(randomBytes(10), (b) => CODE_ALPHABET[b % CODE_
 const sameName = (a: string, b: string) => a.trim().replace(/\s+/g, ' ').toLowerCase() === b.trim().replace(/\s+/g, ' ').toLowerCase();
 /** The public flow acts as the system: audit rows carry no user. */
 const systemPrincipal = (orgId: string): Principal =>
-  ({ userId: null as unknown as string, fullName: 'Online enrollment', locale: 'sq', orgId, roles: [], teacherId: null, supportGrantId: null });
+  ({ userId: null as unknown as string, fullName: 'Online enrollment', locale: 'sq', orgId, roles: [], teacherId: null, supportGrantId: null, campusIds: null });
 
 async function event(db: Db, orgId: string, appId: string, kind: string, now: Date, actor: string | null = null, data: Record<string, unknown> = {}) {
   await db.query(`INSERT INTO application_events (org_id, application_id, kind, data, actor_user_id, at) VALUES ($1,$2,$3,$4,$5,$6)`,

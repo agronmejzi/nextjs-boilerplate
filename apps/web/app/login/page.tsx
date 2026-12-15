@@ -9,6 +9,11 @@ import { Button, ErrorBox, Field, Input } from "@/components/ui";
 import { LocaleSwitch } from "@/components/shell";
 import { BrandMark } from "@/components/icons";
 
+/**
+ * Demo sign-in shortcuts exist only in a dedicated synthetic demo build (NEXT_PUBLIC_DEMO_MODE=true; next.config.ts
+ * turns it on for local and preview builds and off for Vercel production). A pilot build never shows them (DEF-04).
+ */
+const DEMO_MODE = process.env.NEXT_PUBLIC_DEMO_MODE === "true";
 const DEMO = [
   ["admin@scantech.test", "role.org_admin"],
   ["manager@scantech.test", "role.manager"],
@@ -92,6 +97,7 @@ export default function LoginPage() {
           <Button type="submit" disabled={busy} className="w-full">{t("login.submit")}</Button>
         </form>
         )}
+        {DEMO_MODE && (
         <div className="mt-4 rounded-[15px] border border-dashed border-slate-300 bg-white/60 p-4 text-sm">
           <p className="mb-2 text-slate-700">{t("login.demo")}</p>
           <ul className="flex flex-col gap-1">
@@ -104,6 +110,7 @@ export default function LoginPage() {
             ))}
           </ul>
         </div>
+        )}
       </div>
       </div>
     </div>

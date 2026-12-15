@@ -19,7 +19,7 @@ export const STAFF_RECORD_KINDS = ['credential', 'evaluation', 'promotion', 'pay
 export const RESTRICTED_RECORD_KINDS: readonly string[] = ['disciplinary'];
 
 /** ISO weekday (1 = Monday) -> contracted minutes. */
-export const WorkSchedule = z.record(z.enum(['1', '2', '3', '4', '5', '6', '7']), z.number().int().min(0).max(24 * 60));
+export const WorkSchedule = z.partialRecord(z.enum(['1', '2', '3', '4', '5', '6', '7']), z.number().int().min(0).max(24 * 60));
 export type WorkSchedule = z.infer<typeof WorkSchedule>;
 
 export const StaffProfileInput = z.object({

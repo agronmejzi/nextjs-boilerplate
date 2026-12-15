@@ -10,7 +10,16 @@ export type Db = pg.PoolClient;
 export interface TenantContext {
   orgId: string;
   userId: string | null;
+  /**
+   * Campus scope (DEF-02): null/undefined = every campus of the institution. A list limits campus-bound rows through the
+   * campus_scope row-level security policies (migration 037). An empty list means "no campus" (sees nothing campus-bound).
+   */
+  campusIds?: string[] | null;
 }
+
+/** Value for app.campus_ids. The nil UUID stands for "scoped to no campus" (nothing matches it). */
+export const campusSetting = (ids: string[] | null | undefined): string =>
+  ids == null ? '' : ids.length ? ids.join(',') : '00000000-0000-0000-0000-000000000000';
 
 export class Database {
   readonly pool: pg.Pool;
@@ -30,9 +39,10 @@ export class Database {
     const client = await this.pool.connect();
     try {
       await client.query('BEGIN');
-      await client.query("SELECT set_config('app.org_id', $1, true), set_config('app.user_id', $2, true)", [
+      await client.query("SELECT set_config('app.org_id', $1, true), set_config('app.user_id', $2, true), set_config('app.campus_ids', $3, true)", [
         ctx.orgId,
         ctx.userId ?? '',
+        campusSetting(ctx.campusIds),
       ]);
       const result = await fn(client);
       await client.query('COMMIT');

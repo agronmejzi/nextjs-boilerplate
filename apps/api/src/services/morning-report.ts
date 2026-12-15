@@ -6,8 +6,8 @@
  */
 import type { MorningReport, MorningReportSettingsT, Role } from '@edu/shared';
 import { DEFAULT_MORNING_SETTINGS, suggestActions } from '@edu/shared';
-import { many, maybeOne, one, type Database, type Db } from '../db';
-import { hasPermission, type Principal } from '../auth';
+import { campusSetting, many, maybeOne, one, type Database, type Db } from '../db';
+import { campusScopeOf, hasPermission, type Principal } from '../auth';
 import { enqueue } from './audit';
 import { localDateIn } from './staff-attendance';
 
@@ -137,7 +137,12 @@ export async function runMorningReports(database: Database, now: Date) {
       for (const r of readers) {
         const reader = { userId: r.user_id, roles: r.roles, orgId: o.id };
         if (!can(reader, 'dashboard.read') && !can(reader, 'finance.read')) continue;
+        // Each reader's report is built under their own campus scope (DEF-02), then the scope is cleared again.
+        await db.query(`SELECT set_config('app.campus_ids', '', true)`);
+        const scope = await campusScopeOf(db, o.id, r.user_id, r.roles);
+        await db.query(`SELECT set_config('app.campus_ids', $1, true), set_config('app.user_id', $2, true)`, [campusSetting(scope), r.user_id]);
         const report = await buildMorningReport(db, reader, day, now);
+        await db.query(`SELECT set_config('app.campus_ids', '', true), set_config('app.user_id', '', true)`);
         await db.query(`INSERT INTO morning_reports (org_id, user_id, day, data, created_at) VALUES ($1,$2,$3,$4,$5) ON CONFLICT DO NOTHING`,
           [o.id, r.user_id, day, JSON.stringify(report), now]);
         const asks = report.actions.reduce((a, x) => a + x.count, 0);

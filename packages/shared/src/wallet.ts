@@ -19,7 +19,7 @@ export const WalletModeInput = z.object({ mode: z.enum(WALLET_MODES) });
 export const TopUpInput = z.object({ amountCents: z.number().int().min(100).max(50_000), idempotencyKey: z.string().min(8).max(100) });
 export const WalletLimitsInput = z.object({
   dailyLimitCents: z.number().int().min(0).max(100_000).nullable(),
-  categoryLimits: z.record(z.enum(WALLET_CATEGORIES), z.number().int().min(0).max(100_000)).default({}),
+  categoryLimits: z.partialRecord(z.enum(WALLET_CATEGORIES), z.number().int().min(0).max(100_000)).default({}),
   blockedCategories: z.array(z.enum(WALLET_CATEGORIES)).default([]),
   lowBalanceCents: z.number().int().min(0).max(100_000).default(500),
 });

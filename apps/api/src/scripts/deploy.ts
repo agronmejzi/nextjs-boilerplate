@@ -1,6 +1,8 @@
 /**
  * Hosted start-up step (docs/DEPLOY.md): creates the application role if needed, applies migrations and, on an
- * empty database only, loads the synthetic DEMO data. Never resets or overwrites existing data.
+ * empty database only and only when SEED_DEMO=true (a dedicated synthetic demo), loads the DEMO data. A pilot
+ * environment leaves SEED_DEMO unset, so no demo account or known password is ever created there (DEF-04).
+ * Never resets or overwrites existing data.
  */
 import pg from 'pg';
 import { loadConfig } from '../config';
@@ -35,10 +37,14 @@ const check = new pg.Client({ connectionString: cfg.databaseAdminUrl });
 await check.connect();
 const orgs = Number((await check.query('SELECT count(*) AS n FROM organizations')).rows[0].n);
 await check.end();
-if (orgs === 0) {
+if (orgs === 0 && process.env.SEED_DEMO === 'true') {
+  if (process.env.DEMO_MODE !== 'true') throw new Error('SEED_DEMO=true needs DEMO_MODE=true: demo accounts are only for a dedicated synthetic demo.');
+  // The owner TOTP secret comes from DEMO_OWNER_TOTP_SECRET (a provider secret) or is random; it is never logged.
   const ids = await seed(cfg.databaseAdminUrl);
   await seedHistory(cfg.databaseAdminUrl, ids);
-  console.log('Empty database: synthetic DEMO data loaded.');
+  console.log('Empty database: synthetic DEMO data loaded (dedicated demo environment).');
+} else if (orgs === 0) {
+  console.log('Empty database: no demo data loaded (SEED_DEMO is not true). Create the platform owner with the owner bootstrap step in docs/DEPLOY.md.');
 } else {
   console.log(`Existing data kept (${orgs} institutions).`);
 }

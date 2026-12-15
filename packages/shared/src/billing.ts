@@ -3,6 +3,7 @@
  * prices only, and commercial pricing is never active until the platform owner approves it. Invoices issued while a
  * price is illustrative are marked as such and are never payable or charged.
  */
+import { patchOf } from './zod-compat';
 import { z } from 'zod';
 
 /** Optional modules. Everything else is the core and is never switched off by billing. */
@@ -130,7 +131,7 @@ export const PlanInput = z.object({
   position: z.number().int().min(0).max(100).default(50),
   active: z.boolean().default(true),
 });
-export const PlanPatch = PlanInput.omit({ code: true }).partial();
+export const PlanPatch = patchOf(PlanInput.omit({ code: true }));
 export const AddonPatch = z.object({ monthlyCents: cents.optional(), annualCents: cents.optional(), active: z.boolean().optional() });
 /** The owner types the confirmation so commercial pricing is never switched on by a stray click. */
 export const PricingApprovalInput = z.object({ confirm: z.literal('APPROVE PRICING'), note: z.string().trim().max(500).optional() });

@@ -14,5 +14,14 @@
     "e2e:walkthrough": "node scripts/e2e-walkthrough.mjs",
     "build": "pnpm -r --if-present build"
   },
-  "engines": { "node": ">=20" }
+  "engines": {
+    "node": ">=20"
+  },
+  "pnpm": {
+    "overrides": {
+      "sharp": "^0.35.6",
+      "postcss": "^8.5.35",
+      "minimatch@<11.0.8": "^11.0.13"
+    }
+  }
 }
